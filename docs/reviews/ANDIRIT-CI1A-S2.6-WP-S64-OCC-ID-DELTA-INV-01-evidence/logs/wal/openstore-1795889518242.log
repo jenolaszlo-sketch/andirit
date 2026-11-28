@@ -1,0 +1,34 @@
+$ dotnet inv-harness.dll openstore C:\Windows\Temp\opencode\s64-delta-inv\wal-run\W-05-compat-main-wal-compat\openstore
+
+{
+  "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-05-compat-main-wal-compat\\openstore",
+  "operation": "writable open (production LatticeCodeGraphStore constructor)",
+  "outcome": "opened",
+  "detail": "Healthy",
+  "files_unchanged": false,
+  "files_before": [
+    {
+      "path": "store.lattice",
+      "length": 65536,
+      "sha256": "55ee04e7e49b602f21d81039812ed09fad0a801381561814bdb20b09f8755aa0"
+    },
+    {
+      "path": "store.lattice-wal",
+      "length": 8192,
+      "sha256": "b017942a0c42fafee2230619ee9c689d916aab56a1484a4ad501a159b14d6a89"
+    }
+  ],
+  "files_after": [
+    {
+      "path": "store.lattice",
+      "length": 65536,
+      "sha256": "5aeafd65deef2d64bb5eb88935b16f665099efaa3eb813d84c6b34677a412ea0"
+    },
+    {
+      "path": "store.lattice-wal",
+      "length": 4096,
+      "sha256": "c3bd63cc12611a241ff71734bd945ae892fa4a963dc5c673e699e7c10183718b"
+    }
+  ]
+}
+

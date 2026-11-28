@@ -1,0 +1,34 @@
+$ dotnet inv-harness.dll openstore C:\Windows\Temp\opencode\s64-delta-inv\wal-run\W-09-intervening-change\work
+
+{
+  "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-09-intervening-change\\work",
+  "operation": "writable open (production LatticeCodeGraphStore constructor)",
+  "outcome": "failed",
+  "detail": "Andirit.CodeOccurrenceSchemaException: The occurrence schema version, namespace or identity generation is unsupported. Predecessor-generation occurrence records cannot be reinterpreted; re-ingestion into a new store is required.",
+  "files_unchanged": false,
+  "files_before": [
+    {
+      "path": "store.lattice",
+      "length": 65536,
+      "sha256": "036c6410ce151e3a2f166adee4fdb54eb81c91844413e04da88ea3f08107f76b"
+    },
+    {
+      "path": "store.lattice-wal",
+      "length": 8192,
+      "sha256": "8fa149c9d36ca7574a56d614b4fa019f8d72330828cab412c1385f3779787ab1"
+    }
+  ],
+  "files_after": [
+    {
+      "path": "store.lattice",
+      "length": 65536,
+      "sha256": "e2956d683973268e98d4d220122955c38080d2d61ac6e37385706284b7bafc8a"
+    },
+    {
+      "path": "store.lattice-wal",
+      "length": 4096,
+      "sha256": "27c67a244777263aa18fe69d8e8278640afc7a2612b47da8e670d9d64365d815"
+    }
+  ]
+}
+

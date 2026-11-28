@@ -1,0 +1,44 @@
+$ dotnet inv-harness.dll openstore C:\Windows\Temp\opencode\s64-delta-inv\wal-run\W-09b-lock-contention\work
+
+{
+  "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-09b-lock-contention\\work",
+  "operation": "writable open (production LatticeCodeGraphStore constructor)",
+  "outcome": "failed",
+  "detail": "Andirit.CodeGraphStoreException: LatticeDB preflight occurrence compatibility failed.",
+  "files_unchanged": true,
+  "files_before": [
+    {
+      "path": "ready-hold.txt",
+      "length": 5,
+      "sha256": "b24d6d33736ecd5604a4b17bc9c6481039fac362bb7df044ef1c10a2bfd21db6"
+    },
+    {
+      "path": "store.lattice [unreadable: IOException]",
+      "length": 65536,
+      "sha256": "unavailable"
+    },
+    {
+      "path": "store.lattice-wal [unreadable: IOException]",
+      "length": 4096,
+      "sha256": "unavailable"
+    }
+  ],
+  "files_after": [
+    {
+      "path": "ready-hold.txt",
+      "length": 5,
+      "sha256": "b24d6d33736ecd5604a4b17bc9c6481039fac362bb7df044ef1c10a2bfd21db6"
+    },
+    {
+      "path": "store.lattice [unreadable: IOException]",
+      "length": 65536,
+      "sha256": "unavailable"
+    },
+    {
+      "path": "store.lattice-wal [unreadable: IOException]",
+      "length": 4096,
+      "sha256": "unavailable"
+    }
+  ]
+}
+

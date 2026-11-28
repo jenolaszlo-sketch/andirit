@@ -1,0 +1,2791 @@
+{
+  "environment": {
+    "env": {
+      "machine": "LAPTOP-KBD8D8JG",
+      "os": "Microsoft Windows NT 10.0.26200.0",
+      "process_arch": "X64",
+      "dotnet": "10.0.12",
+      "framework": ".NET 10.0.12",
+      "native_library_env": "C:\\Users\\Laszlos\\.nuget\\packages\\latticedbsharp\\0.2.0\\runtimes\\win-x64\\native\\lattice.dll",
+      "lattice_native_version": "opened (version check requires API)",
+      "lattice_database_options_defaults": [
+        "Create=False",
+        "ReadOnly=False",
+        "CacheSizeMb=100",
+        "PageSize=4096",
+        "EnableVector=False",
+        "VectorDimensions=128",
+        "EnableWal=True",
+        "EnableAdjacencyCache=False",
+        "Lock=True"
+      ],
+      "preflight_options": "Create=false, ReadOnly=true, EnableWal=false, Lock=true (default)",
+      "writable_default_options": "Create=true, ReadOnly=false, EnableWal=True, Lock=true (default)"
+    }
+  },
+  "W-01-compat-nowal": {
+    "fixture": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-01-compat-nowal\\work",
+      "store_case": "compat",
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "5910fe03192688f61ff698632b96001881ac5a5735940624ce4bd2f7b54f3cfe"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "2dab998295a25ffda01f63b335bb11d256ab46839fde7ee16c6341af3045852e"
+        }
+      ]
+    },
+    "state-checkpointed": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-01-compat-nowal\\state",
+      "mode": "checkpointed",
+      "hetu_schema_version": "2",
+      "occurrence_metas": [
+        {
+          "key": "repo/delta-inv",
+          "SchemaVersion": "3",
+          "Namespace": "andirit-occurrence-facts/3",
+          "RepositoryId": "repo/delta-inv",
+          "IdentityGeneration": "3"
+        }
+      ],
+      "occurrence_unit_count": 0,
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "5910fe03192688f61ff698632b96001881ac5a5735940624ce4bd2f7b54f3cfe"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "2dab998295a25ffda01f63b335bb11d256ab46839fde7ee16c6341af3045852e"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "5910fe03192688f61ff698632b96001881ac5a5735940624ce4bd2f7b54f3cfe"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "2dab998295a25ffda01f63b335bb11d256ab46839fde7ee16c6341af3045852e"
+        }
+      ]
+    },
+    "state-recovered": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-01-compat-nowal\\state",
+      "mode": "recovered",
+      "hetu_schema_version": "2",
+      "occurrence_metas": [
+        {
+          "key": "repo/delta-inv",
+          "SchemaVersion": "3",
+          "Namespace": "andirit-occurrence-facts/3",
+          "RepositoryId": "repo/delta-inv",
+          "IdentityGeneration": "3"
+        }
+      ],
+      "occurrence_unit_count": 0,
+      "files_unchanged": false,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "5910fe03192688f61ff698632b96001881ac5a5735940624ce4bd2f7b54f3cfe"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "2dab998295a25ffda01f63b335bb11d256ab46839fde7ee16c6341af3045852e"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "6c0e10c2b60ef090a1c45e4eaca0998a4d687da0946f908de4451594787b3a7d"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "2dab998295a25ffda01f63b335bb11d256ab46839fde7ee16c6341af3045852e"
+        }
+      ]
+    },
+    "preflight-view": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-01-compat-nowal\\state",
+      "preflight_view_metas": [
+        "key=repo/delta-inv schema=3 ns=andirit-occurrence-facts/3 gen=3"
+      ],
+      "preflight_view_unit_count": 0
+    },
+    "preflight": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-01-compat-nowal\\preflight",
+      "operation": "preflight (production PreflightOccurrenceCompatibilityCore, ReadOnly=true EnableWal=false)",
+      "outcome": "accepted",
+      "detail": null,
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "5910fe03192688f61ff698632b96001881ac5a5735940624ce4bd2f7b54f3cfe"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "2dab998295a25ffda01f63b335bb11d256ab46839fde7ee16c6341af3045852e"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "5910fe03192688f61ff698632b96001881ac5a5735940624ce4bd2f7b54f3cfe"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "2dab998295a25ffda01f63b335bb11d256ab46839fde7ee16c6341af3045852e"
+        }
+      ]
+    },
+    "openstore": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-01-compat-nowal\\openstore",
+      "operation": "writable open (production LatticeCodeGraphStore constructor)",
+      "outcome": "opened",
+      "detail": "Healthy",
+      "files_unchanged": false,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "5910fe03192688f61ff698632b96001881ac5a5735940624ce4bd2f7b54f3cfe"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "2dab998295a25ffda01f63b335bb11d256ab46839fde7ee16c6341af3045852e"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "edbee4e6d2aac8f2e793b45764a89fbea2033faab868bcdc98c0fb247bbbdc5d"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "2dab998295a25ffda01f63b335bb11d256ab46839fde7ee16c6341af3045852e"
+        }
+      ]
+    }
+  },
+  "W-02-incompat-nowal": {
+    "fixture": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-02-incompat-nowal\\work",
+      "store_case": "incompat-gen2",
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "d5fd794e09645cb5af9879793570e7f69197de80ae90a5529f0ba5afbdc6a651"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "b82f05256854ba4753a6eb37cc00678be59695f8a0676f965fddc51077aad31f"
+        }
+      ]
+    },
+    "state-checkpointed": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-02-incompat-nowal\\state",
+      "mode": "checkpointed",
+      "hetu_schema_version": "2",
+      "occurrence_metas": [
+        {
+          "key": "repo/delta-inv",
+          "SchemaVersion": "3",
+          "Namespace": "andirit-occurrence-facts/3",
+          "RepositoryId": "repo/delta-inv",
+          "IdentityGeneration": "2"
+        }
+      ],
+      "occurrence_unit_count": 0,
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "d5fd794e09645cb5af9879793570e7f69197de80ae90a5529f0ba5afbdc6a651"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "b82f05256854ba4753a6eb37cc00678be59695f8a0676f965fddc51077aad31f"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "d5fd794e09645cb5af9879793570e7f69197de80ae90a5529f0ba5afbdc6a651"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "b82f05256854ba4753a6eb37cc00678be59695f8a0676f965fddc51077aad31f"
+        }
+      ]
+    },
+    "state-recovered": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-02-incompat-nowal\\state",
+      "mode": "recovered",
+      "hetu_schema_version": "2",
+      "occurrence_metas": [
+        {
+          "key": "repo/delta-inv",
+          "SchemaVersion": "3",
+          "Namespace": "andirit-occurrence-facts/3",
+          "RepositoryId": "repo/delta-inv",
+          "IdentityGeneration": "2"
+        }
+      ],
+      "occurrence_unit_count": 0,
+      "files_unchanged": false,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "d5fd794e09645cb5af9879793570e7f69197de80ae90a5529f0ba5afbdc6a651"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "b82f05256854ba4753a6eb37cc00678be59695f8a0676f965fddc51077aad31f"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "8cfa157fee04ec8d07997caada49e56a7214a7d016ce6c9e9d9ae2ed3118c2c4"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "b82f05256854ba4753a6eb37cc00678be59695f8a0676f965fddc51077aad31f"
+        }
+      ]
+    },
+    "preflight-view": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-02-incompat-nowal\\state",
+      "preflight_view_metas": [
+        "key=repo/delta-inv schema=3 ns=andirit-occurrence-facts/3 gen=2"
+      ],
+      "preflight_view_unit_count": 0
+    },
+    "preflight": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-02-incompat-nowal\\preflight",
+      "operation": "preflight (production PreflightOccurrenceCompatibilityCore, ReadOnly=true EnableWal=false)",
+      "outcome": "refused",
+      "detail": "Andirit.CodeOccurrenceSchemaException: The occurrence schema version, namespace or identity generation is unsupported. Predecessor-generation occurrence records cannot be reinterpreted; re-ingestion into a new store is required.",
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "d5fd794e09645cb5af9879793570e7f69197de80ae90a5529f0ba5afbdc6a651"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "b82f05256854ba4753a6eb37cc00678be59695f8a0676f965fddc51077aad31f"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "d5fd794e09645cb5af9879793570e7f69197de80ae90a5529f0ba5afbdc6a651"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "b82f05256854ba4753a6eb37cc00678be59695f8a0676f965fddc51077aad31f"
+        }
+      ]
+    },
+    "openstore": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-02-incompat-nowal\\openstore",
+      "operation": "writable open (production LatticeCodeGraphStore constructor)",
+      "outcome": "failed",
+      "detail": "Andirit.CodeOccurrenceSchemaException: The occurrence schema version, namespace or identity generation is unsupported. Predecessor-generation occurrence records cannot be reinterpreted; re-ingestion into a new store is required.",
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "d5fd794e09645cb5af9879793570e7f69197de80ae90a5529f0ba5afbdc6a651"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "b82f05256854ba4753a6eb37cc00678be59695f8a0676f965fddc51077aad31f"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "d5fd794e09645cb5af9879793570e7f69197de80ae90a5529f0ba5afbdc6a651"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "b82f05256854ba4753a6eb37cc00678be59695f8a0676f965fddc51077aad31f"
+        }
+      ]
+    }
+  },
+  "W-02b-units-only-nowal": {
+    "fixture": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-02b-units-only-nowal\\work",
+      "store_case": "units-only",
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "f453cb46d94f0c89abb4323ce1ca707f7c7fc1c872862e501caffcee489d7506"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "b999cc63fcfa42fee9b0244d9b8ec172bc65ff3f78690dba12caa7ca826aea13"
+        }
+      ]
+    },
+    "state-checkpointed": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-02b-units-only-nowal\\state",
+      "mode": "checkpointed",
+      "hetu_schema_version": "2",
+      "occurrence_metas": [],
+      "occurrence_unit_count": 1,
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "f453cb46d94f0c89abb4323ce1ca707f7c7fc1c872862e501caffcee489d7506"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "b999cc63fcfa42fee9b0244d9b8ec172bc65ff3f78690dba12caa7ca826aea13"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "f453cb46d94f0c89abb4323ce1ca707f7c7fc1c872862e501caffcee489d7506"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "b999cc63fcfa42fee9b0244d9b8ec172bc65ff3f78690dba12caa7ca826aea13"
+        }
+      ]
+    },
+    "state-recovered": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-02b-units-only-nowal\\state",
+      "mode": "recovered",
+      "hetu_schema_version": "2",
+      "occurrence_metas": [],
+      "occurrence_unit_count": 1,
+      "files_unchanged": false,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "f453cb46d94f0c89abb4323ce1ca707f7c7fc1c872862e501caffcee489d7506"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "b999cc63fcfa42fee9b0244d9b8ec172bc65ff3f78690dba12caa7ca826aea13"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "e3029652e2b3f35d1d8a5504c1f184ba01138738d5abfb4815b3adf149b8e2d6"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "b999cc63fcfa42fee9b0244d9b8ec172bc65ff3f78690dba12caa7ca826aea13"
+        }
+      ]
+    },
+    "preflight-view": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-02b-units-only-nowal\\state",
+      "preflight_view_metas": [],
+      "preflight_view_unit_count": 1
+    },
+    "preflight": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-02b-units-only-nowal\\preflight",
+      "operation": "preflight (production PreflightOccurrenceCompatibilityCore, ReadOnly=true EnableWal=false)",
+      "outcome": "refused",
+      "detail": "Andirit.CodeOccurrenceSchemaException: Occurrence records exist without a schema manifest. Predecessor-generation occurrence records cannot be reinterpreted; re-ingestion into a new store is required.",
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "f453cb46d94f0c89abb4323ce1ca707f7c7fc1c872862e501caffcee489d7506"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "b999cc63fcfa42fee9b0244d9b8ec172bc65ff3f78690dba12caa7ca826aea13"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "f453cb46d94f0c89abb4323ce1ca707f7c7fc1c872862e501caffcee489d7506"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "b999cc63fcfa42fee9b0244d9b8ec172bc65ff3f78690dba12caa7ca826aea13"
+        }
+      ]
+    },
+    "openstore": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-02b-units-only-nowal\\openstore",
+      "operation": "writable open (production LatticeCodeGraphStore constructor)",
+      "outcome": "failed",
+      "detail": "Andirit.CodeOccurrenceSchemaException: Occurrence records exist without a schema manifest. Predecessor-generation occurrence records cannot be reinterpreted; re-ingestion into a new store is required.",
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "f453cb46d94f0c89abb4323ce1ca707f7c7fc1c872862e501caffcee489d7506"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "b999cc63fcfa42fee9b0244d9b8ec172bc65ff3f78690dba12caa7ca826aea13"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "f453cb46d94f0c89abb4323ce1ca707f7c7fc1c872862e501caffcee489d7506"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "b999cc63fcfa42fee9b0244d9b8ec172bc65ff3f78690dba12caa7ca826aea13"
+        }
+      ]
+    }
+  },
+  "W-03-compat-main-wal-incompat": {
+    "fixture": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-03-compat-main-wal-incompat\\work",
+      "store_case": "compat",
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "4d3174a1b8f19a8fdd555b147f7416790fe55718718151e61e276a75e10731bc"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "b6c46ba4d74df656ee5e1b659ed40b3d1f43f613c036fa8ce5d47df184597c58"
+        }
+      ]
+    },
+    "writer": {
+      "writer_killed": true,
+      "mode": "commit-incompat"
+    },
+    "post-writer-files": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-03-compat-main-wal-incompat\\work",
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "4d3174a1b8f19a8fdd555b147f7416790fe55718718151e61e276a75e10731bc"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "709be7357335753b490fa58a9c0ee8fea37f07cceb94cae792f3a225782874f7"
+        }
+      ]
+    },
+    "state-checkpointed": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-03-compat-main-wal-incompat\\state",
+      "mode": "checkpointed",
+      "hetu_schema_version": "2",
+      "occurrence_metas": [
+        {
+          "key": "repo/delta-inv",
+          "SchemaVersion": "3",
+          "Namespace": "andirit-occurrence-facts/3",
+          "RepositoryId": "repo/delta-inv",
+          "IdentityGeneration": "3"
+        }
+      ],
+      "occurrence_unit_count": 0,
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "4d3174a1b8f19a8fdd555b147f7416790fe55718718151e61e276a75e10731bc"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "709be7357335753b490fa58a9c0ee8fea37f07cceb94cae792f3a225782874f7"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "4d3174a1b8f19a8fdd555b147f7416790fe55718718151e61e276a75e10731bc"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "709be7357335753b490fa58a9c0ee8fea37f07cceb94cae792f3a225782874f7"
+        }
+      ]
+    },
+    "state-recovered": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-03-compat-main-wal-incompat\\state",
+      "mode": "recovered",
+      "hetu_schema_version": "2",
+      "occurrence_metas": [
+        {
+          "key": "repo/delta-inv",
+          "SchemaVersion": "3",
+          "Namespace": "andirit-occurrence-facts/3",
+          "RepositoryId": "repo/delta-inv",
+          "IdentityGeneration": "2"
+        }
+      ],
+      "occurrence_unit_count": 0,
+      "files_unchanged": false,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "4d3174a1b8f19a8fdd555b147f7416790fe55718718151e61e276a75e10731bc"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "709be7357335753b490fa58a9c0ee8fea37f07cceb94cae792f3a225782874f7"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "79832301ba9f6a4f4552ae3b02872f6300fbc2fa467eae57c12538975a64a61d"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "b6c46ba4d74df656ee5e1b659ed40b3d1f43f613c036fa8ce5d47df184597c58"
+        }
+      ]
+    },
+    "preflight-view": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-03-compat-main-wal-incompat\\state",
+      "preflight_view_metas": [
+        "key=repo/delta-inv schema=3 ns=andirit-occurrence-facts/3 gen=2"
+      ],
+      "preflight_view_unit_count": 0
+    },
+    "preflight": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-03-compat-main-wal-incompat\\preflight",
+      "operation": "preflight (production PreflightOccurrenceCompatibilityCore, ReadOnly=true EnableWal=false)",
+      "outcome": "accepted",
+      "detail": null,
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "4d3174a1b8f19a8fdd555b147f7416790fe55718718151e61e276a75e10731bc"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "709be7357335753b490fa58a9c0ee8fea37f07cceb94cae792f3a225782874f7"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "4d3174a1b8f19a8fdd555b147f7416790fe55718718151e61e276a75e10731bc"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "709be7357335753b490fa58a9c0ee8fea37f07cceb94cae792f3a225782874f7"
+        }
+      ]
+    },
+    "openstore": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-03-compat-main-wal-incompat\\openstore",
+      "operation": "writable open (production LatticeCodeGraphStore constructor)",
+      "outcome": "failed",
+      "detail": "Andirit.CodeOccurrenceSchemaException: The occurrence schema version, namespace or identity generation is unsupported. Predecessor-generation occurrence records cannot be reinterpreted; re-ingestion into a new store is required.",
+      "files_unchanged": false,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "4d3174a1b8f19a8fdd555b147f7416790fe55718718151e61e276a75e10731bc"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "709be7357335753b490fa58a9c0ee8fea37f07cceb94cae792f3a225782874f7"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "79832301ba9f6a4f4552ae3b02872f6300fbc2fa467eae57c12538975a64a61d"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "b6c46ba4d74df656ee5e1b659ed40b3d1f43f613c036fa8ce5d47df184597c58"
+        }
+      ]
+    }
+  },
+  "W-04-incompat-main-wal-compat": {
+    "fixture": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-04-incompat-main-wal-compat\\work",
+      "store_case": "incompat-gen2",
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "c948d490b903a1c832c048bd515610ec3c652c3870d269c9f73aff699b1d0c1d"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "155fed7d1c557a0f2b17a12c7e8784d533307a4eac9f47506ebba1382e1032b4"
+        }
+      ]
+    },
+    "writer": {
+      "writer_killed": true,
+      "mode": "commit-compat"
+    },
+    "post-writer-files": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-04-incompat-main-wal-compat\\work",
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "c948d490b903a1c832c048bd515610ec3c652c3870d269c9f73aff699b1d0c1d"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "d3883b99fd5d9e89b0ef223d1ec0821dbc5a37b34bd9d83869460765c3cb1f0c"
+        }
+      ]
+    },
+    "state-checkpointed": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-04-incompat-main-wal-compat\\state",
+      "mode": "checkpointed",
+      "hetu_schema_version": "2",
+      "occurrence_metas": [
+        {
+          "key": "repo/delta-inv",
+          "SchemaVersion": "3",
+          "Namespace": "andirit-occurrence-facts/3",
+          "RepositoryId": "repo/delta-inv",
+          "IdentityGeneration": "2"
+        }
+      ],
+      "occurrence_unit_count": 0,
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "c948d490b903a1c832c048bd515610ec3c652c3870d269c9f73aff699b1d0c1d"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "d3883b99fd5d9e89b0ef223d1ec0821dbc5a37b34bd9d83869460765c3cb1f0c"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "c948d490b903a1c832c048bd515610ec3c652c3870d269c9f73aff699b1d0c1d"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "d3883b99fd5d9e89b0ef223d1ec0821dbc5a37b34bd9d83869460765c3cb1f0c"
+        }
+      ]
+    },
+    "state-recovered": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-04-incompat-main-wal-compat\\state",
+      "mode": "recovered",
+      "hetu_schema_version": "2",
+      "occurrence_metas": [
+        {
+          "key": "repo/delta-inv",
+          "SchemaVersion": "3",
+          "Namespace": "andirit-occurrence-facts/3",
+          "RepositoryId": "repo/delta-inv",
+          "IdentityGeneration": "3"
+        }
+      ],
+      "occurrence_unit_count": 0,
+      "files_unchanged": false,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "c948d490b903a1c832c048bd515610ec3c652c3870d269c9f73aff699b1d0c1d"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "d3883b99fd5d9e89b0ef223d1ec0821dbc5a37b34bd9d83869460765c3cb1f0c"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "ee3b61f79ed5bf85f3554b5872de479ac87612be831d6feac3253910e8ad2963"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "155fed7d1c557a0f2b17a12c7e8784d533307a4eac9f47506ebba1382e1032b4"
+        }
+      ]
+    },
+    "preflight-view": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-04-incompat-main-wal-compat\\state",
+      "preflight_view_metas": [
+        "key=repo/delta-inv schema=3 ns=andirit-occurrence-facts/3 gen=3"
+      ],
+      "preflight_view_unit_count": 0
+    },
+    "preflight": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-04-incompat-main-wal-compat\\preflight",
+      "operation": "preflight (production PreflightOccurrenceCompatibilityCore, ReadOnly=true EnableWal=false)",
+      "outcome": "refused",
+      "detail": "Andirit.CodeOccurrenceSchemaException: The occurrence schema version, namespace or identity generation is unsupported. Predecessor-generation occurrence records cannot be reinterpreted; re-ingestion into a new store is required.",
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "c948d490b903a1c832c048bd515610ec3c652c3870d269c9f73aff699b1d0c1d"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "d3883b99fd5d9e89b0ef223d1ec0821dbc5a37b34bd9d83869460765c3cb1f0c"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "c948d490b903a1c832c048bd515610ec3c652c3870d269c9f73aff699b1d0c1d"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "d3883b99fd5d9e89b0ef223d1ec0821dbc5a37b34bd9d83869460765c3cb1f0c"
+        }
+      ]
+    },
+    "openstore": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-04-incompat-main-wal-compat\\openstore",
+      "operation": "writable open (production LatticeCodeGraphStore constructor)",
+      "outcome": "failed",
+      "detail": "Andirit.CodeOccurrenceSchemaException: The occurrence schema version, namespace or identity generation is unsupported. Predecessor-generation occurrence records cannot be reinterpreted; re-ingestion into a new store is required.",
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "c948d490b903a1c832c048bd515610ec3c652c3870d269c9f73aff699b1d0c1d"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "d3883b99fd5d9e89b0ef223d1ec0821dbc5a37b34bd9d83869460765c3cb1f0c"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "c948d490b903a1c832c048bd515610ec3c652c3870d269c9f73aff699b1d0c1d"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "d3883b99fd5d9e89b0ef223d1ec0821dbc5a37b34bd9d83869460765c3cb1f0c"
+        }
+      ]
+    }
+  },
+  "W-05-compat-main-wal-compat": {
+    "fixture": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-05-compat-main-wal-compat\\work",
+      "store_case": "compat",
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "55ee04e7e49b602f21d81039812ed09fad0a801381561814bdb20b09f8755aa0"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "c3bd63cc12611a241ff71734bd945ae892fa4a963dc5c673e699e7c10183718b"
+        }
+      ]
+    },
+    "writer": {
+      "writer_killed": true,
+      "mode": "commit-compat"
+    },
+    "post-writer-files": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-05-compat-main-wal-compat\\work",
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "55ee04e7e49b602f21d81039812ed09fad0a801381561814bdb20b09f8755aa0"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "b017942a0c42fafee2230619ee9c689d916aab56a1484a4ad501a159b14d6a89"
+        }
+      ]
+    },
+    "state-checkpointed": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-05-compat-main-wal-compat\\state",
+      "mode": "checkpointed",
+      "hetu_schema_version": "2",
+      "occurrence_metas": [
+        {
+          "key": "repo/delta-inv",
+          "SchemaVersion": "3",
+          "Namespace": "andirit-occurrence-facts/3",
+          "RepositoryId": "repo/delta-inv",
+          "IdentityGeneration": "3"
+        }
+      ],
+      "occurrence_unit_count": 0,
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "55ee04e7e49b602f21d81039812ed09fad0a801381561814bdb20b09f8755aa0"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "b017942a0c42fafee2230619ee9c689d916aab56a1484a4ad501a159b14d6a89"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "55ee04e7e49b602f21d81039812ed09fad0a801381561814bdb20b09f8755aa0"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "b017942a0c42fafee2230619ee9c689d916aab56a1484a4ad501a159b14d6a89"
+        }
+      ]
+    },
+    "state-recovered": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-05-compat-main-wal-compat\\state",
+      "mode": "recovered",
+      "hetu_schema_version": "2",
+      "occurrence_metas": [
+        {
+          "key": "repo/delta-inv",
+          "SchemaVersion": "3",
+          "Namespace": "andirit-occurrence-facts/3",
+          "RepositoryId": "repo/delta-inv",
+          "IdentityGeneration": "3"
+        }
+      ],
+      "occurrence_unit_count": 0,
+      "files_unchanged": false,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "55ee04e7e49b602f21d81039812ed09fad0a801381561814bdb20b09f8755aa0"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "b017942a0c42fafee2230619ee9c689d916aab56a1484a4ad501a159b14d6a89"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "6fbc79982f7de4adb259f383e403a664db12ca5ca36e8f3d57a0d065422459f6"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "c3bd63cc12611a241ff71734bd945ae892fa4a963dc5c673e699e7c10183718b"
+        }
+      ]
+    },
+    "preflight-view": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-05-compat-main-wal-compat\\state",
+      "preflight_view_metas": [
+        "key=repo/delta-inv schema=3 ns=andirit-occurrence-facts/3 gen=3"
+      ],
+      "preflight_view_unit_count": 0
+    },
+    "preflight": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-05-compat-main-wal-compat\\preflight",
+      "operation": "preflight (production PreflightOccurrenceCompatibilityCore, ReadOnly=true EnableWal=false)",
+      "outcome": "accepted",
+      "detail": null,
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "55ee04e7e49b602f21d81039812ed09fad0a801381561814bdb20b09f8755aa0"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "b017942a0c42fafee2230619ee9c689d916aab56a1484a4ad501a159b14d6a89"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "55ee04e7e49b602f21d81039812ed09fad0a801381561814bdb20b09f8755aa0"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "b017942a0c42fafee2230619ee9c689d916aab56a1484a4ad501a159b14d6a89"
+        }
+      ]
+    },
+    "openstore": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-05-compat-main-wal-compat\\openstore",
+      "operation": "writable open (production LatticeCodeGraphStore constructor)",
+      "outcome": "opened",
+      "detail": "Healthy",
+      "files_unchanged": false,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "55ee04e7e49b602f21d81039812ed09fad0a801381561814bdb20b09f8755aa0"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "b017942a0c42fafee2230619ee9c689d916aab56a1484a4ad501a159b14d6a89"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "5aeafd65deef2d64bb5eb88935b16f665099efaa3eb813d84c6b34677a412ea0"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "c3bd63cc12611a241ff71734bd945ae892fa4a963dc5c673e699e7c10183718b"
+        }
+      ]
+    }
+  },
+  "W-06-incompat-main-wal-incompat": {
+    "fixture": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-06-incompat-main-wal-incompat\\work",
+      "store_case": "incompat-gen2",
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "d95babffbce1e0a3d7a5e4ca798344d271bddaa8fe7fe245e68d26b37d613ef9"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "30aad52db245528da2acf981790efd61df3c09db09bc4ae7c949c6c96f4eeec1"
+        }
+      ]
+    },
+    "writer": {
+      "writer_killed": true,
+      "mode": "commit-schema1"
+    },
+    "post-writer-files": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-06-incompat-main-wal-incompat\\work",
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "d95babffbce1e0a3d7a5e4ca798344d271bddaa8fe7fe245e68d26b37d613ef9"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "9cf3cbdcf8b141a1d6852e5154029168d94a8f0b646165b91c4fddd85101bf38"
+        }
+      ]
+    },
+    "state-checkpointed": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-06-incompat-main-wal-incompat\\state",
+      "mode": "checkpointed",
+      "hetu_schema_version": "2",
+      "occurrence_metas": [
+        {
+          "key": "repo/delta-inv",
+          "SchemaVersion": "3",
+          "Namespace": "andirit-occurrence-facts/3",
+          "RepositoryId": "repo/delta-inv",
+          "IdentityGeneration": "2"
+        }
+      ],
+      "occurrence_unit_count": 0,
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "d95babffbce1e0a3d7a5e4ca798344d271bddaa8fe7fe245e68d26b37d613ef9"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "9cf3cbdcf8b141a1d6852e5154029168d94a8f0b646165b91c4fddd85101bf38"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "d95babffbce1e0a3d7a5e4ca798344d271bddaa8fe7fe245e68d26b37d613ef9"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "9cf3cbdcf8b141a1d6852e5154029168d94a8f0b646165b91c4fddd85101bf38"
+        }
+      ]
+    },
+    "state-recovered": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-06-incompat-main-wal-incompat\\state",
+      "mode": "recovered",
+      "hetu_schema_version": "2",
+      "occurrence_metas": [
+        {
+          "key": "repo/delta-inv",
+          "SchemaVersion": "1",
+          "Namespace": "andirit-occurrence-facts/1",
+          "RepositoryId": "repo/delta-inv",
+          "IdentityGeneration": "1"
+        }
+      ],
+      "occurrence_unit_count": 0,
+      "files_unchanged": false,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "d95babffbce1e0a3d7a5e4ca798344d271bddaa8fe7fe245e68d26b37d613ef9"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "9cf3cbdcf8b141a1d6852e5154029168d94a8f0b646165b91c4fddd85101bf38"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "99db84f9f3ee5dd44b6ac7c0cd4e4ff07f30521a648f99ec4b10d75e73b4e89e"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "30aad52db245528da2acf981790efd61df3c09db09bc4ae7c949c6c96f4eeec1"
+        }
+      ]
+    },
+    "preflight-view": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-06-incompat-main-wal-incompat\\state",
+      "preflight_view_metas": [
+        "key=repo/delta-inv schema=1 ns=andirit-occurrence-facts/1 gen=1"
+      ],
+      "preflight_view_unit_count": 0
+    },
+    "preflight": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-06-incompat-main-wal-incompat\\preflight",
+      "operation": "preflight (production PreflightOccurrenceCompatibilityCore, ReadOnly=true EnableWal=false)",
+      "outcome": "refused",
+      "detail": "Andirit.CodeOccurrenceSchemaException: The occurrence schema version, namespace or identity generation is unsupported. Predecessor-generation occurrence records cannot be reinterpreted; re-ingestion into a new store is required.",
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "d95babffbce1e0a3d7a5e4ca798344d271bddaa8fe7fe245e68d26b37d613ef9"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "9cf3cbdcf8b141a1d6852e5154029168d94a8f0b646165b91c4fddd85101bf38"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "d95babffbce1e0a3d7a5e4ca798344d271bddaa8fe7fe245e68d26b37d613ef9"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "9cf3cbdcf8b141a1d6852e5154029168d94a8f0b646165b91c4fddd85101bf38"
+        }
+      ]
+    },
+    "openstore": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-06-incompat-main-wal-incompat\\openstore",
+      "operation": "writable open (production LatticeCodeGraphStore constructor)",
+      "outcome": "failed",
+      "detail": "Andirit.CodeOccurrenceSchemaException: The occurrence schema version, namespace or identity generation is unsupported. Predecessor-generation occurrence records cannot be reinterpreted; re-ingestion into a new store is required.",
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "d95babffbce1e0a3d7a5e4ca798344d271bddaa8fe7fe245e68d26b37d613ef9"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "9cf3cbdcf8b141a1d6852e5154029168d94a8f0b646165b91c4fddd85101bf38"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "d95babffbce1e0a3d7a5e4ca798344d271bddaa8fe7fe245e68d26b37d613ef9"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "9cf3cbdcf8b141a1d6852e5154029168d94a8f0b646165b91c4fddd85101bf38"
+        }
+      ]
+    }
+  },
+  "W-07-compat-main-wal-uncommitted": {
+    "fixture": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-07-compat-main-wal-uncommitted\\work",
+      "store_case": "compat",
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "e7ce489e29f3fd239ae72357b0c42a2349f3a5994426dd42c2d4bbf78d46c0ca"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "cabed824853fe81a811180e9bc07b7cc33bbe0afaa548b31ede09286608f8bf3"
+        }
+      ]
+    },
+    "writer": {
+      "writer_killed": true,
+      "mode": "nocommit-incompat"
+    },
+    "post-writer-files": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-07-compat-main-wal-uncommitted\\work",
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "e7ce489e29f3fd239ae72357b0c42a2349f3a5994426dd42c2d4bbf78d46c0ca"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "c469ad455953bbfae13c9b4c9c887183e93df5236b5359b06f6ed7b40b1aa798"
+        }
+      ]
+    },
+    "state-checkpointed": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-07-compat-main-wal-uncommitted\\state",
+      "mode": "checkpointed",
+      "hetu_schema_version": "2",
+      "occurrence_metas": [
+        {
+          "key": "repo/delta-inv",
+          "SchemaVersion": "3",
+          "Namespace": "andirit-occurrence-facts/3",
+          "RepositoryId": "repo/delta-inv",
+          "IdentityGeneration": "3"
+        }
+      ],
+      "occurrence_unit_count": 0,
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "e7ce489e29f3fd239ae72357b0c42a2349f3a5994426dd42c2d4bbf78d46c0ca"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "c469ad455953bbfae13c9b4c9c887183e93df5236b5359b06f6ed7b40b1aa798"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "e7ce489e29f3fd239ae72357b0c42a2349f3a5994426dd42c2d4bbf78d46c0ca"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "c469ad455953bbfae13c9b4c9c887183e93df5236b5359b06f6ed7b40b1aa798"
+        }
+      ]
+    },
+    "state-recovered": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-07-compat-main-wal-uncommitted\\state",
+      "mode": "recovered",
+      "hetu_schema_version": "2",
+      "occurrence_metas": [
+        {
+          "key": "repo/delta-inv",
+          "SchemaVersion": "3",
+          "Namespace": "andirit-occurrence-facts/3",
+          "RepositoryId": "repo/delta-inv",
+          "IdentityGeneration": "3"
+        }
+      ],
+      "occurrence_unit_count": 0,
+      "files_unchanged": false,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "e7ce489e29f3fd239ae72357b0c42a2349f3a5994426dd42c2d4bbf78d46c0ca"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "c469ad455953bbfae13c9b4c9c887183e93df5236b5359b06f6ed7b40b1aa798"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "75013e2d2087261d9866f497aa890938dff78abc301815864b613f44c00fa90b"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "cabed824853fe81a811180e9bc07b7cc33bbe0afaa548b31ede09286608f8bf3"
+        }
+      ]
+    },
+    "preflight-view": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-07-compat-main-wal-uncommitted\\state",
+      "preflight_view_metas": [
+        "key=repo/delta-inv schema=3 ns=andirit-occurrence-facts/3 gen=3"
+      ],
+      "preflight_view_unit_count": 0
+    },
+    "preflight": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-07-compat-main-wal-uncommitted\\preflight",
+      "operation": "preflight (production PreflightOccurrenceCompatibilityCore, ReadOnly=true EnableWal=false)",
+      "outcome": "accepted",
+      "detail": null,
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "e7ce489e29f3fd239ae72357b0c42a2349f3a5994426dd42c2d4bbf78d46c0ca"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "c469ad455953bbfae13c9b4c9c887183e93df5236b5359b06f6ed7b40b1aa798"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "e7ce489e29f3fd239ae72357b0c42a2349f3a5994426dd42c2d4bbf78d46c0ca"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "c469ad455953bbfae13c9b4c9c887183e93df5236b5359b06f6ed7b40b1aa798"
+        }
+      ]
+    },
+    "openstore": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-07-compat-main-wal-uncommitted\\openstore",
+      "operation": "writable open (production LatticeCodeGraphStore constructor)",
+      "outcome": "opened",
+      "detail": "Healthy",
+      "files_unchanged": false,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "e7ce489e29f3fd239ae72357b0c42a2349f3a5994426dd42c2d4bbf78d46c0ca"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "c469ad455953bbfae13c9b4c9c887183e93df5236b5359b06f6ed7b40b1aa798"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "4ddc273f01ab1cbe7163ec51a91eccb546c814765946399a55db26e235b91951"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "cabed824853fe81a811180e9bc07b7cc33bbe0afaa548b31ede09286608f8bf3"
+        }
+      ]
+    }
+  },
+  "W-08-compat-main-wal-incompat-torn": {
+    "fixture": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-08-compat-main-wal-incompat-torn\\work",
+      "store_case": "compat",
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "009393dee61a37e49b4a5bbfecfa210ed1f15220aee2fa30235102840a4f08cd"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "b7d455f0d032bea95937edb1ba45c4af342008ec071d4065a79d08d20fbd2cb5"
+        }
+      ]
+    },
+    "writer": {
+      "writer_killed": true,
+      "mode": "commit-incompat"
+    },
+    "post-writer-files": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-08-compat-main-wal-incompat-torn\\work",
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "009393dee61a37e49b4a5bbfecfa210ed1f15220aee2fa30235102840a4f08cd"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "23384410ea65af89cefa1cf3ebfc0a088842eaca7eadd7b66c462d7bbea1dff6"
+        }
+      ]
+    },
+    "corrupt": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-08-compat-main-wal-incompat-torn\\work",
+      "corrupt_mode": "appendtorn",
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "009393dee61a37e49b4a5bbfecfa210ed1f15220aee2fa30235102840a4f08cd"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 10240,
+          "sha256": "7b26741e88f44b496e4efa515d00e9b27cc635bf1395a8c6a81c886f162795ec"
+        }
+      ]
+    },
+    "state-checkpointed": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-08-compat-main-wal-incompat-torn\\state",
+      "mode": "checkpointed",
+      "hetu_schema_version": "2",
+      "occurrence_metas": [
+        {
+          "key": "repo/delta-inv",
+          "SchemaVersion": "3",
+          "Namespace": "andirit-occurrence-facts/3",
+          "RepositoryId": "repo/delta-inv",
+          "IdentityGeneration": "3"
+        }
+      ],
+      "occurrence_unit_count": 0,
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "009393dee61a37e49b4a5bbfecfa210ed1f15220aee2fa30235102840a4f08cd"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 10240,
+          "sha256": "7b26741e88f44b496e4efa515d00e9b27cc635bf1395a8c6a81c886f162795ec"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "009393dee61a37e49b4a5bbfecfa210ed1f15220aee2fa30235102840a4f08cd"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 10240,
+          "sha256": "7b26741e88f44b496e4efa515d00e9b27cc635bf1395a8c6a81c886f162795ec"
+        }
+      ]
+    },
+    "state-recovered": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-08-compat-main-wal-incompat-torn\\state",
+      "mode": "recovered",
+      "hetu_schema_version": "2",
+      "occurrence_metas": [
+        {
+          "key": "repo/delta-inv",
+          "SchemaVersion": "3",
+          "Namespace": "andirit-occurrence-facts/3",
+          "RepositoryId": "repo/delta-inv",
+          "IdentityGeneration": "2"
+        }
+      ],
+      "occurrence_unit_count": 0,
+      "files_unchanged": false,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "009393dee61a37e49b4a5bbfecfa210ed1f15220aee2fa30235102840a4f08cd"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 10240,
+          "sha256": "7b26741e88f44b496e4efa515d00e9b27cc635bf1395a8c6a81c886f162795ec"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "54b105eeb38340f7d82360da5f246c3966954654c7b96476cbf22a514d2a7506"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "b7d455f0d032bea95937edb1ba45c4af342008ec071d4065a79d08d20fbd2cb5"
+        }
+      ]
+    },
+    "preflight-view": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-08-compat-main-wal-incompat-torn\\state",
+      "preflight_view_metas": [
+        "key=repo/delta-inv schema=3 ns=andirit-occurrence-facts/3 gen=2"
+      ],
+      "preflight_view_unit_count": 0
+    },
+    "preflight": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-08-compat-main-wal-incompat-torn\\preflight",
+      "operation": "preflight (production PreflightOccurrenceCompatibilityCore, ReadOnly=true EnableWal=false)",
+      "outcome": "accepted",
+      "detail": null,
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "009393dee61a37e49b4a5bbfecfa210ed1f15220aee2fa30235102840a4f08cd"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 10240,
+          "sha256": "7b26741e88f44b496e4efa515d00e9b27cc635bf1395a8c6a81c886f162795ec"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "009393dee61a37e49b4a5bbfecfa210ed1f15220aee2fa30235102840a4f08cd"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 10240,
+          "sha256": "7b26741e88f44b496e4efa515d00e9b27cc635bf1395a8c6a81c886f162795ec"
+        }
+      ]
+    },
+    "openstore": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-08-compat-main-wal-incompat-torn\\openstore",
+      "operation": "writable open (production LatticeCodeGraphStore constructor)",
+      "outcome": "failed",
+      "detail": "Andirit.CodeOccurrenceSchemaException: The occurrence schema version, namespace or identity generation is unsupported. Predecessor-generation occurrence records cannot be reinterpreted; re-ingestion into a new store is required.",
+      "files_unchanged": false,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "009393dee61a37e49b4a5bbfecfa210ed1f15220aee2fa30235102840a4f08cd"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 10240,
+          "sha256": "7b26741e88f44b496e4efa515d00e9b27cc635bf1395a8c6a81c886f162795ec"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "54b105eeb38340f7d82360da5f246c3966954654c7b96476cbf22a514d2a7506"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "b7d455f0d032bea95937edb1ba45c4af342008ec071d4065a79d08d20fbd2cb5"
+        }
+      ]
+    }
+  },
+  "W-10a-missing-wal": {
+    "fixture": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10a-missing-wal\\work",
+      "store_case": "compat",
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "15a87e21b253ecc63b63b08407fa3a49d79d9656561662269d502006a1c08cee"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "f6253a36fdd1f5dd56989186e2ebfa982169c98d7923d54b09e50069d35098c0"
+        }
+      ]
+    },
+    "writer": {
+      "writer_killed": true,
+      "mode": "commit-compat"
+    },
+    "post-writer-files": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10a-missing-wal\\work",
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "15a87e21b253ecc63b63b08407fa3a49d79d9656561662269d502006a1c08cee"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "d45220cacccfc49e5570d2e5b23c759daec953d7145824527f0c41f48e4ffbe3"
+        }
+      ]
+    },
+    "deletewal": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10a-missing-wal\\work",
+      "deleted_wal": true,
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "15a87e21b253ecc63b63b08407fa3a49d79d9656561662269d502006a1c08cee"
+        }
+      ]
+    },
+    "state-checkpointed": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10a-missing-wal\\state",
+      "mode": "checkpointed",
+      "hetu_schema_version": "2",
+      "occurrence_metas": [
+        {
+          "key": "repo/delta-inv",
+          "SchemaVersion": "3",
+          "Namespace": "andirit-occurrence-facts/3",
+          "RepositoryId": "repo/delta-inv",
+          "IdentityGeneration": "3"
+        }
+      ],
+      "occurrence_unit_count": 0,
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "15a87e21b253ecc63b63b08407fa3a49d79d9656561662269d502006a1c08cee"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "15a87e21b253ecc63b63b08407fa3a49d79d9656561662269d502006a1c08cee"
+        }
+      ]
+    },
+    "state-recovered": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10a-missing-wal\\state",
+      "mode": "recovered",
+      "hetu_schema_version": "2",
+      "occurrence_metas": [
+        {
+          "key": "repo/delta-inv",
+          "SchemaVersion": "3",
+          "Namespace": "andirit-occurrence-facts/3",
+          "RepositoryId": "repo/delta-inv",
+          "IdentityGeneration": "3"
+        }
+      ],
+      "occurrence_unit_count": 0,
+      "files_unchanged": false,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "15a87e21b253ecc63b63b08407fa3a49d79d9656561662269d502006a1c08cee"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "7758ce800c31fdb04b10cc4c91dbf1cde1215e9ef6a3296e3663b21617ec217f"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "f6253a36fdd1f5dd56989186e2ebfa982169c98d7923d54b09e50069d35098c0"
+        }
+      ]
+    },
+    "preflight-view": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10a-missing-wal\\state",
+      "preflight_view_metas": [
+        "key=repo/delta-inv schema=3 ns=andirit-occurrence-facts/3 gen=3"
+      ],
+      "preflight_view_unit_count": 0
+    },
+    "preflight": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10a-missing-wal\\preflight",
+      "operation": "preflight (production PreflightOccurrenceCompatibilityCore, ReadOnly=true EnableWal=false)",
+      "outcome": "accepted",
+      "detail": null,
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "15a87e21b253ecc63b63b08407fa3a49d79d9656561662269d502006a1c08cee"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "15a87e21b253ecc63b63b08407fa3a49d79d9656561662269d502006a1c08cee"
+        }
+      ]
+    },
+    "openstore": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10a-missing-wal\\openstore",
+      "operation": "writable open (production LatticeCodeGraphStore constructor)",
+      "outcome": "opened",
+      "detail": "Healthy",
+      "files_unchanged": false,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "15a87e21b253ecc63b63b08407fa3a49d79d9656561662269d502006a1c08cee"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "eda2acde1987677744c890045a12bc7af2306162cfd160826da326157e898512"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "f6253a36fdd1f5dd56989186e2ebfa982169c98d7923d54b09e50069d35098c0"
+        }
+      ]
+    }
+  },
+  "W-10b-garbage-wal": {
+    "fixture": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10b-garbage-wal\\work",
+      "store_case": "compat",
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "4670df781ed3b7b88923ff0f23276fa0980543b75494c22bb732437f361a137e"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "5475d24599d06c5100414c33fdace99e2ebf54f2df32f8e24b784fe3f79ba317"
+        }
+      ]
+    },
+    "writer": {
+      "writer_killed": true,
+      "mode": "commit-incompat"
+    },
+    "post-writer-files": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10b-garbage-wal\\work",
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "4670df781ed3b7b88923ff0f23276fa0980543b75494c22bb732437f361a137e"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "99b82a82732bdec42ece53a344e4c21d0ac455b3d82d5577a92e179d196d4e69"
+        }
+      ]
+    },
+    "corrupt": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10b-garbage-wal\\work",
+      "corrupt_mode": "garbage",
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "4670df781ed3b7b88923ff0f23276fa0980543b75494c22bb732437f361a137e"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 2624,
+          "sha256": "6c0a7637a0d277919c15a298e25f3c9c16f332b2636ec8ea9033d7b50c869f4f"
+        }
+      ]
+    },
+    "state-checkpointed": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10b-garbage-wal\\state",
+      "mode": "checkpointed",
+      "hetu_schema_version": "2",
+      "occurrence_metas": [
+        {
+          "key": "repo/delta-inv",
+          "SchemaVersion": "3",
+          "Namespace": "andirit-occurrence-facts/3",
+          "RepositoryId": "repo/delta-inv",
+          "IdentityGeneration": "3"
+        }
+      ],
+      "occurrence_unit_count": 0,
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "4670df781ed3b7b88923ff0f23276fa0980543b75494c22bb732437f361a137e"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 2624,
+          "sha256": "6c0a7637a0d277919c15a298e25f3c9c16f332b2636ec8ea9033d7b50c869f4f"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "4670df781ed3b7b88923ff0f23276fa0980543b75494c22bb732437f361a137e"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 2624,
+          "sha256": "6c0a7637a0d277919c15a298e25f3c9c16f332b2636ec8ea9033d7b50c869f4f"
+        }
+      ]
+    },
+    "state-recovered": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10b-garbage-wal\\state",
+      "mode": "recovered",
+      "dump_exception": "LatticeDbSharp.LatticeException: LatticeDB operation 'database/open' failed with -2: I/O error.",
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "4670df781ed3b7b88923ff0f23276fa0980543b75494c22bb732437f361a137e"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 2624,
+          "sha256": "6c0a7637a0d277919c15a298e25f3c9c16f332b2636ec8ea9033d7b50c869f4f"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "4670df781ed3b7b88923ff0f23276fa0980543b75494c22bb732437f361a137e"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 2624,
+          "sha256": "6c0a7637a0d277919c15a298e25f3c9c16f332b2636ec8ea9033d7b50c869f4f"
+        }
+      ]
+    },
+    "preflight-view": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10b-garbage-wal\\state",
+      "preflight_view_metas": [
+        "key=repo/delta-inv schema=3 ns=andirit-occurrence-facts/3 gen=3"
+      ],
+      "preflight_view_unit_count": 0
+    },
+    "preflight": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10b-garbage-wal\\preflight",
+      "operation": "preflight (production PreflightOccurrenceCompatibilityCore, ReadOnly=true EnableWal=false)",
+      "outcome": "accepted",
+      "detail": null,
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "4670df781ed3b7b88923ff0f23276fa0980543b75494c22bb732437f361a137e"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 2624,
+          "sha256": "6c0a7637a0d277919c15a298e25f3c9c16f332b2636ec8ea9033d7b50c869f4f"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "4670df781ed3b7b88923ff0f23276fa0980543b75494c22bb732437f361a137e"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 2624,
+          "sha256": "6c0a7637a0d277919c15a298e25f3c9c16f332b2636ec8ea9033d7b50c869f4f"
+        }
+      ]
+    },
+    "openstore": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10b-garbage-wal\\openstore",
+      "operation": "writable open (production LatticeCodeGraphStore constructor)",
+      "outcome": "failed",
+      "detail": "Andirit.CodeGraphStoreException: LatticeDB open database failed.",
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "4670df781ed3b7b88923ff0f23276fa0980543b75494c22bb732437f361a137e"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 2624,
+          "sha256": "6c0a7637a0d277919c15a298e25f3c9c16f332b2636ec8ea9033d7b50c869f4f"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "4670df781ed3b7b88923ff0f23276fa0980543b75494c22bb732437f361a137e"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 2624,
+          "sha256": "6c0a7637a0d277919c15a298e25f3c9c16f332b2636ec8ea9033d7b50c869f4f"
+        }
+      ]
+    }
+  },
+  "W-10c-uuid-mismatch-wal": {
+    "fixture": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10c-uuid-mismatch-wal\\work",
+      "store_case": "compat",
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "53c711d80b2b3568e78831e2f4e2181b5db1dc55573a486ab9c728994adafe9d"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "d630fdb8016c9735fc49cf415878257b70a6320f120f834c42f2b9032ec44e76"
+        }
+      ]
+    },
+    "writer": {
+      "writer_killed": true,
+      "mode": "commit-incompat"
+    },
+    "post-writer-files": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10c-uuid-mismatch-wal\\work",
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "53c711d80b2b3568e78831e2f4e2181b5db1dc55573a486ab9c728994adafe9d"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "81a2630a8ab791bdc7fc520ac00edeee532f58a3467b6014e39a8e28fcc2decf"
+        }
+      ]
+    },
+    "corrupt": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10c-uuid-mismatch-wal\\work",
+      "corrupt_mode": "uuid",
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "53c711d80b2b3568e78831e2f4e2181b5db1dc55573a486ab9c728994adafe9d"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "9bc1dbf9fb72f0c3a145030265e197e722cd6c39d236a2b5b5b5f6f3f9f738e5"
+        }
+      ]
+    },
+    "state-checkpointed": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10c-uuid-mismatch-wal\\state",
+      "mode": "checkpointed",
+      "hetu_schema_version": "2",
+      "occurrence_metas": [
+        {
+          "key": "repo/delta-inv",
+          "SchemaVersion": "3",
+          "Namespace": "andirit-occurrence-facts/3",
+          "RepositoryId": "repo/delta-inv",
+          "IdentityGeneration": "3"
+        }
+      ],
+      "occurrence_unit_count": 0,
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "53c711d80b2b3568e78831e2f4e2181b5db1dc55573a486ab9c728994adafe9d"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "9bc1dbf9fb72f0c3a145030265e197e722cd6c39d236a2b5b5b5f6f3f9f738e5"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "53c711d80b2b3568e78831e2f4e2181b5db1dc55573a486ab9c728994adafe9d"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "9bc1dbf9fb72f0c3a145030265e197e722cd6c39d236a2b5b5b5f6f3f9f738e5"
+        }
+      ]
+    },
+    "state-recovered": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10c-uuid-mismatch-wal\\state",
+      "mode": "recovered",
+      "dump_exception": "LatticeDbSharp.LatticeException: LatticeDB operation 'database/open' failed with -3: Database corruption detected.",
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "53c711d80b2b3568e78831e2f4e2181b5db1dc55573a486ab9c728994adafe9d"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "9bc1dbf9fb72f0c3a145030265e197e722cd6c39d236a2b5b5b5f6f3f9f738e5"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "53c711d80b2b3568e78831e2f4e2181b5db1dc55573a486ab9c728994adafe9d"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "9bc1dbf9fb72f0c3a145030265e197e722cd6c39d236a2b5b5b5f6f3f9f738e5"
+        }
+      ]
+    },
+    "preflight-view": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10c-uuid-mismatch-wal\\state",
+      "preflight_view_metas": [
+        "key=repo/delta-inv schema=3 ns=andirit-occurrence-facts/3 gen=3"
+      ],
+      "preflight_view_unit_count": 0
+    },
+    "preflight": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10c-uuid-mismatch-wal\\preflight",
+      "operation": "preflight (production PreflightOccurrenceCompatibilityCore, ReadOnly=true EnableWal=false)",
+      "outcome": "accepted",
+      "detail": null,
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "53c711d80b2b3568e78831e2f4e2181b5db1dc55573a486ab9c728994adafe9d"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "9bc1dbf9fb72f0c3a145030265e197e722cd6c39d236a2b5b5b5f6f3f9f738e5"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "53c711d80b2b3568e78831e2f4e2181b5db1dc55573a486ab9c728994adafe9d"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "9bc1dbf9fb72f0c3a145030265e197e722cd6c39d236a2b5b5b5f6f3f9f738e5"
+        }
+      ]
+    },
+    "openstore": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10c-uuid-mismatch-wal\\openstore",
+      "operation": "writable open (production LatticeCodeGraphStore constructor)",
+      "outcome": "failed",
+      "detail": "Andirit.CodeGraphStoreException: LatticeDB open database failed.",
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "53c711d80b2b3568e78831e2f4e2181b5db1dc55573a486ab9c728994adafe9d"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "9bc1dbf9fb72f0c3a145030265e197e722cd6c39d236a2b5b5b5f6f3f9f738e5"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "53c711d80b2b3568e78831e2f4e2181b5db1dc55573a486ab9c728994adafe9d"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "9bc1dbf9fb72f0c3a145030265e197e722cd6c39d236a2b5b5b5f6f3f9f738e5"
+        }
+      ]
+    }
+  },
+  "W-10d-wal-is-directory": {
+    "fixture": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10d-wal-is-directory\\work",
+      "store_case": "compat",
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "ab3ec2d48f9865d4a4af7af5ffe23c0048ba934a85d4eb99747a7a4bd460f4fa"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "cb0008a5d7b80b8d00268b585251466ba37e6bb6d6a59e2d958672e97f677fd2"
+        }
+      ]
+    },
+    "writer": {
+      "writer_killed": true,
+      "mode": "commit-incompat"
+    },
+    "post-writer-files": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10d-wal-is-directory\\work",
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "ab3ec2d48f9865d4a4af7af5ffe23c0048ba934a85d4eb99747a7a4bd460f4fa"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "047eca447818bfa146d868c3703de0bc3cc122384875392be5b55330af0afe66"
+        }
+      ]
+    },
+    "corrupt": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10d-wal-is-directory\\work",
+      "corrupt_mode": "directory",
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "ab3ec2d48f9865d4a4af7af5ffe23c0048ba934a85d4eb99747a7a4bd460f4fa"
+        }
+      ]
+    },
+    "state-checkpointed": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10d-wal-is-directory\\state",
+      "mode": "checkpointed",
+      "hetu_schema_version": "2",
+      "occurrence_metas": [
+        {
+          "key": "repo/delta-inv",
+          "SchemaVersion": "3",
+          "Namespace": "andirit-occurrence-facts/3",
+          "RepositoryId": "repo/delta-inv",
+          "IdentityGeneration": "3"
+        }
+      ],
+      "occurrence_unit_count": 0,
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "ab3ec2d48f9865d4a4af7af5ffe23c0048ba934a85d4eb99747a7a4bd460f4fa"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "ab3ec2d48f9865d4a4af7af5ffe23c0048ba934a85d4eb99747a7a4bd460f4fa"
+        }
+      ]
+    },
+    "state-recovered": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10d-wal-is-directory\\state",
+      "mode": "recovered",
+      "dump_exception": "LatticeDbSharp.LatticeException: LatticeDB operation 'database/open' failed with -2: I/O error.",
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "ab3ec2d48f9865d4a4af7af5ffe23c0048ba934a85d4eb99747a7a4bd460f4fa"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "ab3ec2d48f9865d4a4af7af5ffe23c0048ba934a85d4eb99747a7a4bd460f4fa"
+        }
+      ]
+    },
+    "preflight-view": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10d-wal-is-directory\\state",
+      "preflight_view_metas": [
+        "key=repo/delta-inv schema=3 ns=andirit-occurrence-facts/3 gen=3"
+      ],
+      "preflight_view_unit_count": 0
+    },
+    "preflight": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10d-wal-is-directory\\preflight",
+      "operation": "preflight (production PreflightOccurrenceCompatibilityCore, ReadOnly=true EnableWal=false)",
+      "outcome": "accepted",
+      "detail": null,
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "ab3ec2d48f9865d4a4af7af5ffe23c0048ba934a85d4eb99747a7a4bd460f4fa"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "ab3ec2d48f9865d4a4af7af5ffe23c0048ba934a85d4eb99747a7a4bd460f4fa"
+        }
+      ]
+    },
+    "openstore": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10d-wal-is-directory\\openstore",
+      "operation": "writable open (production LatticeCodeGraphStore constructor)",
+      "outcome": "failed",
+      "detail": "Andirit.CodeGraphStoreException: LatticeDB open database failed.",
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "ab3ec2d48f9865d4a4af7af5ffe23c0048ba934a85d4eb99747a7a4bd460f4fa"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "ab3ec2d48f9865d4a4af7af5ffe23c0048ba934a85d4eb99747a7a4bd460f4fa"
+        }
+      ]
+    }
+  },
+  "summary": {
+    "cases": [
+      "W-01-compat-nowal",
+      "W-02-incompat-nowal",
+      "W-02b-units-only-nowal",
+      "W-03-compat-main-wal-incompat",
+      "W-03-readonly-vs-enablewal",
+      "W-04-incompat-main-wal-compat",
+      "W-05-compat-main-wal-compat",
+      "W-06-incompat-main-wal-incompat",
+      "W-07-compat-main-wal-uncommitted",
+      "W-08-compat-main-wal-incompat-torn",
+      "W-09-intervening-change",
+      "W-09b-lock-contention",
+      "W-10a-missing-wal",
+      "W-10b-garbage-wal",
+      "W-10c-uuid-mismatch-wal",
+      "W-10d-wal-is-directory"
+    ]
+  },
+  "W-09-intervening-change": {
+    "fixture": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-09-intervening-change\\work",
+      "store_case": "compat",
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "036c6410ce151e3a2f166adee4fdb54eb81c91844413e04da88ea3f08107f76b"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "27c67a244777263aa18fe69d8e8278640afc7a2612b47da8e670d9d64365d815"
+        }
+      ]
+    },
+    "preflight-before-change": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-09-intervening-change\\work",
+      "operation": "preflight (production PreflightOccurrenceCompatibilityCore, ReadOnly=true EnableWal=false)",
+      "outcome": "accepted",
+      "detail": null,
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "036c6410ce151e3a2f166adee4fdb54eb81c91844413e04da88ea3f08107f76b"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "27c67a244777263aa18fe69d8e8278640afc7a2612b47da8e670d9d64365d815"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "036c6410ce151e3a2f166adee4fdb54eb81c91844413e04da88ea3f08107f76b"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "27c67a244777263aa18fe69d8e8278640afc7a2612b47da8e670d9d64365d815"
+        }
+      ]
+    },
+    "intervening-writer": {
+      "child_killed": true,
+      "mode": "writer"
+    },
+    "files-after-intervening-writer": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-09-intervening-change\\work",
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "036c6410ce151e3a2f166adee4fdb54eb81c91844413e04da88ea3f08107f76b"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "8fa149c9d36ca7574a56d614b4fa019f8d72330828cab412c1385f3779787ab1"
+        }
+      ]
+    },
+    "state-checkpointed": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-09-intervening-change\\state",
+      "mode": "checkpointed",
+      "hetu_schema_version": "2",
+      "occurrence_metas": [
+        {
+          "key": "repo/delta-inv",
+          "SchemaVersion": "3",
+          "Namespace": "andirit-occurrence-facts/3",
+          "RepositoryId": "repo/delta-inv",
+          "IdentityGeneration": "3"
+        }
+      ],
+      "occurrence_unit_count": 0,
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "036c6410ce151e3a2f166adee4fdb54eb81c91844413e04da88ea3f08107f76b"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "8fa149c9d36ca7574a56d614b4fa019f8d72330828cab412c1385f3779787ab1"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "036c6410ce151e3a2f166adee4fdb54eb81c91844413e04da88ea3f08107f76b"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "8fa149c9d36ca7574a56d614b4fa019f8d72330828cab412c1385f3779787ab1"
+        }
+      ]
+    },
+    "state-recovered": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-09-intervening-change\\state",
+      "mode": "recovered",
+      "hetu_schema_version": "2",
+      "occurrence_metas": [
+        {
+          "key": "repo/delta-inv",
+          "SchemaVersion": "3",
+          "Namespace": "andirit-occurrence-facts/3",
+          "RepositoryId": "repo/delta-inv",
+          "IdentityGeneration": "2"
+        }
+      ],
+      "occurrence_unit_count": 0,
+      "files_unchanged": false,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "036c6410ce151e3a2f166adee4fdb54eb81c91844413e04da88ea3f08107f76b"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "8fa149c9d36ca7574a56d614b4fa019f8d72330828cab412c1385f3779787ab1"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "e2956d683973268e98d4d220122955c38080d2d61ac6e37385706284b7bafc8a"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "27c67a244777263aa18fe69d8e8278640afc7a2612b47da8e670d9d64365d815"
+        }
+      ]
+    },
+    "openstore-after-change": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-09-intervening-change\\work",
+      "operation": "writable open (production LatticeCodeGraphStore constructor)",
+      "outcome": "failed",
+      "detail": "Andirit.CodeOccurrenceSchemaException: The occurrence schema version, namespace or identity generation is unsupported. Predecessor-generation occurrence records cannot be reinterpreted; re-ingestion into a new store is required.",
+      "files_unchanged": false,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "036c6410ce151e3a2f166adee4fdb54eb81c91844413e04da88ea3f08107f76b"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "8fa149c9d36ca7574a56d614b4fa019f8d72330828cab412c1385f3779787ab1"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "e2956d683973268e98d4d220122955c38080d2d61ac6e37385706284b7bafc8a"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "27c67a244777263aa18fe69d8e8278640afc7a2612b47da8e670d9d64365d815"
+        }
+      ]
+    }
+  },
+  "W-09b-lock-contention": {
+    "fixture": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-09b-lock-contention\\work",
+      "store_case": "compat",
+      "files": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "a85df51edc1ed1741b38d20a8fad0ea51b9522171f7c82dd1d38ff230b1a410f"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "8876a25b99d24a4c82ffbae3e101b4087ee88bcf63fac86bf0679a8ccf2b94e8"
+        }
+      ]
+    },
+    "writer-holds-lock": {
+      "ready": true
+    },
+    "preflight-while-locked": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-09b-lock-contention\\work",
+      "operation": "preflight (production PreflightOccurrenceCompatibilityCore, ReadOnly=true EnableWal=false)",
+      "outcome": "refused",
+      "detail": "LatticeDbSharp.LatticeException: LatticeDB operation 'database/open' failed with -16: Database is open in another process.",
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "ready-hold.txt",
+          "length": 5,
+          "sha256": "b24d6d33736ecd5604a4b17bc9c6481039fac362bb7df044ef1c10a2bfd21db6"
+        },
+        {
+          "path": "store.lattice [unreadable: IOException]",
+          "length": 65536,
+          "sha256": "unavailable"
+        },
+        {
+          "path": "store.lattice-wal [unreadable: IOException]",
+          "length": 4096,
+          "sha256": "unavailable"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "ready-hold.txt",
+          "length": 5,
+          "sha256": "b24d6d33736ecd5604a4b17bc9c6481039fac362bb7df044ef1c10a2bfd21db6"
+        },
+        {
+          "path": "store.lattice [unreadable: IOException]",
+          "length": 65536,
+          "sha256": "unavailable"
+        },
+        {
+          "path": "store.lattice-wal [unreadable: IOException]",
+          "length": 4096,
+          "sha256": "unavailable"
+        }
+      ]
+    },
+    "openstore-while-locked": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-09b-lock-contention\\work",
+      "operation": "writable open (production LatticeCodeGraphStore constructor)",
+      "outcome": "failed",
+      "detail": "Andirit.CodeGraphStoreException: LatticeDB preflight occurrence compatibility failed.",
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "ready-hold.txt",
+          "length": 5,
+          "sha256": "b24d6d33736ecd5604a4b17bc9c6481039fac362bb7df044ef1c10a2bfd21db6"
+        },
+        {
+          "path": "store.lattice [unreadable: IOException]",
+          "length": 65536,
+          "sha256": "unavailable"
+        },
+        {
+          "path": "store.lattice-wal [unreadable: IOException]",
+          "length": 4096,
+          "sha256": "unavailable"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "ready-hold.txt",
+          "length": 5,
+          "sha256": "b24d6d33736ecd5604a4b17bc9c6481039fac362bb7df044ef1c10a2bfd21db6"
+        },
+        {
+          "path": "store.lattice [unreadable: IOException]",
+          "length": 65536,
+          "sha256": "unavailable"
+        },
+        {
+          "path": "store.lattice-wal [unreadable: IOException]",
+          "length": 4096,
+          "sha256": "unavailable"
+        }
+      ]
+    },
+    "preflight-after-unlock": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-09b-lock-contention\\work",
+      "operation": "preflight (production PreflightOccurrenceCompatibilityCore, ReadOnly=true EnableWal=false)",
+      "outcome": "accepted",
+      "detail": null,
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "a85df51edc1ed1741b38d20a8fad0ea51b9522171f7c82dd1d38ff230b1a410f"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "8876a25b99d24a4c82ffbae3e101b4087ee88bcf63fac86bf0679a8ccf2b94e8"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "a85df51edc1ed1741b38d20a8fad0ea51b9522171f7c82dd1d38ff230b1a410f"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "8876a25b99d24a4c82ffbae3e101b4087ee88bcf63fac86bf0679a8ccf2b94e8"
+        }
+      ]
+    }
+  },
+  "W-03-readonly-vs-enablewal": {
+    "view-checkpointed": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-03-compat-main-wal-incompat\\view-checkpointed",
+      "mode": "checkpointed",
+      "hetu_schema_version": "2",
+      "occurrence_metas": [
+        {
+          "key": "repo/delta-inv",
+          "SchemaVersion": "3",
+          "Namespace": "andirit-occurrence-facts/3",
+          "RepositoryId": "repo/delta-inv",
+          "IdentityGeneration": "3"
+        }
+      ],
+      "occurrence_unit_count": 0,
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "4d3174a1b8f19a8fdd555b147f7416790fe55718718151e61e276a75e10731bc"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "709be7357335753b490fa58a9c0ee8fea37f07cceb94cae792f3a225782874f7"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "4d3174a1b8f19a8fdd555b147f7416790fe55718718151e61e276a75e10731bc"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "709be7357335753b490fa58a9c0ee8fea37f07cceb94cae792f3a225782874f7"
+        }
+      ]
+    },
+    "view-readonly-waltrue": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-03-compat-main-wal-incompat\\view-readonly-waltrue",
+      "mode": "readonly-waltrue",
+      "hetu_schema_version": "2",
+      "occurrence_metas": [
+        {
+          "key": "repo/delta-inv",
+          "SchemaVersion": "3",
+          "Namespace": "andirit-occurrence-facts/3",
+          "RepositoryId": "repo/delta-inv",
+          "IdentityGeneration": "3"
+        }
+      ],
+      "occurrence_unit_count": 0,
+      "files_unchanged": true,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "4d3174a1b8f19a8fdd555b147f7416790fe55718718151e61e276a75e10731bc"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "709be7357335753b490fa58a9c0ee8fea37f07cceb94cae792f3a225782874f7"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "4d3174a1b8f19a8fdd555b147f7416790fe55718718151e61e276a75e10731bc"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "709be7357335753b490fa58a9c0ee8fea37f07cceb94cae792f3a225782874f7"
+        }
+      ]
+    },
+    "view-recovered": {
+      "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-03-compat-main-wal-incompat\\view-recovered",
+      "mode": "recovered",
+      "hetu_schema_version": "2",
+      "occurrence_metas": [
+        {
+          "key": "repo/delta-inv",
+          "SchemaVersion": "3",
+          "Namespace": "andirit-occurrence-facts/3",
+          "RepositoryId": "repo/delta-inv",
+          "IdentityGeneration": "2"
+        }
+      ],
+      "occurrence_unit_count": 0,
+      "files_unchanged": false,
+      "files_before": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "4d3174a1b8f19a8fdd555b147f7416790fe55718718151e61e276a75e10731bc"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 8192,
+          "sha256": "709be7357335753b490fa58a9c0ee8fea37f07cceb94cae792f3a225782874f7"
+        }
+      ],
+      "files_after": [
+        {
+          "path": "store.lattice",
+          "length": 65536,
+          "sha256": "918624b1bcc7669808f1974ff131cb3b8e69ff46ebaa5920b939a44fadcd6901"
+        },
+        {
+          "path": "store.lattice-wal",
+          "length": 4096,
+          "sha256": "b6c46ba4d74df656ee5e1b659ed40b3d1f43f613c036fa8ce5d47df184597c58"
+        }
+      ]
+    }
+  }
+}

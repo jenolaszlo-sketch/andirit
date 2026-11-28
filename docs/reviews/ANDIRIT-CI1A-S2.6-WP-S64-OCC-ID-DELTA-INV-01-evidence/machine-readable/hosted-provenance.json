@@ -1,0 +1,1045 @@
+{
+  "hosted_runs": {
+    "46143882731": {
+      "conclusion": "success",
+      "createdAt": "2026-11-28T12:17:08Z",
+      "displayTitle": "WIP: S6.4 target-framework and compatibility remediation (OCC-ID-REMED-01-R2)",
+      "event": "pull_request",
+      "headBranch": "remediation/s64-occ-id-01-r2",
+      "headSha": "f8c8a289d3f8a828e87a9833e32dfa13d8044708",
+      "jobs": [
+        {
+          "completedAt": "2026-11-28T12:17:56Z",
+          "conclusion": "success",
+          "databaseId": 140975578022,
+          "name": "pack",
+          "startedAt": "2026-11-28T12:17:10Z",
+          "status": "completed",
+          "steps": [
+            {
+              "completedAt": "2026-11-28T12:17:11Z",
+              "conclusion": "success",
+              "name": "Set up job",
+              "number": 1,
+              "startedAt": "2026-11-28T12:17:10Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:17:14Z",
+              "conclusion": "success",
+              "name": "Run actions/checkout@v4",
+              "number": 2,
+              "startedAt": "2026-11-28T12:17:11Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:17:15Z",
+              "conclusion": "success",
+              "name": "Run actions/setup-dotnet@v5",
+              "number": 3,
+              "startedAt": "2026-11-28T12:17:14Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:17:31Z",
+              "conclusion": "success",
+              "name": "Run dotnet restore Andirit.slnx",
+              "number": 4,
+              "startedAt": "2026-11-28T12:17:15Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:17:41Z",
+              "conclusion": "success",
+              "name": "Run dotnet pack Andirit.slnx -c Release --no-restore --output artifacts/packages",
+              "number": 5,
+              "startedAt": "2026-11-28T12:17:31Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:17:54Z",
+              "conclusion": "success",
+              "name": "Smoke-test all Andirit packages and Tree-sitter natives",
+              "number": 6,
+              "startedAt": "2026-11-28T12:17:41Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:17:54Z",
+              "conclusion": "success",
+              "name": "Post Run actions/setup-dotnet@v5",
+              "number": 11,
+              "startedAt": "2026-11-28T12:17:54Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:17:54Z",
+              "conclusion": "success",
+              "name": "Post Run actions/checkout@v4",
+              "number": 12,
+              "startedAt": "2026-11-28T12:17:54Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:17:54Z",
+              "conclusion": "success",
+              "name": "Complete job",
+              "number": 13,
+              "startedAt": "2026-11-28T12:17:54Z",
+              "status": "completed"
+            }
+          ],
+          "url": "https://github.com/jenolaszlo-sketch/andirit/actions/runs/46143882731/job/140975578022"
+        },
+        {
+          "completedAt": "2026-11-28T12:22:25Z",
+          "conclusion": "success",
+          "databaseId": 140975578215,
+          "name": "test (windows-latest)",
+          "startedAt": "2026-11-28T12:17:10Z",
+          "status": "completed",
+          "steps": [
+            {
+              "completedAt": "2026-11-28T12:17:12Z",
+              "conclusion": "success",
+              "name": "Set up job",
+              "number": 1,
+              "startedAt": "2026-11-28T12:17:11Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:17:19Z",
+              "conclusion": "success",
+              "name": "Run actions/checkout@v4",
+              "number": 2,
+              "startedAt": "2026-11-28T12:17:12Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:17:22Z",
+              "conclusion": "success",
+              "name": "Run actions/setup-dotnet@v5",
+              "number": 3,
+              "startedAt": "2026-11-28T12:17:19Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:17:57Z",
+              "conclusion": "success",
+              "name": "Run dotnet restore Andirit.slnx",
+              "number": 4,
+              "startedAt": "2026-11-28T12:17:22Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:18:31Z",
+              "conclusion": "success",
+              "name": "Run dotnet format Andirit.slnx --verify-no-changes --no-restore",
+              "number": 5,
+              "startedAt": "2026-11-28T12:17:57Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:19:09Z",
+              "conclusion": "success",
+              "name": "Test and coverage (core)",
+              "number": 6,
+              "startedAt": "2026-11-28T12:18:31Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:20:47Z",
+              "conclusion": "success",
+              "name": "Test and coverage (CSharp)",
+              "number": 7,
+              "startedAt": "2026-11-28T12:19:09Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:21:00Z",
+              "conclusion": "success",
+              "name": "Test and coverage (TreeSitter)",
+              "number": 8,
+              "startedAt": "2026-11-28T12:20:47Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:22:15Z",
+              "conclusion": "success",
+              "name": "Test and coverage (LatticeDb)",
+              "number": 9,
+              "startedAt": "2026-11-28T12:21:00Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:22:16Z",
+              "conclusion": "success",
+              "name": "Bind test receipts to checkout and runner",
+              "number": 10,
+              "startedAt": "2026-11-28T12:22:15Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:22:17Z",
+              "conclusion": "success",
+              "name": "Verify S6.3 named-case evidence",
+              "number": 11,
+              "startedAt": "2026-11-28T12:22:16Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:22:18Z",
+              "conclusion": "success",
+              "name": "Upload test execution evidence",
+              "number": 12,
+              "startedAt": "2026-11-28T12:22:17Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:22:21Z",
+              "conclusion": "success",
+              "name": "Upload coverage",
+              "number": 13,
+              "startedAt": "2026-11-28T12:22:18Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:22:21Z",
+              "conclusion": "success",
+              "name": "Post Run actions/setup-dotnet@v5",
+              "number": 25,
+              "startedAt": "2026-11-28T12:22:21Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:22:23Z",
+              "conclusion": "success",
+              "name": "Post Run actions/checkout@v4",
+              "number": 26,
+              "startedAt": "2026-11-28T12:22:21Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:22:23Z",
+              "conclusion": "success",
+              "name": "Complete job",
+              "number": 27,
+              "startedAt": "2026-11-28T12:22:23Z",
+              "status": "completed"
+            }
+          ],
+          "url": "https://github.com/jenolaszlo-sketch/andirit/actions/runs/46143882731/job/140975578215"
+        },
+        {
+          "completedAt": "2026-11-28T12:19:46Z",
+          "conclusion": "success",
+          "databaseId": 140975578235,
+          "name": "test (ubuntu-latest)",
+          "startedAt": "2026-11-28T12:17:10Z",
+          "status": "completed",
+          "steps": [
+            {
+              "completedAt": "2026-11-28T12:17:12Z",
+              "conclusion": "success",
+              "name": "Set up job",
+              "number": 1,
+              "startedAt": "2026-11-28T12:17:11Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:17:16Z",
+              "conclusion": "success",
+              "name": "Run actions/checkout@v4",
+              "number": 2,
+              "startedAt": "2026-11-28T12:17:12Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:17:16Z",
+              "conclusion": "success",
+              "name": "Run actions/setup-dotnet@v5",
+              "number": 3,
+              "startedAt": "2026-11-28T12:17:16Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:17:34Z",
+              "conclusion": "success",
+              "name": "Run dotnet restore Andirit.slnx",
+              "number": 4,
+              "startedAt": "2026-11-28T12:17:16Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:18:01Z",
+              "conclusion": "success",
+              "name": "Run dotnet format Andirit.slnx --verify-no-changes --no-restore",
+              "number": 5,
+              "startedAt": "2026-11-28T12:17:34Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:18:27Z",
+              "conclusion": "success",
+              "name": "Test and coverage (core)",
+              "number": 6,
+              "startedAt": "2026-11-28T12:18:01Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:19:01Z",
+              "conclusion": "success",
+              "name": "Test and coverage (CSharp)",
+              "number": 7,
+              "startedAt": "2026-11-28T12:18:27Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:19:10Z",
+              "conclusion": "success",
+              "name": "Test and coverage (TreeSitter)",
+              "number": 8,
+              "startedAt": "2026-11-28T12:19:01Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:19:29Z",
+              "conclusion": "success",
+              "name": "Test and coverage (LatticeDb)",
+              "number": 9,
+              "startedAt": "2026-11-28T12:19:10Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:19:39Z",
+              "conclusion": "success",
+              "name": "Bind test receipts to checkout and runner",
+              "number": 10,
+              "startedAt": "2026-11-28T12:19:29Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:19:40Z",
+              "conclusion": "success",
+              "name": "Verify S6.3 named-case evidence",
+              "number": 11,
+              "startedAt": "2026-11-28T12:19:39Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:19:42Z",
+              "conclusion": "success",
+              "name": "Upload test execution evidence",
+              "number": 12,
+              "startedAt": "2026-11-28T12:19:40Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:19:43Z",
+              "conclusion": "success",
+              "name": "Upload coverage",
+              "number": 13,
+              "startedAt": "2026-11-28T12:19:42Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:19:44Z",
+              "conclusion": "success",
+              "name": "Post Run actions/setup-dotnet@v5",
+              "number": 25,
+              "startedAt": "2026-11-28T12:19:43Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:19:44Z",
+              "conclusion": "success",
+              "name": "Post Run actions/checkout@v4",
+              "number": 26,
+              "startedAt": "2026-11-28T12:19:44Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:19:44Z",
+              "conclusion": "success",
+              "name": "Complete job",
+              "number": 27,
+              "startedAt": "2026-11-28T12:19:44Z",
+              "status": "completed"
+            }
+          ],
+          "url": "https://github.com/jenolaszlo-sketch/andirit/actions/runs/46143882731/job/140975578235"
+        },
+        {
+          "completedAt": "2026-11-28T12:19:51Z",
+          "conclusion": "success",
+          "databaseId": 140975578269,
+          "name": "test (macos-latest)",
+          "startedAt": "2026-11-28T12:17:11Z",
+          "status": "completed",
+          "steps": [
+            {
+              "completedAt": "2026-11-28T12:17:13Z",
+              "conclusion": "success",
+              "name": "Set up job",
+              "number": 1,
+              "startedAt": "2026-11-28T12:17:12Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:17:19Z",
+              "conclusion": "success",
+              "name": "Run actions/checkout@v4",
+              "number": 2,
+              "startedAt": "2026-11-28T12:17:13Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:17:20Z",
+              "conclusion": "success",
+              "name": "Run actions/setup-dotnet@v5",
+              "number": 3,
+              "startedAt": "2026-11-28T12:17:19Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:17:31Z",
+              "conclusion": "success",
+              "name": "Run dotnet restore Andirit.slnx",
+              "number": 4,
+              "startedAt": "2026-11-28T12:17:20Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:17:59Z",
+              "conclusion": "success",
+              "name": "Run dotnet format Andirit.slnx --verify-no-changes --no-restore",
+              "number": 5,
+              "startedAt": "2026-11-28T12:17:31Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:18:32Z",
+              "conclusion": "success",
+              "name": "Test and coverage (core)",
+              "number": 6,
+              "startedAt": "2026-11-28T12:17:59Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:19:15Z",
+              "conclusion": "success",
+              "name": "Test and coverage (CSharp)",
+              "number": 7,
+              "startedAt": "2026-11-28T12:18:32Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:19:23Z",
+              "conclusion": "success",
+              "name": "Test and coverage (TreeSitter)",
+              "number": 8,
+              "startedAt": "2026-11-28T12:19:15Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:19:38Z",
+              "conclusion": "success",
+              "name": "Test and coverage (LatticeDb)",
+              "number": 9,
+              "startedAt": "2026-11-28T12:19:23Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:19:41Z",
+              "conclusion": "success",
+              "name": "Bind test receipts to checkout and runner",
+              "number": 10,
+              "startedAt": "2026-11-28T12:19:38Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:19:42Z",
+              "conclusion": "success",
+              "name": "Verify S6.3 named-case evidence",
+              "number": 11,
+              "startedAt": "2026-11-28T12:19:41Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:19:44Z",
+              "conclusion": "success",
+              "name": "Upload test execution evidence",
+              "number": 12,
+              "startedAt": "2026-11-28T12:19:42Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:19:46Z",
+              "conclusion": "success",
+              "name": "Upload coverage",
+              "number": 13,
+              "startedAt": "2026-11-28T12:19:44Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:19:46Z",
+              "conclusion": "success",
+              "name": "Post Run actions/setup-dotnet@v5",
+              "number": 25,
+              "startedAt": "2026-11-28T12:19:46Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:19:47Z",
+              "conclusion": "success",
+              "name": "Post Run actions/checkout@v4",
+              "number": 26,
+              "startedAt": "2026-11-28T12:19:46Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:19:49Z",
+              "conclusion": "success",
+              "name": "Complete job",
+              "number": 27,
+              "startedAt": "2026-11-28T12:19:47Z",
+              "status": "completed"
+            }
+          ],
+          "url": "https://github.com/jenolaszlo-sketch/andirit/actions/runs/46143882731/job/140975578269"
+        }
+      ],
+      "updatedAt": "2026-11-28T12:22:25Z"
+    },
+    "46145138043": {
+      "conclusion": "success",
+      "createdAt": "2026-11-28T12:32:06Z",
+      "displayTitle": "WIP: S6.4 target-framework and compatibility remediation (OCC-ID-REMED-01-R2)",
+      "event": "pull_request",
+      "headBranch": "remediation/s64-occ-id-01-r2",
+      "headSha": "bea32ec354b698cc47fdac2cb21832001c7d8d1b",
+      "jobs": [
+        {
+          "completedAt": "2026-11-28T12:33:17Z",
+          "conclusion": "success",
+          "databaseId": 140979424479,
+          "name": "pack",
+          "startedAt": "2026-11-28T12:32:09Z",
+          "status": "completed",
+          "steps": [
+            {
+              "completedAt": "2026-11-28T12:32:10Z",
+              "conclusion": "success",
+              "name": "Set up job",
+              "number": 1,
+              "startedAt": "2026-11-28T12:32:09Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:32:14Z",
+              "conclusion": "success",
+              "name": "Run actions/checkout@v4",
+              "number": 2,
+              "startedAt": "2026-11-28T12:32:10Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:32:14Z",
+              "conclusion": "success",
+              "name": "Run actions/setup-dotnet@v5",
+              "number": 3,
+              "startedAt": "2026-11-28T12:32:14Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:32:39Z",
+              "conclusion": "success",
+              "name": "Run dotnet restore Andirit.slnx",
+              "number": 4,
+              "startedAt": "2026-11-28T12:32:14Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:32:57Z",
+              "conclusion": "success",
+              "name": "Run dotnet pack Andirit.slnx -c Release --no-restore --output artifacts/packages",
+              "number": 5,
+              "startedAt": "2026-11-28T12:32:39Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:33:15Z",
+              "conclusion": "success",
+              "name": "Smoke-test all Andirit packages and Tree-sitter natives",
+              "number": 6,
+              "startedAt": "2026-11-28T12:32:57Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:33:16Z",
+              "conclusion": "success",
+              "name": "Post Run actions/setup-dotnet@v5",
+              "number": 11,
+              "startedAt": "2026-11-28T12:33:15Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:33:16Z",
+              "conclusion": "success",
+              "name": "Post Run actions/checkout@v4",
+              "number": 12,
+              "startedAt": "2026-11-28T12:33:16Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:33:16Z",
+              "conclusion": "success",
+              "name": "Complete job",
+              "number": 13,
+              "startedAt": "2026-11-28T12:33:16Z",
+              "status": "completed"
+            }
+          ],
+          "url": "https://github.com/jenolaszlo-sketch/andirit/actions/runs/46145138043/job/140979424479"
+        },
+        {
+          "completedAt": "2026-11-28T12:37:01Z",
+          "conclusion": "success",
+          "databaseId": 140979424696,
+          "name": "test (windows-latest)",
+          "startedAt": "2026-11-28T12:32:09Z",
+          "status": "completed",
+          "steps": [
+            {
+              "completedAt": "2026-11-28T12:32:11Z",
+              "conclusion": "success",
+              "name": "Set up job",
+              "number": 1,
+              "startedAt": "2026-11-28T12:32:10Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:32:20Z",
+              "conclusion": "success",
+              "name": "Run actions/checkout@v4",
+              "number": 2,
+              "startedAt": "2026-11-28T12:32:11Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:32:23Z",
+              "conclusion": "success",
+              "name": "Run actions/setup-dotnet@v5",
+              "number": 3,
+              "startedAt": "2026-11-28T12:32:20Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:32:50Z",
+              "conclusion": "success",
+              "name": "Run dotnet restore Andirit.slnx",
+              "number": 4,
+              "startedAt": "2026-11-28T12:32:23Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:33:25Z",
+              "conclusion": "success",
+              "name": "Run dotnet format Andirit.slnx --verify-no-changes --no-restore",
+              "number": 5,
+              "startedAt": "2026-11-28T12:32:50Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:34:02Z",
+              "conclusion": "success",
+              "name": "Test and coverage (core)",
+              "number": 6,
+              "startedAt": "2026-11-28T12:33:25Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:35:27Z",
+              "conclusion": "success",
+              "name": "Test and coverage (CSharp)",
+              "number": 7,
+              "startedAt": "2026-11-28T12:34:02Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:35:40Z",
+              "conclusion": "success",
+              "name": "Test and coverage (TreeSitter)",
+              "number": 8,
+              "startedAt": "2026-11-28T12:35:27Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:36:50Z",
+              "conclusion": "success",
+              "name": "Test and coverage (LatticeDb)",
+              "number": 9,
+              "startedAt": "2026-11-28T12:35:40Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:36:51Z",
+              "conclusion": "success",
+              "name": "Bind test receipts to checkout and runner",
+              "number": 10,
+              "startedAt": "2026-11-28T12:36:50Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:36:52Z",
+              "conclusion": "success",
+              "name": "Verify S6.3 named-case evidence",
+              "number": 11,
+              "startedAt": "2026-11-28T12:36:51Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:36:53Z",
+              "conclusion": "success",
+              "name": "Upload test execution evidence",
+              "number": 12,
+              "startedAt": "2026-11-28T12:36:52Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:36:56Z",
+              "conclusion": "success",
+              "name": "Upload coverage",
+              "number": 13,
+              "startedAt": "2026-11-28T12:36:53Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:36:57Z",
+              "conclusion": "success",
+              "name": "Post Run actions/setup-dotnet@v5",
+              "number": 25,
+              "startedAt": "2026-11-28T12:36:56Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:36:59Z",
+              "conclusion": "success",
+              "name": "Post Run actions/checkout@v4",
+              "number": 26,
+              "startedAt": "2026-11-28T12:36:57Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:36:59Z",
+              "conclusion": "success",
+              "name": "Complete job",
+              "number": 27,
+              "startedAt": "2026-11-28T12:36:59Z",
+              "status": "completed"
+            }
+          ],
+          "url": "https://github.com/jenolaszlo-sketch/andirit/actions/runs/46145138043/job/140979424696"
+        },
+        {
+          "completedAt": "2026-11-28T12:35:19Z",
+          "conclusion": "success",
+          "databaseId": 140979424708,
+          "name": "test (macos-latest)",
+          "startedAt": "2026-11-28T12:32:10Z",
+          "status": "completed",
+          "steps": [
+            {
+              "completedAt": "2026-11-28T12:32:13Z",
+              "conclusion": "success",
+              "name": "Set up job",
+              "number": 1,
+              "startedAt": "2026-11-28T12:32:11Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:32:19Z",
+              "conclusion": "success",
+              "name": "Run actions/checkout@v4",
+              "number": 2,
+              "startedAt": "2026-11-28T12:32:13Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:32:21Z",
+              "conclusion": "success",
+              "name": "Run actions/setup-dotnet@v5",
+              "number": 3,
+              "startedAt": "2026-11-28T12:32:19Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:32:32Z",
+              "conclusion": "success",
+              "name": "Run dotnet restore Andirit.slnx",
+              "number": 4,
+              "startedAt": "2026-11-28T12:32:21Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:33:15Z",
+              "conclusion": "success",
+              "name": "Run dotnet format Andirit.slnx --verify-no-changes --no-restore",
+              "number": 5,
+              "startedAt": "2026-11-28T12:32:32Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:33:44Z",
+              "conclusion": "success",
+              "name": "Test and coverage (core)",
+              "number": 6,
+              "startedAt": "2026-11-28T12:33:15Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:34:25Z",
+              "conclusion": "success",
+              "name": "Test and coverage (CSharp)",
+              "number": 7,
+              "startedAt": "2026-11-28T12:33:44Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:34:36Z",
+              "conclusion": "success",
+              "name": "Test and coverage (TreeSitter)",
+              "number": 8,
+              "startedAt": "2026-11-28T12:34:25Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:34:59Z",
+              "conclusion": "success",
+              "name": "Test and coverage (LatticeDb)",
+              "number": 9,
+              "startedAt": "2026-11-28T12:34:36Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:35:03Z",
+              "conclusion": "success",
+              "name": "Bind test receipts to checkout and runner",
+              "number": 10,
+              "startedAt": "2026-11-28T12:34:59Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:35:04Z",
+              "conclusion": "success",
+              "name": "Verify S6.3 named-case evidence",
+              "number": 11,
+              "startedAt": "2026-11-28T12:35:03Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:35:06Z",
+              "conclusion": "success",
+              "name": "Upload test execution evidence",
+              "number": 12,
+              "startedAt": "2026-11-28T12:35:04Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:35:10Z",
+              "conclusion": "success",
+              "name": "Upload coverage",
+              "number": 13,
+              "startedAt": "2026-11-28T12:35:06Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:35:10Z",
+              "conclusion": "success",
+              "name": "Post Run actions/setup-dotnet@v5",
+              "number": 25,
+              "startedAt": "2026-11-28T12:35:10Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:35:11Z",
+              "conclusion": "success",
+              "name": "Post Run actions/checkout@v4",
+              "number": 26,
+              "startedAt": "2026-11-28T12:35:10Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:35:16Z",
+              "conclusion": "success",
+              "name": "Complete job",
+              "number": 27,
+              "startedAt": "2026-11-28T12:35:11Z",
+              "status": "completed"
+            }
+          ],
+          "url": "https://github.com/jenolaszlo-sketch/andirit/actions/runs/46145138043/job/140979424708"
+        },
+        {
+          "completedAt": "2026-11-28T12:34:31Z",
+          "conclusion": "success",
+          "databaseId": 140979424781,
+          "name": "test (ubuntu-latest)",
+          "startedAt": "2026-11-28T12:32:09Z",
+          "status": "completed",
+          "steps": [
+            {
+              "completedAt": "2026-11-28T12:32:10Z",
+              "conclusion": "success",
+              "name": "Set up job",
+              "number": 1,
+              "startedAt": "2026-11-28T12:32:09Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:32:14Z",
+              "conclusion": "success",
+              "name": "Run actions/checkout@v4",
+              "number": 2,
+              "startedAt": "2026-11-28T12:32:10Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:32:14Z",
+              "conclusion": "success",
+              "name": "Run actions/setup-dotnet@v5",
+              "number": 3,
+              "startedAt": "2026-11-28T12:32:14Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:32:29Z",
+              "conclusion": "success",
+              "name": "Run dotnet restore Andirit.slnx",
+              "number": 4,
+              "startedAt": "2026-11-28T12:32:14Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:32:52Z",
+              "conclusion": "success",
+              "name": "Run dotnet format Andirit.slnx --verify-no-changes --no-restore",
+              "number": 5,
+              "startedAt": "2026-11-28T12:32:29Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:33:13Z",
+              "conclusion": "success",
+              "name": "Test and coverage (core)",
+              "number": 6,
+              "startedAt": "2026-11-28T12:32:52Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:33:53Z",
+              "conclusion": "success",
+              "name": "Test and coverage (CSharp)",
+              "number": 7,
+              "startedAt": "2026-11-28T12:33:13Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:34:02Z",
+              "conclusion": "success",
+              "name": "Test and coverage (TreeSitter)",
+              "number": 8,
+              "startedAt": "2026-11-28T12:33:53Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:34:21Z",
+              "conclusion": "success",
+              "name": "Test and coverage (LatticeDb)",
+              "number": 9,
+              "startedAt": "2026-11-28T12:34:02Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:34:26Z",
+              "conclusion": "success",
+              "name": "Bind test receipts to checkout and runner",
+              "number": 10,
+              "startedAt": "2026-11-28T12:34:21Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:34:27Z",
+              "conclusion": "success",
+              "name": "Verify S6.3 named-case evidence",
+              "number": 11,
+              "startedAt": "2026-11-28T12:34:26Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:34:28Z",
+              "conclusion": "success",
+              "name": "Upload test execution evidence",
+              "number": 12,
+              "startedAt": "2026-11-28T12:34:27Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:34:29Z",
+              "conclusion": "success",
+              "name": "Upload coverage",
+              "number": 13,
+              "startedAt": "2026-11-28T12:34:28Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:34:29Z",
+              "conclusion": "success",
+              "name": "Post Run actions/setup-dotnet@v5",
+              "number": 25,
+              "startedAt": "2026-11-28T12:34:29Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:34:29Z",
+              "conclusion": "success",
+              "name": "Post Run actions/checkout@v4",
+              "number": 26,
+              "startedAt": "2026-11-28T12:34:29Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-11-28T12:34:29Z",
+              "conclusion": "success",
+              "name": "Complete job",
+              "number": 27,
+              "startedAt": "2026-11-28T12:34:29Z",
+              "status": "completed"
+            }
+          ],
+          "url": "https://github.com/jenolaszlo-sketch/andirit/actions/runs/46145138043/job/140979424781"
+        }
+      ],
+      "updatedAt": "2026-11-28T12:37:01Z"
+    }
+  },
+  "conclusions": {
+    "candidate_run_executed_commit": "f8c8a289d3f8a828e87a9833e32dfa13d8044708",
+    "candidate_run_executed_tree": "7dde06806d37f2b57f4464ee7adc7ffac14659ce",
+    "seal_run_executed_commit": "bea32ec354b698cc47fdac2cb21832001c7d8d1b",
+    "seal_run_executed_tree": "73d2a8356afd54c95efe5b7e27a9f1eb87028d62",
+    "commissioned_seal_commit": "f8d03fa1c5a531e58c7552c27d6ede7a6cdd163f",
+    "commissioned_seal_tree": "85886a840b8cac9fcbe2c19123df4067c9acdb96",
+    "seal_run_tree_equals_commissioned_tree": false,
+    "diff_files": [
+      "M\tdocs/reviews/ANDIRIT-CI1A-S2.6-WP-S64-OCC-ID-REMED-01-R2-evidence/cross-host.md",
+      "M\tdocs/reviews/ANDIRIT-CI1A-S2.6-WP-S64-OCC-ID-REMED-01-R2-evidence/evidence/hosted-provenance.json",
+      "A\tdocs/reviews/ANDIRIT-CI1A-S2.6-WP-S64-OCC-ID-REMED-01-R2-evidence/evidence/seal-run-windows-subject.json",
+      "M\tdocs/reviews/ANDIRIT-CI1A-S2.6-WP-S64-OCC-ID-REMED-01-R2-evidence/findings-gates.md",
+      "M\tdocs/reviews/ANDIRIT-CI1A-S2.6-WP-S64-OCC-ID-REMED-01-R2-evidence/identities.json",
+      "M\tdocs/reviews/ANDIRIT-CI1A-S2.6-WP-S64-OCC-ID-REMED-01-R2-evidence/manifest.json",
+      "M\tdocs/reviews/ANDIRIT-CI1A-S2.6-WP-S64-OCC-ID-REMED-01-R2.md"
+    ],
+    "execution_input_diff": []
+  }
+}

@@ -1,0 +1,32 @@
+$ dotnet inv-harness.dll dumpstate C:\Windows\Temp\opencode\s64-delta-inv\wal-run\W-10c-uuid-mismatch-wal\state recovered
+
+{
+  "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-10c-uuid-mismatch-wal\\state",
+  "mode": "recovered",
+  "dump_exception": "LatticeDbSharp.LatticeException: LatticeDB operation \u0027database/open\u0027 failed with -3: Database corruption detected.",
+  "files_before": [
+    {
+      "path": "store.lattice",
+      "length": 65536,
+      "sha256": "53c711d80b2b3568e78831e2f4e2181b5db1dc55573a486ab9c728994adafe9d"
+    },
+    {
+      "path": "store.lattice-wal",
+      "length": 8192,
+      "sha256": "9bc1dbf9fb72f0c3a145030265e197e722cd6c39d236a2b5b5b5f6f3f9f738e5"
+    }
+  ],
+  "files_after": [
+    {
+      "path": "store.lattice",
+      "length": 65536,
+      "sha256": "53c711d80b2b3568e78831e2f4e2181b5db1dc55573a486ab9c728994adafe9d"
+    },
+    {
+      "path": "store.lattice-wal",
+      "length": 8192,
+      "sha256": "9bc1dbf9fb72f0c3a145030265e197e722cd6c39d236a2b5b5b5f6f3f9f738e5"
+    }
+  ]
+}
+

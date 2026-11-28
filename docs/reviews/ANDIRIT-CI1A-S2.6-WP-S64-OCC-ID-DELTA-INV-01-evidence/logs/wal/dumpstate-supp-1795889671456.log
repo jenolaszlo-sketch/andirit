@@ -1,0 +1,43 @@
+$ dotnet inv-harness.dll dumpstate C:\Windows\Temp\opencode\s64-delta-inv\wal-run\W-09-intervening-change\state checkpointed
+
+{
+  "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-09-intervening-change\\state",
+  "mode": "checkpointed",
+  "hetu_schema_version": "2",
+  "occurrence_metas": [
+    {
+      "key": "repo/delta-inv",
+      "SchemaVersion": "3",
+      "Namespace": "andirit-occurrence-facts/3",
+      "RepositoryId": "repo/delta-inv",
+      "IdentityGeneration": "3"
+    }
+  ],
+  "occurrence_unit_count": 0,
+  "files_unchanged": true,
+  "files_before": [
+    {
+      "path": "store.lattice",
+      "length": 65536,
+      "sha256": "036c6410ce151e3a2f166adee4fdb54eb81c91844413e04da88ea3f08107f76b"
+    },
+    {
+      "path": "store.lattice-wal",
+      "length": 8192,
+      "sha256": "8fa149c9d36ca7574a56d614b4fa019f8d72330828cab412c1385f3779787ab1"
+    }
+  ],
+  "files_after": [
+    {
+      "path": "store.lattice",
+      "length": 65536,
+      "sha256": "036c6410ce151e3a2f166adee4fdb54eb81c91844413e04da88ea3f08107f76b"
+    },
+    {
+      "path": "store.lattice-wal",
+      "length": 8192,
+      "sha256": "8fa149c9d36ca7574a56d614b4fa019f8d72330828cab412c1385f3779787ab1"
+    }
+  ]
+}
+

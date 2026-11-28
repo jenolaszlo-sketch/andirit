@@ -1,0 +1,43 @@
+$ dotnet inv-harness.dll dumpstate C:\Windows\Temp\opencode\s64-delta-inv\wal-run\W-07-compat-main-wal-uncommitted\state recovered
+
+{
+  "dir": "C:\\Windows\\Temp\\opencode\\s64-delta-inv\\wal-run\\W-07-compat-main-wal-uncommitted\\state",
+  "mode": "recovered",
+  "hetu_schema_version": "2",
+  "occurrence_metas": [
+    {
+      "key": "repo/delta-inv",
+      "SchemaVersion": "3",
+      "Namespace": "andirit-occurrence-facts/3",
+      "RepositoryId": "repo/delta-inv",
+      "IdentityGeneration": "3"
+    }
+  ],
+  "occurrence_unit_count": 0,
+  "files_unchanged": false,
+  "files_before": [
+    {
+      "path": "store.lattice",
+      "length": 65536,
+      "sha256": "e7ce489e29f3fd239ae72357b0c42a2349f3a5994426dd42c2d4bbf78d46c0ca"
+    },
+    {
+      "path": "store.lattice-wal",
+      "length": 8192,
+      "sha256": "c469ad455953bbfae13c9b4c9c887183e93df5236b5359b06f6ed7b40b1aa798"
+    }
+  ],
+  "files_after": [
+    {
+      "path": "store.lattice",
+      "length": 65536,
+      "sha256": "75013e2d2087261d9866f497aa890938dff78abc301815864b613f44c00fa90b"
+    },
+    {
+      "path": "store.lattice-wal",
+      "length": 4096,
+      "sha256": "cabed824853fe81a811180e9bc07b7cc33bbe0afaa548b31ede09286608f8bf3"
+    }
+  ]
+}
+
