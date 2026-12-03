@@ -72,4 +72,4 @@ The [project roadmap](ROADMAP.md) tracks operational hardening and semantic expa
 
 ## More documentation
 
-[Runtime and integration details](docs/runtime-guide.md) · [Development](docs/DEVELOPMENT.md) · [Benchmarks](BENCHMARKS.md) · [Hetu migration](docs/andirit-migration.md) · [Apache-2.0 license](LICENSE)
+[Runtime and integration details](docs/runtime-guide.md) · [Standalone Verse candidate](docs/verse-structural-profile.md) · [Development](docs/DEVELOPMENT.md) · [Benchmarks](BENCHMARKS.md) · [Hetu migration](docs/andirit-migration.md) · [Apache-2.0 license](LICENSE)

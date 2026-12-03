@@ -1,0 +1,27 @@
+id,construct,classification,profile,guarantee,exclusions
+CV01,Local Verse source,Supported,verse-structural-v1,Ordinal relative UTF-8 input files with optional BOM and LF or CRLF,Generated digest suffix and invalid or nonportable paths excluded
+CV02,Line and nested block comments,Supported,verse-structural-v1,Suppress false tokens and retain exact surrounding ranges,Unclosed comment suppresses unknown lexical tail
+CV03,String literals and interpolation,Partially supported,verse-structural-v1,Whole literal boundary when established; interpolation body opaque,No extraction within interpolation and untrusted boundaries omit dependent facts
+CV04,Indented and multiline syntax,Supported structurally,verse-structural-v1,Consistent spaces with supported header continuation and brace balance,Tabs and mixed indentation outside profile
+CV05,Directory modules,Supported structurally,verse-structural-v1,Repository-local exact parent-directory module and explicit file membership,No absolute package identity
+CV06,Explicit module blocks,Supported structurally,verse-structural-v1,Unique named module with admitted indented or balanced braced body and child scope,No merging duplicate blocks or equating explicit and directory modules
+CV07,Using declarations,Supported structurally,verse-structural-v1,Complete written using with absolute admitted path and exact span,No import resolution or package availability claim
+CV08,Ordinary named functions and methods,Supported structurally,verse-structural-v1,Admitted simple parameters and return annotation; complete name and scope and declaration site,No binding or overload discrimination
+CV09,Named classes,Supported structurally,verse-structural-v1,Named non-parametric class and contained admitted members,No hierarchy proof or decorators that influence effective ownership
+CV10,Named interfaces,Supported structurally,verse-structural-v1,Named interface and admitted function signatures without bodies,No conformance or dispatch
+CV11,Structs and enums,Partially supported,verse-structural-v1,Recognize named container and supported fields,Enumerator binding and enumerator graph facts deferred
+CV12,Variables and constants,Supported structurally,verse-structural-v1,Complete named module or type field with simple written type; var marker if present,Local binders and inferred or destructured scope excluded
+CV13,Simple written type names,Supported structurally,verse-structural-v1,Identifier and admitted dot-qualified chain with source mention,No resolved type
+CV14,Aliases complex annotation and parametric types,Partially supported,verse-structural-v1,Record safely delimited recognized source site where possible,No stable parametric identity or underlying type graph
+CV15,Access specifiers,Supported structurally,verse-structural-v1,Written recognized public private protected internal or opaque tag,No effective accessibility or public-surface eligibility
+CV16,Effect specifiers,Supported structurally,verse-structural-v1,Exact admitted written effect tags on trusted header,No inference or effect validation
+CV17,Ordinary invocation,Supported structurally,verse-structural-v1,Admitted identifier or dotted callee with complete parenthesized argument grammar and exact callee range,No resolved calls and syntax outside admitted expression positions excluded
+CV18,Qualified member mention,Supported structurally,verse-structural-v1,Member spelling site in trusted simple dotted form,No receiver type or target
+CV19,Bracket expression and failure contexts,Recognized but not extracted,verse-structural-v1,Record opaque region or omission status for recognized if and bracket forms where boundaries are proven,No bracket-call classification and no failure-context or rollback graph
+CV20,Concurrency and async control,Recognized but not extracted,verse-structural-v1,Recognize supported boundary starters sync race rush branch spawn when reliably tokenized; report omitted regions,No semantic scheduling or operator edges
+CV21,Subscription spelling,Partially supported,verse-structural-v1,Ordinary admitted Subscribe spelling can be an InvokesName site,No event edge or callback identity
+CV22,Extension methods,Recognized but not extracted,verse-structural-v1,Detect receiver-form header when boundary is established and omit affected region,No stable function symbol or binding for this form
+CV23,External declarations,Deferred pending semantic enrichment,verse-structural-v1,An authored import remains a written path; explicit external form may be reported opaque,No external symbol index or generated declarations
+CV24,Generated API digest files,Unsupported,verse-structural-v1,Excluded by file matcher,No reading or opportunistic dependency resolution
+CV25,Anonymous and local scope identities,Unsupported,verse-structural-v1,An opaque scope cannot create a stable symbol,No closure or local reference identity
+CV26,Attributes and unknown future syntax,Partially supported,verse-structural-v1,Recognize and withhold affected binding or region; recover at verified sibling,No grammar validity claim for Verse V0 V2 UE6 or unqualified feature forms
