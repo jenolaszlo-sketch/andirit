@@ -179,8 +179,15 @@ internal sealed class VerseGraphProjection(CodeRepositoryId repository, VerseCod
             "type" or "member" => (MentionKind, MentionEdge),
             _ => throw new InvalidOperationException("Unknown Verse source role.")
         };
-        var anchor = use.Role != "import" && use.Owner is not null && _stable[use.Owner]
-            ? _anchors[use.Owner] : FileKey(file);
+        // D-04 admits only a stable callable node or the file as an invokes-name
+        // anchor. A field, type alias or other non-callable owner cannot anchor it.
+        var anchor = use.Role switch
+        {
+            "import" => FileKey(file),
+            "invoke" => use.Owner is { Kind: "callable" } && _stable[use.Owner]
+                ? _anchors[use.Owner] : FileKey(file),
+            _ => use.Owner is not null && _stable[use.Owner] ? _anchors[use.Owner] : FileKey(file)
+        };
         var target = NodeKey(nodeKind.Value, use.Spelling);
         if (!_nodes.ContainsKey(target))
             AddNode(new(target, nodeKind, use.Spelling, properties: Properties()));
@@ -234,7 +241,8 @@ internal sealed class VerseGraphProjection(CodeRepositoryId repository, VerseCod
                     edge.Evidence.Location is not null,
                 "imports" => source.Kind == CodeNodeKinds.File && target.Kind == ImportKind &&
                     edge.Evidence.Location is not null,
-                "invokes-name" => (source.Kind == CodeNodeKinds.File || source.SymbolId is not null) &&
+                "invokes-name" => (source.Kind == CodeNodeKinds.File ||
+                    (source.Kind == CodeNodeKinds.Callable && source.SymbolId is not null)) &&
                     target.Kind == InvocationKind && edge.Evidence.Location is not null,
                 "verse-mentions-name" => (source.Kind == CodeNodeKinds.File || source.SymbolId is not null) &&
                     target.Kind == MentionKind && edge.Evidence.Location is not null,

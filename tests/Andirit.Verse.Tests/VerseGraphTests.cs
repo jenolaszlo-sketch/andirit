@@ -223,6 +223,110 @@ public sealed class VerseGraphTests
         Assert.All(expected.Split(','), name => Assert.Contains(name, names));
     }
 
+    [Fact]
+    public async Task IndentedCommentConsumesIndentedLinesUntilDedent()
+    {
+        using var root = new Workspace();
+        root.Write("active.verse", "Envelope := class:\n    <#>\n        #>\n        Imaginary:int = 1\n    Real:int = 2\n");
+        var graph = await ReadClean(root);
+        Assert.DoesNotContain(graph.Nodes, node => node.Name == "Imaginary");
+        Assert.DoesNotContain(graph.Edges, edge => edge.Kind == CodeEdgeKinds.InvokesName);
+        var envelope = Assert.Single(graph.Nodes, node => node.Name == "Envelope" && node.SymbolId is not null);
+        var real = Assert.Single(graph.Nodes, node => node.Name == "Real" && node.SymbolId is not null);
+        Assert.Single(graph.Edges, edge => edge.Kind == CodeEdgeKinds.Contains &&
+            edge.SourceId == envelope.Id && edge.TargetId == real.Id);
+    }
+
+    [Fact]
+    public async Task IndentedCommentAtEndOfFilePublishesNoDependentFacts()
+    {
+        using var root = new Workspace();
+        root.Write("active.verse", "X := class:\n    <#>\n        #>\n        Y:int\n");
+        var graph = await ReadClean(root);
+        Assert.DoesNotContain(graph.Nodes, node => node.Name == "Y");
+        Assert.DoesNotContain(graph.Nodes, node => node.Kind.Value == "verse-invocation-name");
+        Assert.Contains(graph.Nodes, node => node.Name == "verse.incomplete-body");
+        Assert.Contains(graph.Nodes, node => node.Name == "X" && node.SymbolId is not null);
+    }
+
+    [Fact]
+    public async Task DetachedParameterListDoesNotJoinDeclarationHeader()
+    {
+        using var root = new Workspace();
+        root.Write("active.verse", "First\n():void = Phantom()\n");
+        var graph = await ReadClean(root);
+        Assert.DoesNotContain(graph.Nodes, node => node.Name == "First");
+        Assert.DoesNotContain(graph.Nodes, node => node.Name == "Phantom");
+        Assert.Contains(graph.Nodes, node => node.Name == "verse.syntax.unsupported");
+    }
+
+    [Fact]
+    public async Task MultilineParameterListOnWrittenHeaderStillJoins()
+    {
+        using var root = new Workspace();
+        root.Write("active.verse", "Update(\n    A:int\n):void = Emit(A)\n");
+        var graph = await ReadClean(root);
+        Assert.Contains(graph.Nodes, node => node.Name == "Update" && node.SymbolId is not null);
+        Assert.Contains(graph.Nodes, node => node.Name == "Emit" && node.Kind.Value == "verse-invocation-name");
+    }
+
+    [Fact]
+    public async Task DelimitedBlockCommentStillClosesAtTerminator()
+    {
+        using var root = new Workspace();
+        root.Write("active.verse", "<# Outer()\n Never():void = End() #>\nReal():void = Live()\n");
+        var graph = await ReadClean(root);
+        Assert.DoesNotContain(graph.Nodes, node => node.Name == "Never");
+        Assert.Contains(graph.Nodes, node => node.Name == "Real" && node.SymbolId is not null);
+        Assert.Contains(graph.Nodes, node => node.Name == "Live" && node.Kind.Value == "verse-invocation-name");
+    }
+
+    [Fact]
+    public async Task FieldInitializerInvocationAnchorsAtFile()
+    {
+        using var root = new Workspace();
+        root.Write("active.verse", "Price:int = Compute()\n");
+        var graph = await ReadClean(root);
+        var invocation = Assert.Single(graph.Nodes, node => node.Kind.Value == "verse-invocation-name" && node.Name == "Compute");
+        var field = Assert.Single(graph.Nodes, node => node.Name == "Price" && node.SymbolId is not null);
+        var file = Assert.Single(graph.Nodes, node => node.Kind == CodeNodeKinds.File && node.Name == "active.verse");
+        var edge = Assert.Single(graph.Edges, item => item.Kind == CodeEdgeKinds.InvokesName && item.TargetId == invocation.Id);
+        Assert.Equal(file.Id, edge.SourceId);
+        Assert.NotEqual(field.Id, edge.SourceId);
+    }
+
+    [Fact]
+    public async Task CallableBodyInvocationStillAnchorsAtCallable()
+    {
+        using var root = new Workspace();
+        root.Write("active.verse", "Run():void = Compute()\n");
+        var graph = await ReadClean(root);
+        var invocation = Assert.Single(graph.Nodes, node => node.Kind.Value == "verse-invocation-name" && node.Name == "Compute");
+        var callable = Assert.Single(graph.Nodes, node => node.Name == "Run" && node.SymbolId is not null);
+        var edge = Assert.Single(graph.Edges, item => item.Kind == CodeEdgeKinds.InvokesName && item.TargetId == invocation.Id);
+        Assert.Equal(callable.Id, edge.SourceId);
+    }
+
+    [Fact]
+    public async Task DurableReopenPreservesFileAnchoredFieldInvocation()
+    {
+        using var root = new Workspace();
+        var database = Path.Combine(root.Scratch, "verse.db");
+        root.Write("Main.verse", "Price:int = Compute()\n");
+        CodeGraphPublication accepted;
+        await using (var first = new AndiritHostBuilder().UseLatticeStore(database).AddVerse().Build())
+            accepted = (await Index(first, root, "publish")).Publication;
+        await using var reopened = new AndiritHostBuilder().UseLatticeStore(database).AddVerse().Build();
+        Assert.Equal(accepted, (await reopened.OpenLatestPublicationAsync(Repository))!.Publication);
+        var unit = Assert.Single(await reopened.Reader.GetPublishedUnitsAsync(Repository));
+        var field = Assert.Single(unit.Nodes, node => node.Name == "Price" && node.SymbolId is not null);
+        var invocation = Assert.Single(unit.Nodes, node => node.Kind.Value == "verse-invocation-name" && node.Name == "Compute");
+        var file = Assert.Single(unit.Nodes, node => node.Kind == CodeNodeKinds.File && node.Name == "Main.verse");
+        var edge = Assert.Single(unit.Edges, item => item.Kind == CodeEdgeKinds.InvokesName && item.TargetId == invocation.Id);
+        Assert.Equal(file.Id, edge.SourceId);
+        Assert.NotEqual(field.Id, edge.SourceId);
+    }
+
     private static CodeSymbolId Symbol(CodeIndexUnitReplacement graph, string name) =>
         Assert.Single(graph.Nodes, node => node.Name == name && node.SymbolId is not null).SymbolId!;
 

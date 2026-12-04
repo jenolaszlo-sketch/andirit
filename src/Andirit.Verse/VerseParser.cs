@@ -113,7 +113,14 @@ internal sealed class VerseParser(VerseSource source, List<VerseToken> tokens, C
         var tags = ReadTags(ref cursor, end);
 
         if (cursor < end && Is(cursor, "(") && !mutable)
+        {
+            // The parameter list must begin on the written name's logical line.
+            // A detached "(" is an interrupted declaration header and must not
+            // receive the complete-header guarantee for an unadmitted continuation.
+            if (tokens[cursor].Line != nameToken.Line)
+                return Unsupported(start, end, owner);
             return ReadCallable(start, end, owner, cursor, nameToken, name, tags);
+        }
 
         if (cursor < end && Is(cursor, ":=") && !mutable)
         {

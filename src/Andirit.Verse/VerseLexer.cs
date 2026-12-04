@@ -35,6 +35,11 @@ internal sealed class VerseLexer(VerseSource source, CancellationToken cancellat
                     Advance();
                 continue;
             }
+            if (current == '<' && At(1) == '#' && At(2) == '>' && StartsLineIndented(start))
+            {
+                SkipIndentedComment(LeadingSpaces(start));
+                continue;
+            }
             if (current == '<' && At(1) == '#')
             {
                 if (!SkipBlockComment(start))
@@ -78,6 +83,51 @@ internal sealed class VerseLexer(VerseSource source, CancellationToken cancellat
             tokens.Add(new(kind, new(start, _index), line));
         }
         return tokens;
+    }
+
+    // An indented comment begins with a lone <#> marker on its own line. Every
+    // following line that is blank or indented at least four spaces past the
+    // marker line stays in the comment; the first dedented line ends it.
+    private void SkipIndentedComment(int openerIndent)
+    {
+        while (_index < source.Text.Length && Current != '\n')
+            Advance();
+        var threshold = openerIndent + 4;
+        while (_index < source.Text.Length)
+        {
+            var scan = _index + 1;
+            var indent = 0;
+            while (scan < source.Text.Length && source.Text[scan] == ' ')
+            {
+                indent++;
+                scan++;
+            }
+            var blank = scan >= source.Text.Length || source.Text[scan] == '\n';
+            if (!blank && indent < threshold)
+                return;
+            Advance();
+            while (_index < source.Text.Length && Current != '\n')
+                Advance();
+        }
+    }
+
+    // True when only spaces precede this offset on its logical line.
+    private bool StartsLineIndented(int index)
+    {
+        for (var i = index - 1; i >= 0 && source.Text[i] != '\n'; i--)
+        {
+            if (source.Text[i] != ' ')
+                return false;
+        }
+        return true;
+    }
+
+    private int LeadingSpaces(int index)
+    {
+        var lineStart = index;
+        while (lineStart > 0 && source.Text[lineStart - 1] != '\n')
+            lineStart--;
+        return index - lineStart;
     }
 
     private bool SkipBlockComment(int start)
