@@ -128,7 +128,7 @@ internal sealed class VerseParser(VerseSource source, List<VerseToken> tokens, C
             if (kind is "type" or "tuple" or "array" or "map" or "?")
             {
                 source.Declarations.Add(new VerseDeclaration("type-alias", name, nameToken.Span, owner, tags)
-                    { KeyEligible = false });
+                { KeyEligible = false });
             }
             return Unsupported(start, end, owner);
         }
@@ -147,7 +147,7 @@ internal sealed class VerseParser(VerseSource source, List<VerseToken> tokens, C
         if (cursor < end && tokens[cursor].Line == tokens[cursor - 1].Line && !Is(cursor, "="))
             return Unsupported(start, end, owner);
         var field = new VerseDeclaration("field", name, nameToken.Span, owner, tags)
-            { Mutable = mutable, WrittenType = type.Written };
+        { Mutable = mutable, WrittenType = type.Written };
         source.Declarations.Add(field);
         AddTypeUse(type, field);
         if (cursor < end && Is(cursor, "="))

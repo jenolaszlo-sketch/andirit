@@ -23,7 +23,10 @@ if (args is ["index", _] or ["index", _, _] or ["read", _])
     var view = await Capture(host, store, repository);
     Console.WriteLine(JsonSerializer.Serialize(new
     {
-        view.Hash, view.Graph, view.Publication, view.Queries,
+        view.Hash,
+        view.Graph,
+        view.Publication,
+        view.Queries,
         timings = report is null ? null : new
         {
             elapsedMs = Stopwatch.GetElapsedTime(started).TotalMilliseconds,
