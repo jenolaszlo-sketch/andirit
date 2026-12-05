@@ -6,6 +6,27 @@ releases may still revise public contracts.
 
 ## Unreleased
 
+## 0.2.0-preview.8
+
+- **Experimental Verse structural frontend.** Adds an opt-in managed frontend for
+  local Verse source files: *experimental, opt-in structural code intelligence for
+  local Verse source files, including declarations, containment, written imports,
+  name-based invocation evidence, name mentions, diagnostics and revision
+  comparison.* Enable it with `AddVerse()` on the host builder (see
+  `docs/verse-structural-profile.md` and `samples/Andirit.Verse.Sample`).
+  The frontend is **not** a resolved semantic call graph, does not provide general
+  semantic reference resolution, does not perform compiler-equivalent validation,
+  and does not analyse gameplay behaviour; the supported grammar is bounded and
+  external MCP transport is not independently qualified. It is independently
+  developed and is not affiliated with or endorsed by Epic Games. The frontend
+  ships as source (`src/Andirit.Verse`, `IsPackable=false`); no seventh public
+  package is introduced.
+- Independently qualified within the `verse-structural-v1` profile
+  (ANDIRIT-VERSE-QUAL-02, disposition A): 1,032 tests on each of local Windows,
+  WSL Ubuntu, hosted Windows and hosted Ubuntu; findings VQ-001..VQ-004 closed.
+- No changes to the public API of the six published packages beyond the additive
+  Stage 2.6 members already accepted on `main` since preview.7.
+
 ## 0.2.0-preview.7
 
 Andirit **Stage 2 baseline**: C# method-invocation occurrence extraction with

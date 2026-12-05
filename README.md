@@ -6,11 +6,11 @@ Andirit is an embedded code knowledge graph for .NET 10. Index a repository and 
 
 ## Install and try it
 
-The current NuGet release is **0.2.0-preview.7**, a preview of the Stage 2 baseline. In a .NET 10 console project, install the runtime and the C# plugin:
+The current NuGet release is **0.2.0-preview.8**, a preview of the Stage 2 baseline. In a .NET 10 console project, install the runtime and the C# plugin:
 
 ```sh
-dotnet add package Andirit --version 0.2.0-preview.7
-dotnet add package Andirit.CSharp --version 0.2.0-preview.7
+dotnet add package Andirit --version 0.2.0-preview.8
+dotnet add package Andirit.CSharp --version 0.2.0-preview.8
 ```
 
 This example indexes the local directory passed as the first argument and takes an exact qualified symbol name as the second argument, such as `Example.OrderService`.
@@ -36,11 +36,12 @@ The default store is in memory. For persistence across processes, install `Andir
 
 ## What the graph can tell you
 
-| Language | Extraction in preview.7 |
+| Language | Extraction in preview.8 |
 | --- | --- |
 | C# | Project-aware Roslyn extraction of declarations and selected resolved calls, references, inheritance, and project dependencies. SDK-style project discovery uses a lightweight model with host runtime references and leaves MSBuild conditions and custom targets unevaluated. |
 | TypeScript and JavaScript | Tree-sitter extraction of supported declarations, imports, invocation names, and a positive-only inventory of supported written export entries. Bounded relative-module resolution can identify an indexed target file. Import-to-export symbol binding and compiler-equivalent type resolution are outside this coverage. |
 | Elixir | Tree-sitter extraction of modules, functions, imports, containment, and invocation names. Invocation targets are syntax observations. |
+| Verse (experimental, opt-in) | Structural code intelligence for local `.verse` files: declarations, containment, written imports, name-based invocation evidence, name mentions, diagnostics and revision comparison via `AddVerse()` from the source-level `Andirit.Verse` frontend. Not a resolved semantic call graph, not general semantic reference resolution, not compiler-equivalent validation, not gameplay-behaviour analysis; bounded grammar; independently developed, not affiliated with or endorsed by Epic Games. See [Verse structural profile](docs/verse-structural-profile.md). |
 
 Semantic facts rely on bindings the provider actually resolves. Structural facts describe supported syntax, such as the name written at an invocation site. Some relationships are derived from recognized patterns. Evidence records the distinction. See the [language feature matrix](docs/language-feature-matrix.md) and [evidence guide](docs/evidence-quality-and-provider-strategy.md).
 
@@ -51,16 +52,16 @@ Semantic facts rely on bindings the provider actually resolves. Structural facts
 
 ## Packages and platforms
 
-All six packages target `net10.0` and are published at `0.2.0-preview.7`.
+All six packages target `net10.0` and are published at `0.2.0-preview.8`.
 
 | Package | Purpose |
 | --- | --- |
-| [Andirit](https://www.nuget.org/packages/Andirit/0.2.0-preview.7) | Host, incremental indexer, query services, and in-memory store |
-| [Andirit.Abstractions](https://www.nuget.org/packages/Andirit.Abstractions/0.2.0-preview.7) | Graph contracts for consumers, plugins, and providers |
-| [Andirit.CSharp](https://www.nuget.org/packages/Andirit.CSharp/0.2.0-preview.7) | Roslyn C# plugin |
-| [Andirit.TreeSitter](https://www.nuget.org/packages/Andirit.TreeSitter/0.2.0-preview.7) | TypeScript, JavaScript, and Elixir plugins |
-| [Andirit.LatticeDb](https://www.nuget.org/packages/Andirit.LatticeDb/0.2.0-preview.7) | Durable embedded graph store |
-| [Andirit.Testing](https://www.nuget.org/packages/Andirit.Testing/0.2.0-preview.7) | Reusable provider conformance tests |
+| [Andirit](https://www.nuget.org/packages/Andirit/0.2.0-preview.8) | Host, incremental indexer, query services, and in-memory store |
+| [Andirit.Abstractions](https://www.nuget.org/packages/Andirit.Abstractions/0.2.0-preview.8) | Graph contracts for consumers, plugins, and providers |
+| [Andirit.CSharp](https://www.nuget.org/packages/Andirit.CSharp/0.2.0-preview.8) | Roslyn C# plugin |
+| [Andirit.TreeSitter](https://www.nuget.org/packages/Andirit.TreeSitter/0.2.0-preview.8) | TypeScript, JavaScript, and Elixir plugins |
+| [Andirit.LatticeDb](https://www.nuget.org/packages/Andirit.LatticeDb/0.2.0-preview.8) | Durable embedded graph store |
+| [Andirit.Testing](https://www.nuget.org/packages/Andirit.Testing/0.2.0-preview.8) | Reusable provider conformance tests |
 
 Native packages carry Windows x64, Linux x64, and macOS ARM64 assets. The published packages were exercised from NuGet on Windows x64. Linux x64 has native source qualification. The release record lists macOS ARM64 at the asset-evidence level. See the [public-feed qualification](docs/reviews/ANDIRIT-CI1A-S2.5-RELEASE-RECOVERY-01.md) and [grammar pins](src/Andirit.TreeSitter/native/grammar-pins.md).
 
@@ -72,4 +73,4 @@ The [project roadmap](ROADMAP.md) tracks operational hardening and semantic expa
 
 ## More documentation
 
-[Runtime and integration details](docs/runtime-guide.md) · [Standalone Verse candidate](docs/verse-structural-profile.md) · [Development](docs/DEVELOPMENT.md) · [Benchmarks](BENCHMARKS.md) · [Hetu migration](docs/andirit-migration.md) · [Apache-2.0 license](LICENSE)
+[Runtime and integration details](docs/runtime-guide.md) · [Verse structural profile (experimental, opt-in)](docs/verse-structural-profile.md) · [Development](docs/DEVELOPMENT.md) · [Benchmarks](BENCHMARKS.md) · [Hetu migration](docs/andirit-migration.md) · [Apache-2.0 license](LICENSE)
