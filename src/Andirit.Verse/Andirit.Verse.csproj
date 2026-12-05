@@ -1,9 +1,30 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <IsPackable>false</IsPackable>
-  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="../Andirit/Andirit.csproj" />
   </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PackageId>Andirit.Verse</PackageId>
+    <Title>Andirit Verse Frontend (experimental)</Title>
+    <Authors>Andirit contributors</Authors>
+    <Description>Opt-in experimental structural code intelligence for local Verse source files: declarations, containment, written imports, name-based invocation evidence, name mentions, diagnostics and revision comparison via AddVerse(). Not a resolved semantic call graph and not compiler-equivalent validation. Independently developed; not affiliated with or endorsed by Epic Games.</Description>
+    <PackageTags>verse;code-analysis;knowledge-graph;structural-analysis;experimental;parsing</PackageTags>
+    <RepositoryUrl>https://github.com/jenolaszlo-sketch/andirit</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/jenolaszlo-sketch/andirit</PackageProjectUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <IsPackable>true</IsPackable>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
 </Project>

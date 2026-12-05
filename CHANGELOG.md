@@ -19,13 +19,18 @@ releases may still revise public contracts.
   and does not analyse gameplay behaviour; the supported grammar is bounded and
   external MCP transport is not independently qualified. It is independently
   developed and is not affiliated with or endorsed by Epic Games. The frontend
-  ships as source (`src/Andirit.Verse`, `IsPackable=false`); no seventh public
-  package is introduced.
+  ships as its own opt-in NuGet package, `Andirit.Verse` (the seventh public
+  package, initial version `0.2.0-preview.8`); the other six package identities
+  and their dependency contracts are unchanged and none of them depends on
+  `Andirit.Verse`.
 - Independently qualified within the `verse-structural-v1` profile
   (ANDIRIT-VERSE-QUAL-02, disposition A): 1,032 tests on each of local Windows,
   WSL Ubuntu, hosted Windows and hosted Ubuntu; findings VQ-001..VQ-004 closed.
-- No changes to the public API of the six published packages beyond the additive
-  Stage 2.6 members already accepted on `main` since preview.7.
+  Package distribution qualified under ANDIRIT-VERSE-PACK-01 (seven-package
+  inventory, dependency graph, isolated packages-only consumers A/B/C and the
+  PUB-01 negative control).
+- No changes to the public API of the six previously published packages beyond
+  the additive Stage 2.6 members already accepted on `main` since preview.7.
 
 ## 0.2.0-preview.7
 
