@@ -20,14 +20,14 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
+      - run: dotnet restore Andirit.slnx
       - name: Install LatticeDB native library (Linux)
         if: runner.os == 'Linux'
         run: |
-          sudo mkdir -p /opt/lattice
-          wget -q https://github.com/latticedb/latticedbsharp/releases/download/v0.2.0/liblattice.so -O /opt/lattice/liblattice.so
+          mkdir -p /opt/lattice
+          cp ${{ env.NUGET_PACKAGES }}/latticedbsharp/0.2.0/runtimes/linux-x64/native/liblattice.so /opt/lattice/liblattice.so
           chmod +x /opt/lattice/liblattice.so
           echo "LATTICEDBSHARP_NATIVE_LIBRARY=/opt/lattice/liblattice.so" >> $GITHUB_ENV
-      - run: dotnet restore Andirit.slnx
       - run: dotnet format Andirit.slnx --verify-no-changes --no-restore
       - name: Test and coverage (core)
         run: >
