@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Andirit\Andirit.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PackageId>Andirit.Refresh</PackageId>
+    <Title>Andirit Refresh</Title>
+    <Authors>Andirit contributors</Authors>
+    <Description>Optional, opt-in automatic graph refresh coordination for Andirit. Notifications are invalidation hints; every current claim is backed by an authoritative freshness observation.</Description>
+    <PackageTags>code-analysis;knowledge-graph;incremental;refresh;filesystem-watch</PackageTags>
+    <RepositoryUrl>https://github.com/jenolaszlo-sketch/andirit</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/jenolaszlo-sketch/andirit</PackageProjectUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <IsPackable>true</IsPackable>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Andirit.Refresh.Tests" />
+    <InternalsVisibleTo Include="Andirit.Refresh.Native.Tests" />
+    <InternalsVisibleTo Include="Andirit.Refresh.Harness" />
+  </ItemGroup>
+
+</Project>
