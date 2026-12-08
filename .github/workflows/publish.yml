@@ -52,6 +52,7 @@ jobs:
             src/Andirit/Andirit.csproj \
             src/Andirit.CSharp/Andirit.CSharp.csproj \
             src/Andirit.LatticeDb/Andirit.LatticeDb.csproj \
+            src/Andirit.Refresh/Andirit.Refresh.csproj \
             src/Andirit.TreeSitter/Andirit.TreeSitter.csproj \
             src/Andirit.Testing/Andirit.Testing.csproj \
             src/Andirit.Verse/Andirit.Verse.csproj; do
@@ -66,12 +67,12 @@ jobs:
         run: |
           nupkg=$(ls -1 ./artifacts/*.nupkg 2>/dev/null | wc -l)
           snupkg=$(ls -1 ./artifacts/*.snupkg 2>/dev/null | wc -l)
-          expected_ids="Andirit Andirit.Abstractions Andirit.CSharp Andirit.LatticeDb Andirit.Testing Andirit.TreeSitter Andirit.Verse"
+          expected_ids="Andirit Andirit.Abstractions Andirit.CSharp Andirit.LatticeDb Andirit.Refresh Andirit.Testing Andirit.TreeSitter Andirit.Verse"
           missing=""
           for id in $expected_ids; do
             ls ./artifacts/"$id".*.nupkg >/dev/null 2>&1 || missing="$missing $id"
           done
-          if [ "$nupkg" -ne 7 ] || [ "$snupkg" -ne 7 ] || [ -n "$missing" ]; then
+          if [ "$nupkg" -ne 8 ] || [ "$snupkg" -ne 8 ] || [ -n "$missing" ]; then
             echo "::error::Incomplete inventory: $nupkg nupkg, $snupkg snupkg; missing:$missing"; exit 1
           fi
           echo "Inventory complete: $nupkg nupkg and $snupkg snupkg"
