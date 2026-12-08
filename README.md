@@ -6,17 +6,23 @@ Andirit is an embedded code knowledge graph for .NET 10. Index a repository and 
 
 ## Install and try it
 
-The current NuGet release is **0.2.0-preview.8**, a preview of the Stage 2 baseline. In a .NET 10 console project, install the runtime and the C# plugin:
+The current NuGet release is **0.2.0-preview.9**, a preview of the Stage 2 baseline with optional automatic graph refresh. In a .NET 10 console project, install the runtime and the C# plugin:
 
 ```sh
-dotnet add package Andirit --version 0.2.0-preview.8
-dotnet add package Andirit.CSharp --version 0.2.0-preview.8
+dotnet add package Andirit --version 0.2.0-preview.9
+dotnet add package Andirit.CSharp --version 0.2.0-preview.9
 ```
 
 The experimental Verse frontend is a separate opt-in package:
 
 ```sh
-dotnet add package Andirit.Verse --version 0.2.0-preview.8
+dotnet add package Andirit.Verse --version 0.2.0-preview.9
+```
+
+The optional automatic graph refresh is a separate opt-in package:
+
+```sh
+dotnet add package Andirit.Refresh --version 0.2.0-preview.9
 ```
 
 Import the `Andirit.Verse` namespace and call `.AddVerse()` on the host builder. Consumers that do not install `Andirit.Verse` never acquire it or any Verse-specific dependency.
@@ -60,23 +66,24 @@ Semantic facts rely on bindings the provider actually resolves. Structural facts
 
 ## Packages and platforms
 
-All seven packages target `net10.0` and are published at `0.2.0-preview.8`. `Andirit.Verse` is opt-in and is never pulled in transitively by the other six.
+All eight packages target `net10.0` and are published at `0.2.0-preview.9`. `Andirit.Verse` and `Andirit.Refresh` are opt-in and are never pulled in transitively by the other six.
 
 | Package | Purpose |
 | --- | --- |
-| [Andirit](https://www.nuget.org/packages/Andirit/0.2.0-preview.8) | Host, incremental indexer, query services, and in-memory store |
-| [Andirit.Abstractions](https://www.nuget.org/packages/Andirit.Abstractions/0.2.0-preview.8) | Graph contracts for consumers, plugins, and providers |
-| [Andirit.CSharp](https://www.nuget.org/packages/Andirit.CSharp/0.2.0-preview.8) | Roslyn C# plugin |
-| [Andirit.TreeSitter](https://www.nuget.org/packages/Andirit.TreeSitter/0.2.0-preview.8) | TypeScript, JavaScript, and Elixir plugins |
-| [Andirit.LatticeDb](https://www.nuget.org/packages/Andirit.LatticeDb/0.2.0-preview.8) | Durable embedded graph store |
-| [Andirit.Testing](https://www.nuget.org/packages/Andirit.Testing/0.2.0-preview.8) | Reusable provider conformance tests |
-| [Andirit.Verse](https://www.nuget.org/packages/Andirit.Verse/0.2.0-preview.8) | Experimental, opt-in Verse structural frontend (`AddVerse()`) |
+| [Andirit](https://www.nuget.org/packages/Andirit/0.2.0-preview.9) | Host, incremental indexer, query services, and in-memory store |
+| [Andirit.Abstractions](https://www.nuget.org/packages/Andirit.Abstractions/0.2.0-preview.9) | Graph contracts for consumers, plugins, and providers |
+| [Andirit.CSharp](https://www.nuget.org/packages/Andirit.CSharp/0.2.0-preview.9) | Roslyn C# plugin |
+| [Andirit.TreeSitter](https://www.nuget.org/packages/Andirit.TreeSitter/0.2.0-preview.9) | TypeScript, JavaScript, and Elixir plugins |
+| [Andirit.LatticeDb](https://www.nuget.org/packages/Andirit.LatticeDb/0.2.0-preview.9) | Durable embedded graph store |
+| [Andirit.Testing](https://www.nuget.org/packages/Andirit.Testing/0.2.0-preview.9) | Reusable provider conformance tests |
+| [Andirit.Verse](https://www.nuget.org/packages/Andirit.Verse/0.2.0-preview.9) | Experimental, opt-in Verse structural frontend (`AddVerse()`) |
+| [Andirit.Refresh](https://www.nuget.org/packages/Andirit.Refresh/0.2.0-preview.9) | Optional, opt-in automatic graph refresh coordinator |
 
 Native packages carry Windows x64, Linux x64, and macOS ARM64 assets. The published packages were exercised from NuGet on Windows x64. Linux x64 has native source qualification. The release record lists macOS ARM64 at the asset-evidence level. See the [public-feed qualification](docs/reviews/ANDIRIT-CI1A-S2.5-RELEASE-RECOVERY-01.md) and [grammar pins](src/Andirit.TreeSitter/native/grammar-pins.md).
 
 ## Unreleased and planned
 
-Stage 2.6 work package S6.3 is closed with qualifications on the unreleased source. The accepted evidence covers native publication correctness, explicit stale-query refusal, deterministic current-query results and result limits. A current query can examine all entries for its target even when returning one result. The S6.1 cancellation and S6.2 durability limits still apply, including the obligation to await native execution once started. Full crash, power-loss and broader platform guarantees remain outside this scope. [S6.3 acceptance](docs/reviews/ANDIRIT-CI1A-S2.6-WP-S63-ACCEPT-01.md) · [S6.1 acceptance](docs/reviews/ANDIRIT-CI1A-S2.6-WP-S61-ACCEPT-01.md) · [S6.2 acceptance](docs/reviews/ANDIRIT-CI1A-S2.6-WP-S62-ACCEPT-01.md)
+The optional `Andirit.Refresh` package is released in `0.2.0-preview.9` as the eighth public package. Stage 2.6 work package S6.3 is closed with qualifications on the unreleased source. The accepted evidence covers native publication correctness, explicit stale-query refusal, deterministic current-query results and result limits. A current query can examine all entries for its target even when returning one result. The S6.1 cancellation and S6.2 durability limits still apply, including the obligation to await native execution once started. Full crash, power-loss and broader platform guarantees remain outside this scope. [S6.3 acceptance](docs/reviews/ANDIRIT-CI1A-S2.6-WP-S63-ACCEPT-01.md) · [S6.1 acceptance](docs/reviews/ANDIRIT-CI1A-S2.6-WP-S61-ACCEPT-01.md) · [S6.2 acceptance](docs/reviews/ANDIRIT-CI1A-S2.6-WP-S62-ACCEPT-01.md)
 
 The [project roadmap](ROADMAP.md) tracks operational hardening and semantic expansion. Python, Java, Go, Rust, and Kotlin are planned in the [language roadmap](docs/language-support-roadmap.md).
 

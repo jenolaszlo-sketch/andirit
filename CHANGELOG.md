@@ -6,6 +6,28 @@ releases may still revise public contracts.
 
 ## Unreleased
 
+## 0.2.0-preview.9
+
+- **Optional automatic graph refresh.** Adds the `Andirit.Refresh` package
+  (eighth public package, initial version `0.2.0-preview.9`), providing an
+  opt-in coordinator for automatic graph refresh driven by filesystem
+  notifications and scheduled authoritative reconciliation. Four refresh modes
+  are supported: `Manual` (default, no background activity), `Notifications`,
+  `Scheduled`, and `Hybrid`. The coordinator exposes an orthogonal freshness
+  contract with seven composite states and three consumer policies
+  (`ReturnLastKnown`, `RequireCurrent`, `ReconcileThenReturn`), per-repository
+  single-flight indexing, bounded retries and backoff, watcher health reporting,
+  and .NET diagnostics (`ActivitySource`, `Meter`). Notifications are treated
+  as invalidation hints only; every `Current` claim requires a completed
+  authoritative `CheckFreshnessAsync`. The package qualifies within the
+  `refresh-v1` profile (ANDIRIT-REFRESH-QUAL-01, disposition A): 1,500+ tests
+  on Windows x64 and Linux x64 (WSL2/ext4 and hosted Ubuntu), including
+  deterministic, semantic and native filesystem qualification.
+- Package distribution qualified under ANDIRIT-REFRESH-PUB-01 (eight-package
+  inventory, dependency graph, isolated packages-only consumers, negative
+  controls). No changes to the public API of the seven previously published
+  packages.
+
 ## 0.2.0-preview.8
 
 - **Experimental Verse structural frontend.** Adds an opt-in managed frontend for
