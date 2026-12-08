@@ -25,7 +25,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           mkdir -p /opt/lattice
-          cp ${{ env.NUGET_PACKAGES }}/latticedbsharp/0.2.0/runtimes/linux-x64/native/liblattice.so /opt/lattice/liblattice.so
+          cp ~/.nuget/packages/latticedbsharp/0.2.0/runtimes/linux-x64/native/liblattice.so /opt/lattice/liblattice.so
           chmod +x /opt/lattice/liblattice.so
           echo "LATTICEDBSHARP_NATIVE_LIBRARY=/opt/lattice/liblattice.so" >> $GITHUB_ENV
       - run: dotnet format Andirit.slnx --verify-no-changes --no-restore
