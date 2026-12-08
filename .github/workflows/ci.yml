@@ -15,8 +15,6 @@ jobs:
       matrix:
         os: [windows-latest, ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    env:
-      LATTICEDBSHARP_NATIVE_LIBRARY: ${{ runner.os == 'Linux' && '/opt/lattice/liblattice.so' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v5
@@ -28,6 +26,7 @@ jobs:
           sudo mkdir -p /opt/lattice
           wget -q https://github.com/latticedb/latticedbsharp/releases/download/v0.2.0/liblattice.so -O /opt/lattice/liblattice.so
           chmod +x /opt/lattice/liblattice.so
+          echo "LATTICEDBSHARP_NATIVE_LIBRARY=/opt/lattice/liblattice.so" >> $GITHUB_ENV
       - run: dotnet restore Andirit.slnx
       - run: dotnet format Andirit.slnx --verify-no-changes --no-restore
       - name: Test and coverage (core)
