@@ -58,6 +58,8 @@ public sealed class NavigateHandler : IToolHandler
             var repositoryId = arguments.GetPropertyOrDefault<string?>("repositoryId", null);
             var direction = arguments.GetPropertyOrDefault("direction", "callees")!;
             var depth = arguments.GetPropertyOrDefault("depth", 2);
+            // Schema contract: depth is 1..5; clamp out-of-range caller values.
+            depth = Math.Clamp(depth, 1, 5);
             var filterKind = arguments.GetPropertyOrDefault<string?>("filterKind", null);
             var filterNamespace = arguments.GetPropertyOrDefault<string?>("filterNamespace", null);
             var freshnessPolicyStr = arguments.GetPropertyOrDefault("freshnessPolicy", "require_current");

@@ -1,0 +1,42 @@
+﻿  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Andirit.Abstractions -> D:\projects\Andirit\src\Andirit.Abstractions\bin\Release\net10.0\Andirit.Abstractions.dll
+  Andirit.Mcp.Abstractions -> D:\temp\ANDIRIT-MCP-HARDENING-03\ANDIRIT-MCP-PROD-01\src\Andirit.Mcp.Abstractions\bin\Release\net10.0\Andirit.Mcp.Abstractions.dll
+  Andirit -> D:\projects\Andirit\src\Andirit\bin\Release\net10.0\Andirit.dll
+  Andirit.Verse -> D:\projects\Andirit\src\Andirit.Verse\bin\Release\net10.0\Andirit.Verse.dll
+  Andirit.Refresh -> D:\projects\Andirit\src\Andirit.Refresh\bin\Release\net10.0\Andirit.Refresh.dll
+  Andirit.Mcp.Tools -> D:\temp\ANDIRIT-MCP-HARDENING-03\ANDIRIT-MCP-PROD-01\src\Andirit.Mcp.Tools\bin\Release\net10.0\Andirit.Mcp.Tools.dll
+  Andirit.Mcp.IsolationAdversarial.Tests -> D:\temp\ANDIRIT-MCP-HARDENING-03\ANDIRIT-MCP-PROD-01\tests\Andirit.Mcp.IsolationAdversarial.Tests\bin\Release\net10.0\Andirit.Mcp.IsolationAdversarial.Tests.dll
+Test run for D:\temp\ANDIRIT-MCP-HARDENING-03\ANDIRIT-MCP-PROD-01\tests\Andirit.Mcp.IsolationAdversarial.Tests\bin\Release\net10.0\Andirit.Mcp.IsolationAdversarial.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+D:\temp\ANDIRIT-MCP-HARDENING-03\ANDIRIT-MCP-PROD-01\tests\Andirit.Mcp.IsolationAdversarial.Tests\bin\Release\net10.0\Andirit.Mcp.IsolationAdversarial.Tests.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 10.0.12)
+[xUnit.net 00:00:00.08]   Discovering: Andirit.Mcp.IsolationAdversarial.Tests
+[xUnit.net 00:00:00.12]   Discovered:  Andirit.Mcp.IsolationAdversarial.Tests
+[xUnit.net 00:00:00.12]   Starting:    Andirit.Mcp.IsolationAdversarial.Tests
+  Passed Andirit.Mcp.IsolationAdversarial.Tests.IsolationAdversarialTests.IS_05_InspectScopedToRequestedRepository [232 ms]
+  Passed Andirit.Mcp.IsolationAdversarial.Tests.IsolationAdversarialTests.IS_02_SearchScopedToRequestedRepository [20 ms]
+  Passed Andirit.Mcp.IsolationAdversarial.Tests.IsolationAdversarialTests.IS_11_ExtremeParameters_BoundedBehavior [73 ms]
+  Passed Andirit.Mcp.IsolationAdversarial.Tests.IsolationAdversarialTests.IS_07_ConcurrentRefreshInOtherRepository_DoesNotDisturbQueries [21 ms]
+  Passed Andirit.Mcp.IsolationAdversarial.Tests.IsolationAdversarialTests.IS_03_NavigateStaysWithinRequestedRepository [12 ms]
+  Passed Andirit.Mcp.IsolationAdversarial.Tests.IsolationAdversarialTests.IS_09_HostileSymbolIdentifiers_HandledWithoutExternalAccess [14 ms]
+  Passed Andirit.Mcp.IsolationAdversarial.Tests.IsolationAdversarialTests.IS_12_UnregisterOneRepository_OtherUnaffected [14 ms]
+  Passed Andirit.Mcp.IsolationAdversarial.Tests.IsolationAdversarialTests.IS_08_UnregisteredRepository_ConsistentEnvelopeAcrossTools [18 ms]
+  Passed Andirit.Mcp.IsolationAdversarial.Tests.IsolationAdversarialTests.IS_06_IndependentFreshnessStatesPerRepository [727 ms]
+fail: Andirit.Mcp.Tools.Handlers.ExploreHandler[0]
+      Explore tool failed
+      System.InvalidOperationException: The requested operation requires an element of type 'String', but the target element has type 'Object'.
+         at System.Text.Json.ThrowHelper.ThrowJsonElementWrongTypeException(JsonTokenType expectedType, JsonTokenType actualType)
+         at System.Text.Json.JsonDocument.GetString(Int32 index, JsonTokenType expectedType)
+         at Andirit.Mcp.Tools.Extensions.JsonElementExtensions.GetPropertyOrDefault(JsonElement element, String propertyName, String defaultValue) in D:\temp\ANDIRIT-MCP-HARDENING-03\ANDIRIT-MCP-PROD-01\src\Andirit.Mcp.Tools\Extensions\JsonElementExtensions.cs:line 83
+         at Andirit.Mcp.Tools.Handlers.ExploreHandler.HandleAsync(JsonElement arguments, CancellationToken cancellationToken) in D:\temp\ANDIRIT-MCP-HARDENING-03\ANDIRIT-MCP-PROD-01\src\Andirit.Mcp.Tools\Handlers\ExploreHandler.cs:line 51
+[xUnit.net 00:00:01.39]   Finished:    Andirit.Mcp.IsolationAdversarial.Tests
+  Passed Andirit.Mcp.IsolationAdversarial.Tests.IsolationAdversarialTests.IS_04_ImpactScopedToRequestedRepository [30 ms]
+  Passed Andirit.Mcp.IsolationAdversarial.Tests.IsolationAdversarialTests.IS_10_MalformedParameterTypes_HandledGracefully [27 ms]
+  Passed Andirit.Mcp.IsolationAdversarial.Tests.IsolationAdversarialTests.IS_13_Cancellation_DoesNotCorruptSubsequentRequests [13 ms]
+  Passed Andirit.Mcp.IsolationAdversarial.Tests.IsolationAdversarialTests.IS_01_SameSymbolName_TwoRepositories_DistinctIdentities [16 ms]
+
+Test Run Successful.
+Total tests: 13
+     Passed: 13
+ Total time: 1.8088 Seconds

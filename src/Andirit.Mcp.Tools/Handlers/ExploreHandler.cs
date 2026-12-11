@@ -56,6 +56,8 @@ public sealed class ExploreHandler : IToolHandler
 
             var repositoryId = arguments.GetPropertyOrDefault<string?>("repositoryId", null);
             var depth = arguments.GetPropertyOrDefault("depth", 1);
+            // Schema contract: depth is 0..3; clamp out-of-range caller values.
+            depth = Math.Clamp(depth, 0, 3);
             var includeReferences = arguments.GetPropertyOrDefault("includeReferences", false);
             var includeCallers = arguments.GetPropertyOrDefault("includeCallers", false);
             var includeImplementations = arguments.GetPropertyOrDefault("includeImplementations", false);

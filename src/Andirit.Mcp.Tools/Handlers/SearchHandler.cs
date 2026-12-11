@@ -54,6 +54,10 @@ public sealed class SearchHandler : IToolHandler
             var kind = arguments.GetPropertyOrDefault("kind", "symbol")!;
             var @namespace = arguments.GetPropertyOrDefault<string?>("namespace", null);
             var limit = arguments.GetPropertyOrDefault("limit", 20);
+            // Schema contract: limit is 1..100. Out-of-range caller values are
+            // clamped (not propagated) so an oversized request can never surface
+            // as an infrastructure exception.
+            limit = Math.Clamp(limit, 1, 100);
             var freshnessPolicyStr = arguments.GetPropertyOrDefault("freshnessPolicy", "require_current");
             var detailStr = arguments.GetPropertyOrDefault("detail", "summary");
 
