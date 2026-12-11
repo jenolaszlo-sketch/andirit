@@ -1,0 +1,56 @@
+﻿
+   _____ _              _               _   _ ______ _______ ┬á
+  / ____| |            | |             | \ | |  ____|__   __|┬á
+ | (___ | |_ _ __ _   _| | _____ _ __  |  \| | |__     | |   ┬á
+  \___ \| __| '__| | | | |/ / _ \ '__| | . ` |  __|    | |   ┬á
+  ____) | |_| |  | |_| |   <  __/ |    | |\  | |____   | |   ┬á
+ |_____/ \__|_|   \__, |_|\_\___|_| (_)|_| \_|______|  |_|   ┬á
+                   __/ |                                     ┬á
+                  |___/                                      ┬á
+
+
+Version: 5.2.0
+
+[12:32:53 INF] Stryker will use a max of 1 parallel testsessions.
+[12:32:53 WRN] Stryker is running in single threaded mode due to concurrency being set to 1.
+[12:32:53 INF] Analysis starting.
+[12:32:53 INF] Using project configuration/platform 'Release|`default`'.
+[12:32:53 INF] Analyzing 1 test project(s).
+[12:32:57 WRN] Project ..\..\tests\Andirit.Mcp.Transport.Tests.Mutation\Andirit.Mcp.Transport.Tests.Mutation.csproj simulated build failed. Trying again with a nuget restore.
+[12:33:05 WRN] Analysis of project ..\..\tests\Andirit.Mcp.Transport.Tests.Mutation\Andirit.Mcp.Transport.Tests.Mutation.csproj succeeded.
+[12:33:06 INF] Picking net10.0 for project D:\temp\ANDIRIT-MCP-HARDENING-03\ANDIRIT-MCP-PROD-01\src\Andirit.Mcp.Server\Andirit.Mcp.Server.csproj. 
+[12:33:07 INF] Found project D:\temp\ANDIRIT-MCP-HARDENING-03\ANDIRIT-MCP-PROD-01\src\Andirit.Mcp.Server\Andirit.Mcp.Server.csproj to mutate.
+[12:33:07 INF] Analysis complete.
+[12:33:07 INF] Building test project D:\temp\ANDIRIT-MCP-HARDENING-03\ANDIRIT-MCP-PROD-01\tests\Andirit.Mcp.Transport.Tests.Mutation\Andirit.Mcp.Transport.Tests.Mutation.csproj (1/1)
+[12:33:07 INF] Building project Andirit.Mcp.Transport.Tests.Mutation.csproj using dotnet build Andirit.Mcp.Transport.Tests.Mutation.csproj -c Release --property:Platform=AnyCPU (directory D:\temp\ANDIRIT-MCP-HARDENING-03\ANDIRIT-MCP-PROD-01\tests\Andirit.Mcp.Transport.Tests.Mutation.)
+[12:33:19 INF] Number of tests found: 10 for project D:\temp\ANDIRIT-MCP-HARDENING-03\ANDIRIT-MCP-PROD-01\src\Andirit.Mcp.Server\Andirit.Mcp.Server.csproj. Initial test run started.
+[12:33:27 INF] 154 mutants created
+Hint: by passing "--open-report or -o" the report will open automatically and 
+update the report in real-time.
+[12:33:27 INF] 5     mutants got status CompileError. Reason: Mutant caused compile errors
+[12:33:27 INF] 3     mutants got status Ignored.      Reason: Removed by block already covered filter
+[12:33:27 INF] 88    mutants got status Ignored.      Reason: Removed by mutate filter
+[12:33:27 INF] 41    mutants got status Ignored.      Reason: Removed by mutation type filter
+[12:33:27 INF] 137   total mutants are skipped for the above mentioned reasons
+[12:33:27 INF] 17    total mutants will be tested
+[12:34:58 WRN] Failed to restore output assembly D:\temp\ANDIRIT-MCP-HARDENING-03\ANDIRIT-MCP-PROD-01\tests\Andirit.Mcp.Transport.Tests.Mutation\bin\Release\net10.0\Andirit.Mcp.Server.dll. Mutated assembly is still in place.
+System.IO.IOException: The process cannot access the file 'D:\temp\ANDIRIT-MCP-HARDENING-03\ANDIRIT-MCP-PROD-01\tests\Andirit.Mcp.Transport.Tests.Mutation\bin\Release\net10.0\Andirit.Mcp.Server.dll' because it is being used by another process.
+   at System.IO.FileSystem.CopyFile(String sourceFullPath, String destFullPath, Boolean overwrite)
+   at System.IO.Abstractions.FileWrapper.Copy(String sourceFileName, String destFileName, Boolean overwrite)
+   at Stryker.Core.ProjectComponents.TestProjects.TestProjectsInfo.RestoreOriginalAssembly(IAnalyzerResult sourceProject) in /_/src/Stryker.Core/Stryker.Core/ProjectComponents/TestProjects/TestProjectsInfo.cs:line 53
+
+Killed:   11
+Survived:  5
+Timeout:   1
+Errors:   0
+
+Your json report has been generated at:
+file://D:/temp/ANDIRIT-MCP-HARDENING-03/ANDIRIT-MCP-PROD-01/src/Andirit.Mcp.Serv
+er/StrykerOutput/2026-12-11.12-32-52/reports/mutation-report.json
+
+Your html report has been generated at:
+file://D:/temp/ANDIRIT-MCP-HARDENING-03/ANDIRIT-MCP-PROD-01/src/Andirit.Mcp.Serv
+er/StrykerOutput/2026-12-11.12-32-52/reports/mutation-report.html
+You can open it in your browser of choice.
+[12:34:59 INF] Time Elapsed 00:02:06.1965384
+[12:34:59 INF] The final mutation score is 70.59 %
