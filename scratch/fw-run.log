@@ -1,0 +1,41 @@
+﻿  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Andirit.Abstractions -> D:\projects\Andirit\src\Andirit.Abstractions\bin\Release\net10.0\Andirit.Abstractions.dll
+  Andirit.Mcp.Abstractions -> D:\temp\ANDIRIT-MCP-HARDENING-03\ANDIRIT-MCP-PROD-01\src\Andirit.Mcp.Abstractions\bin\Release\net10.0\Andirit.Mcp.Abstractions.dll
+  Andirit -> D:\projects\Andirit\src\Andirit\bin\Release\net10.0\Andirit.dll
+  Andirit.Verse -> D:\projects\Andirit\src\Andirit.Verse\bin\Release\net10.0\Andirit.Verse.dll
+  Andirit.Refresh -> D:\projects\Andirit\src\Andirit.Refresh\bin\Release\net10.0\Andirit.Refresh.dll
+  Andirit.Mcp.Tools -> D:\temp\ANDIRIT-MCP-HARDENING-03\ANDIRIT-MCP-PROD-01\src\Andirit.Mcp.Tools\bin\Release\net10.0\Andirit.Mcp.Tools.dll
+  Andirit.Mcp.FreshnessAdversarial.Tests -> D:\temp\ANDIRIT-MCP-HARDENING-03\ANDIRIT-MCP-PROD-01\tests\Andirit.Mcp.FreshnessAdversarial.Tests\bin\Release\net10.0\Andirit.Mcp.FreshnessAdversarial.Tests.dll
+Test run for D:\temp\ANDIRIT-MCP-HARDENING-03\ANDIRIT-MCP-PROD-01\tests\Andirit.Mcp.FreshnessAdversarial.Tests\bin\Release\net10.0\Andirit.Mcp.FreshnessAdversarial.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+D:\temp\ANDIRIT-MCP-HARDENING-03\ANDIRIT-MCP-PROD-01\tests\Andirit.Mcp.FreshnessAdversarial.Tests\bin\Release\net10.0\Andirit.Mcp.FreshnessAdversarial.Tests.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 10.0.12)
+[xUnit.net 00:00:00.60]   Discovering: Andirit.Mcp.FreshnessAdversarial.Tests
+[xUnit.net 00:00:00.63]   Discovered:  Andirit.Mcp.FreshnessAdversarial.Tests
+[xUnit.net 00:00:00.63]   Starting:    Andirit.Mcp.FreshnessAdversarial.Tests
+  Passed Andirit.Mcp.FreshnessAdversarial.Tests.FreshnessAdversarialTests.FW_20_RefreshAfterRootRemoval_FailsClosedNoFabricatedPublication [1 s]
+  Passed Andirit.Mcp.FreshnessAdversarial.Tests.FreshnessAdversarialTests.FW_17_FileDisappearsAfterVerification_DetectedPastWindow [726 ms]
+  Passed Andirit.Mcp.FreshnessAdversarial.Tests.FreshnessAdversarialTests.FW_06_RepositoryRootDeletion_FailsClosedToStale [722 ms]
+  Passed Andirit.Mcp.FreshnessAdversarial.Tests.FreshnessAdversarialTests.FW_12_MultipleChangesWithinInterval_StillDetectedAfterWindow [916 ms]
+  Passed Andirit.Mcp.FreshnessAdversarial.Tests.FreshnessAdversarialTests.FW_05_FileDeletion_DetectedAsStale [715 ms]
+  Passed Andirit.Mcp.FreshnessAdversarial.Tests.FreshnessAdversarialTests.FW_01_ContentModification_DetectedAsStale [733 ms]
+  Passed Andirit.Mcp.FreshnessAdversarial.Tests.FreshnessAdversarialTests.FW_03_TimestampRestoredModification_BoundedUncertainty_RefreshReconciles [750 ms]
+  Passed Andirit.Mcp.FreshnessAdversarial.Tests.FreshnessAdversarialTests.FW_21_ConcurrentStatusQueryRefresh_ConsistentNoCorruption [21 ms]
+  Passed Andirit.Mcp.FreshnessAdversarial.Tests.FreshnessAdversarialTests.FW_10_CachedStaleIsFailClosed_NeverConcealsWithinWindow [728 ms]
+  Passed Andirit.Mcp.FreshnessAdversarial.Tests.FreshnessAdversarialTests.FW_07_FileCreation_DetectedAsStale [731 ms]
+fail: Andirit.Mcp.Tools.Services.SemanticService[0]
+      Refresh failed for repository test:fw-19
+      System.Collections.Generic.KeyNotFoundException: Repository 'test:fw-19' is not registered.
+         at Andirit.Refresh.RefreshCoordinator.GetEntry(CodeRepositoryId repositoryId) in D:\projects\Andirit\src\Andirit.Refresh\RefreshCoordinator.cs:line 266
+         at Andirit.Refresh.RefreshCoordinator.GetSnapshot(CodeRepositoryId repositoryId) in D:\projects\Andirit\src\Andirit.Refresh\RefreshCoordinator.cs:line 100
+         at Andirit.Mcp.Tools.Services.SemanticService.RefreshAsync(String repositoryId, String mode, Boolean waitForCompletion, Int32 timeoutSeconds, CancellationToken cancellationToken) in D:\temp\ANDIRIT-MCP-HARDENING-03\ANDIRIT-MCP-PROD-01\src\Andirit.Mcp.Tools\Services\SemanticService.cs:line 1203
+[xUnit.net 00:00:09.94]   Finished:    Andirit.Mcp.FreshnessAdversarial.Tests
+  Passed Andirit.Mcp.FreshnessAdversarial.Tests.FreshnessAdversarialTests.FW_09_RepositoryRootRename_FailsClosedOrDetects [712 ms]
+  Passed Andirit.Mcp.FreshnessAdversarial.Tests.FreshnessAdversarialTests.FW_19_UnregisteredRepository_RefreshFailsClosedNotRegistered [32 ms]
+  Passed Andirit.Mcp.FreshnessAdversarial.Tests.FreshnessAdversarialTests.FW_02_SameLengthModification_DetectedViaTimestamp [723 ms]
+
+Test Run Successful.
+Total tests: 13
+     Passed: 13
+ Total time: 11.7526 Seconds
