@@ -1,0 +1,85 @@
+name: registry-assurance
+
+# Continuous assurance for the canonical language capability registry
+# (ANDIRIT-LANGUAGE-REGISTRY-ACCEPT-01).
+#
+# Contract enforced here:
+#   1. Registry structural validation.
+#   2. Referential and relationship integrity.
+#   3. Evidence reference integrity.
+#   4. Capability classification integrity.
+#   5. Generated documentation consistency (zero drift).
+#   6. README and language profile completeness.
+#   7. Publication-claim integrity.
+#   8. CHANGELOG release integrity.
+#   9. Preservation of existing capability identifiers.
+#  10. Validator control execution (positive and negative fixtures).
+#
+# The check runs on every push and pull request with no path filter: registry
+# evidence references files under docs/, src/ and tests/, so any change capable
+# of invalidating a capability claim can affect the result. Measured cost of
+# the full suite is short (validate/generate-check are seconds; controls copy a
+# documentation-only tree into isolated temp directories) — see the execution
+# cost record in the commission evidence.
+#
+# Permissions: least privilege. The job only reads the checkout and runs the
+# repository's own deterministic tooling; it never writes to the repository,
+# commits regenerated documentation, or executes registry data as code.
+#
+# A validation failure means the candidate contains a registry or documentation
+# defect. CI never repairs it automatically: developers regenerate, inspect and
+# commit intended changes explicitly.
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  registry-assurance:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      # Build the assurance tooling once; it is engineering infrastructure and
+      # intentionally not part of the product solution.
+      - name: Build registry assurance tool
+        run: dotnet build tools/Andirit.LanguageRegistry/Andirit.LanguageRegistry.csproj -c Release
+
+      - name: Tool formatting gate
+        run: dotnet format tools/Andirit.LanguageRegistry/Andirit.LanguageRegistry.csproj --verify-no-changes --no-restore
+
+      - name: Registry and documentation validation
+        run: >
+          dotnet run --project tools/Andirit.LanguageRegistry/Andirit.LanguageRegistry.csproj
+          -c Release --no-build -- validate --root .
+
+      - name: Generated documentation drift
+        run: >
+          dotnet run --project tools/Andirit.LanguageRegistry/Andirit.LanguageRegistry.csproj
+          -c Release --no-build -- generate --root . --check
+
+      - name: Validator control fixtures (positive and negative)
+        run: >
+          dotnet run --project tools/Andirit.LanguageRegistry/Andirit.LanguageRegistry.csproj
+          -c Release --no-build -- controls --root .
+
+      - name: Remediation guidance on failure
+        if: failure()
+        shell: pwsh
+        run: |
+          Write-Host "::error::Language capability registry assurance failed. The repository's capability claims are not internally consistent."
+          Write-Host "::error::Do not let CI fix this: regenerate documentation locally, inspect the diff, and commit the intended change."
+          Write-Host "::error::Remediation: dotnet run --project tools/Andirit.LanguageRegistry/Andirit.LanguageRegistry.csproj -- generate"
+          Write-Host "::error::Diagnostic catalog: docs/languages/registry/validator-contract.md"
+          Write-Host "::error::Registry: docs/languages/capability-registry.json (schema 1.0.0)"
+          exit 1

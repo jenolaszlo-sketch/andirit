@@ -224,6 +224,10 @@ internal static partial class Program
             "EVID-CLAIM-EXCEEDS",
             node => FirstCell(node, c => c["support"]!.GetValue<string>() == "S")!["qualification"] = "inspected");
 
+        ControlRegistry(results, docRoot, registryInTree, canonicalText, "nc-21", "A missing or misleading release section is rejected",
+            "DOC-MISSING-RELEASE",
+            node => node["baseline"]!["release"] = "0.2.0-preview.99");
+
         // Documentation controls run against the same private documentation tree.
         RunDocumentationControls(docRoot, results);
     }
