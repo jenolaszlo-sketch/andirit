@@ -19,7 +19,32 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
         new(StringComparer.Ordinal);
     private readonly Dictionary<string, (DateTimeOffset CompletedAt, bool Stale, TimeSpan Duration)> _lastFreshnessVerification =
         new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (DateTimeOffset CompletedAt, ReconciliationCoverage Coverage)> _lastReconciliationCoverage =
+        new(StringComparer.Ordinal);
     private bool _disposed;
+
+    /// <summary>
+    /// Provider-published completeness of the indexed sources. <see cref="Partial"/>
+    /// means at least one source is not fully represented in the index (for example a
+    /// file the language provider could not parse completely): the index must not be
+    /// presented as authoritative current repository state.
+    /// </summary>
+    private enum ReconciliationCoverage
+    {
+        /// <summary>The provider publishes no completeness signal for this repository.</summary>
+        Unknown,
+
+        /// <summary>Every indexed source is fully represented.</summary>
+        Complete,
+
+        /// <summary>At least one source is unavailable or only partially represented.</summary>
+        Partial,
+    }
+
+    // Verse provider publication contract (docs/languages): the repository-level
+    // projection node carries verse.coverage ∈ {supported-syntax, partial, unavailable}.
+    private const string ReconciliationCoverageNodeName = "Verse source scope";
+    private const string ReconciliationCoverageProperty = "verse.coverage";
 
     /// <summary>
     /// Gets the Andirit host instance.
@@ -105,13 +130,13 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
     /// exists — downgrades the snapshot to <see cref="RepositoryRefreshState.Stale"/>:
     /// filesystem access failures can never produce a fresh result.
     /// </summary>
-    private ValueTask<RepositoryFreshnessSnapshot?> VerifyFreshnessAsync(
+    private async ValueTask<RepositoryFreshnessSnapshot?> VerifyFreshnessAsync(
         RepositoryFreshnessSnapshot? snapshot,
         CancellationToken cancellationToken)
     {
         if (snapshot is null || snapshot.State != RepositoryRefreshState.Current)
         {
-            return new ValueTask<RepositoryFreshnessSnapshot?>(snapshot);
+            return snapshot;
         }
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -129,9 +154,9 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
             {
                 // Within the declared verification window the cached outcome stands.
                 // A cached Stale is fail-closed and never conceals a change as fresh.
-                return new ValueTask<RepositoryFreshnessSnapshot?>(last.Stale
+                return last.Stale
                     ? snapshot with { State = RepositoryRefreshState.Stale, KnownFreshness = KnownFreshness.Stale }
-                    : snapshot);
+                    : snapshot;
             }
         }
 
@@ -153,19 +178,89 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                 _sourceFingerprints[id] = current ?? new Dictionary<string, (long, long)>(StringComparer.Ordinal);
                 _lastFreshnessVerification[id] = (completedAt, Stale: false, verifyWatch.Elapsed);
             }
-            return new ValueTask<RepositoryFreshnessSnapshot?>(snapshot);
+            return snapshot;
         }
 
         // Fail-closed: an unverifiable repository (null fingerprint) or any difference is stale.
         var stale = current is null || !FingerprintsEqual(baseline, current);
+
+        // A fingerprint match does not prove that the index fully represents the
+        // sources: a changed file whose language provider could not parse it
+        // completely leaves incomplete semantics behind a fresh-looking
+        // fingerprint (DEF-H03-E). The provider publishes its own completeness;
+        // partial coverage must never be served as Current.
+        if (!stale)
+        {
+            var coverage = await VerifyReconciliationCoverageAsync(
+                snapshot.Descriptor.Id, interval, now, cancellationToken).ConfigureAwait(false);
+            stale = coverage == ReconciliationCoverage.Partial;
+        }
+
         lock (_sourceFingerprints)
         {
             _lastFreshnessVerification[id] = (completedAt, stale, verifyWatch.Elapsed);
         }
 
-        return new ValueTask<RepositoryFreshnessSnapshot?>(stale
+        return stale
             ? snapshot with { State = RepositoryRefreshState.Stale, KnownFreshness = KnownFreshness.Stale }
-            : snapshot);
+            : snapshot;
+    }
+
+    /// <summary>
+    /// Reads the provider-published completeness of the indexed sources, rate-limited
+    /// to the same cadence as the fingerprint verification. A repository whose
+    /// provider publishes no coverage signal is reported <see cref="ReconciliationCoverage.Unknown"/>
+    /// (recorded as a provider limitation); a verification failure fails closed to
+    /// <see cref="ReconciliationCoverage.Partial"/> so an unverifiable index can never
+    /// be presented as authoritative current state.
+    /// </summary>
+    private async ValueTask<ReconciliationCoverage> VerifyReconciliationCoverageAsync(
+        CodeRepositoryId repoId,
+        TimeSpan interval,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        lock (_lastReconciliationCoverage)
+        {
+            if (_lastReconciliationCoverage.TryGetValue(repoId.Value, out var cached) &&
+                now - cached.CompletedAt < interval)
+            {
+                return cached.Coverage;
+            }
+        }
+
+        ReconciliationCoverage coverage;
+        try
+        {
+            var nodes = await _host.Queries.FindNodesByNamePatternAsync(
+                repoId, ReconciliationCoverageNodeName, 5, cancellationToken).ConfigureAwait(false);
+            var node = nodes.Candidates.FirstOrDefault(n => n.Name == ReconciliationCoverageNodeName);
+            var value = node?.Properties.TryGetValue(ReconciliationCoverageProperty, out var property) == true
+                ? property switch
+                {
+                    CodeTextProperty text => text.Value,
+                    _ => property?.ToString(),
+                }
+                : null;
+            coverage = value switch
+            {
+                "supported-syntax" => ReconciliationCoverage.Complete,
+                "partial" => ReconciliationCoverage.Partial,
+                "unavailable" => ReconciliationCoverage.Partial,
+                _ => ReconciliationCoverage.Unknown, // provider publishes no signal
+            };
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogDebug(ex, "Reconciliation coverage verification failed for {RepositoryId}", repoId.Value);
+            coverage = ReconciliationCoverage.Partial; // fail closed
+        }
+
+        lock (_lastReconciliationCoverage)
+        {
+            _lastReconciliationCoverage[repoId.Value] = (DateTimeOffset.UtcNow, coverage);
+        }
+        return coverage;
     }
 
     /// <summary>
@@ -460,7 +555,23 @@ private static readonly HashSet<string> ExcludedFingerprintDirs = new(StringComp
                 maxNodes: budget?.MaxNodes ?? 100,
                 maxEdges: budget?.MaxEdges ?? 250);
 
-            // Get declarations
+            // Get declarations. A resolved node without a symbol identity means the
+            // published graph retains a declaration site but no symbol identity
+            // (observed after a partial-extraction republication, DEF-H03-G):
+            // that is an honest "identity unavailable" result, never a crash and
+            // never a fabricated identity.
+            if (node.SymbolId is null)
+            {
+                return new ExploreResult(
+                    symbolInfo,
+                    Array.Empty<DeclarationInfo>(),
+                    Array.Empty<ReferenceInfo>(),
+                    Array.Empty<CallerInfo>(),
+                    Array.Empty<ImplementationInfo>(),
+                    freshness,
+                    new TruncationInfo(true, "symbol_identity_unavailable", 0, 0, false));
+            }
+
             var declarations = await _host.Queries.FindDeclarationsAsync(repoId, node.SymbolId!, cancellationToken);
             var declarationInfos = declarations.Select(MapToDeclarationInfo).ToArray();
 
@@ -1213,23 +1324,42 @@ private static readonly HashSet<string> ExcludedFingerprintDirs = new(StringComp
                 publicationId = $"run:refresh:{repoId.Value}:{Guid.NewGuid():N}";
             }
 
-            // Re-baseline the source fingerprint: this refresh reconciled the index
-            // with live sources, so the snapshot may legitimately claim Current again.
-            lock (_sourceFingerprints)
+            // DEF-H03-E: a refresh only "reconciles" when the index actually represents
+            // the sources. When the language provider publishes partial coverage,
+            // the index is incomplete: the fingerprint must NOT be re-baselined
+            // (so later verifications keep failing closed) and the reported
+            // freshness must not claim Current.
+            var interval = _refreshCoordinator.Options.DebounceInterval > TimeSpan.Zero
+                ? _refreshCoordinator.Options.DebounceInterval
+                : TimeSpan.FromMilliseconds(250);
+            // The refresh just published a new generation: any cached coverage
+            // verdict from before this cycle must not be reused.
+            lock (_lastReconciliationCoverage)
             {
-                _sourceFingerprints[repoId.Value] =
-                    CaptureSourceFingerprint(snapshot.Descriptor.Location)
-                    ?? new Dictionary<string, (long Ticks, long Length)>(StringComparer.Ordinal);
-                _lastFreshnessVerification[repoId.Value] = (DateTimeOffset.UtcNow, Stale: false, TimeSpan.Zero);
+                _lastReconciliationCoverage.Remove(repoId.Value);
+            }
+            var coverage = await VerifyReconciliationCoverageAsync(
+                repoId, interval, DateTimeOffset.UtcNow, cancellationToken).ConfigureAwait(false);
+            var reconciled = coverage != ReconciliationCoverage.Partial;
+            if (reconciled)
+            {
+                lock (_sourceFingerprints)
+                {
+                    _sourceFingerprints[repoId.Value] =
+                        CaptureSourceFingerprint(snapshot.Descriptor.Location)
+                        ?? new Dictionary<string, (long Ticks, long Length)>(StringComparer.Ordinal);
+                    _lastFreshnessVerification[repoId.Value] = (DateTimeOffset.UtcNow, Stale: false, TimeSpan.Zero);
+                }
             }
 
+            var reportedState = reconciled ? MapFreshnessState(snapshot.State) : FreshnessState.Stale;
             return new RefreshResult(
                 true,
                 publicationId,
                 0, // IndexedFiles not available in CodeGraphPublication
                 (int)stopwatch.ElapsedMilliseconds,
                 new FreshnessInfo(
-                    MapFreshnessState(snapshot.State),
+                    reportedState,
                     $"gen:{snapshot.ObservedGeneration}",
                     snapshot.PendingInvalidationCount,
                     snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow,

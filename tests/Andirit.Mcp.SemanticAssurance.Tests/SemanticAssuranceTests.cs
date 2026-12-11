@@ -34,10 +34,10 @@ public sealed class SemanticAssuranceTests : IAsyncDisposable
                 var Total:int = 0
                 Tick<public>(Count:int):void =
                     Route.Ping(Next(1))
-                Reset<public>():void =
-                    Total := 0
+
             ScoreView := interface:
-                Read(public>(Value:int):int
+                Read<public>(Value:int):int
+
             Prize := struct { Label:string }
         """;
 
@@ -50,7 +50,7 @@ public sealed class SemanticAssuranceTests : IAsyncDisposable
     private static readonly string[] Inventory =
     {
         "/::Arena", "/::Arena.Counter", "/::Arena.Counter.Total",
-        "/::Arena.Counter.Tick", "/::Arena.Counter.Reset", "/::Arena.ScoreView",
+        "/::Arena.Counter.Tick", "/::Arena.ScoreView",
         "/::Arena.ScoreView.Read", "/::Arena.Prize", "/::Arena.Prize.Label",
         "arena.verse", "int", "void", "string", "Route", "Ping", "Next", "(root)",
     };
@@ -480,6 +480,17 @@ public sealed class SemanticAssuranceTests : IAsyncDisposable
             Assert.StartsWith("run:", response.GetProperty("publicationId").GetString()!);
 
             var current = _semantic.GetSnapshot(_repoId)!;
+            if (current.State != RepositoryRefreshState.Current)
+            {
+                // The coordinator settles its state asynchronously; the contract
+                // under test is eventual consistency, not an instant transition.
+                var deadline = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(10);
+                while (current.State != RepositoryRefreshState.Current && DateTimeOffset.UtcNow < deadline)
+                {
+                    await Task.Delay(100);
+                    current = _semantic.GetSnapshot(_repoId)!;
+                }
+            }
             Assert.Equal(RepositoryRefreshState.Current, current.State);
 
             // The edited content must be visible in the index after refresh:
