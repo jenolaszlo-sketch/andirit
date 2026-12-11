@@ -3,8 +3,8 @@
 **Commission:** ANDIRIT-LANGUAGE-REGISTRY-ACCEPT-01
 **Terminal disposition:** A - Canonical registry integration and continuous enforcement established.
 **Sealed content commit:** d29fdd55341d76df5d0a91d9bbc0a4d7331d9d0c (all commission artifacts)
-**Sealed evidence head:** afeb7d1dcba2d19a3650e3db4bc32657d8d6b858 (final canonical origin/main: manifest, receipt and subsequent receipt-identity alignment)
-**Promotion ancestry:** 9f64fe7 -> a22dbbd -> 9956adf -> d49376d -> 8aa9e3f -> d29fdd5 -> 4336e41 -> f420422 -> 25f5204 -> afeb7d1
+**Sealed evidence head:** a6c5f935cf9d31b488d6490c66f90618ae82be23 (final canonical origin/main; content sealed at d29fdd5, later commits only align this receipt's identity wording)
+**Promotion ancestry:** 9f64fe7 -> a22dbbd -> 9956adf -> d49376d -> 8aa9e3f -> d29fdd5 -> 4336e41 -> f420422 -> 25f5204 -> afeb7d1 -> 82659c1 -> a6c5f93 (strictly linear, no force-push, no rebase, no merge commit)
 
 ## Seal
 
