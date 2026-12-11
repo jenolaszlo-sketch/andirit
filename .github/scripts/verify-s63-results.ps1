@@ -9,7 +9,12 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$projects = @('core', 'csharp', 'treesitter', 'latticedb')
+# Every test project that the ci workflow binds into $Results. The refresh and
+# refresh-native projects were added to the workflow after this evidence script
+# was written; without them here the TRX set (six files) cannot equal the
+# expected set and the binding check fails even when every test passes. Fixed by
+# ANDIRIT-CANONICAL-BASELINE-01.
+$projects = @('core', 'csharp', 'treesitter', 'latticedb', 'refresh', 'refresh-native')
 $expectedFiles = $projects | ForEach-Object { "$_/tests.trx" }
 $manifest = Join-Path $Results 'subject.json'
 
