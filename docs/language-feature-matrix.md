@@ -42,6 +42,11 @@ catalog contains **46 features** chosen for useful repository questions rather
 than grammar completeness. Language-specific candidates are evaluation topics,
 not automatic implementation requirements. No universal AST is intended.
 
+Current-baseline binding added 2026-12-10 by commission
+ANDIRIT-LANGUAGE-INTELLIGENCE-01 (see the amendment at the end of this file):
+commit `9f64fe7`, released package set `0.2.0-preview.9`, 47 features after the
+EC-6D amendment.
+
 ## Reading the four independent dimensions
 
 **A. Applicability:** `A` = Applicable; `N` = Not applicable; `C` = Conditional or
@@ -553,3 +558,162 @@ When adding or upgrading support, revise affected cells and evidence anchors,
 record the exact audited revision/provider/grammar, add the scoped fixtures in
 that implementation task, and preserve prior decision history. Do not mark a
 feature verified from a parser rule, a capability flag, or an unasserted fixture.
+
+## Current release binding and 2026-12-10 amendment
+
+**Recorded:** 2026-12-10, commission ANDIRIT-LANGUAGE-INTELLIGENCE-01 (Amendment 01),
+commit `9f64fe7`, released package set `0.2.0-preview.9`. This amendment preserves
+the historical audit baselines above; it binds a current-baseline label and
+records the one capability that post-dates the audit (EC-6D). No existing cell,
+identifier, evidence semantics or qualification record was rewritten.
+
+**Release availability statement.** No existing-language row in this catalogue
+describes functionality absent from `0.2.0-preview.9`: the source and test state
+at `9f64fe7` is byte-identical to tag `v0.2.0-preview.9` (verified with
+`git diff v0.2.0-preview.9..HEAD -- src tests`: empty; a single CI-workflow
+commit follows the tag). This catalogue now contains **47 features**.
+
+### EC-6D amendment: TypeScript interface impact
+
+EC-6D implementation and remediation are **ACCEPTED and CLOSED**
+(`docs/decisions/ec6d-owner-02-acceptance.md`, disposition ACCEPT WITH
+QUALIFICATIONS; independent review `docs/reviews/ec6d-qual-02`).
+
+Implementation: `src/Andirit.TreeSitter/EcmaScriptInterfaceFacts.cs` publishes
+single-file syntax facts (`imports-name`, `export-reference`,
+`export-attribution`, `heritage-context`, `declaration-context`,
+`interface-profile`, plus `resolver-status` association) and
+`src/Andirit/InterfaceImpactQueryV1.cs` / `InterfaceImpactResultV1.cs` join them
+deterministically inside one publication. Consumer surface:
+`CodeGraphPublicationQuery.GetInterfaceImpactV1Async`. Effective provider set:
+`imports1.local-v1`, `heritage1.local-v1`, `module1.local-v1`,
+`exports2.local-v1`; effective TypeScript/JavaScript extraction profile p10.
+All new syntax facts are Structural evidence; the result is a structural join,
+not a stored binding edge.
+
+Preserved qualifications (from the owner acceptance, unchanged): published-fact
+trust boundary (self-consistent malicious alteration of stored facts is not
+detected), platform qualification via inspected hosted CI records, operational
+qualification, and the deliberately bounded analysis scope.
+
+New stable identifier (consumer-concept naming, existing kind vocabulary):
+
+| Stable identifier | Meaning and repository use | B: representation | Required evidence and known limits | Feature fixture expectations |
+| --- | --- | --- | --- | --- |
+| `typescript.interface-binding` | Which classes implement this TypeScript interface, and which files import its name, within one publication. | Query-computed over the additive EC-6D fact inventory; no stored edge, no new edge kind. | Structural join over published facts with witness proofs; same-file or one-hop import routes only; re-export barriers, shadowing, ambient and unsupported forms surface as classified unknowns; never a call or type-use conclusion. | Confirmed consumers/implementations with distinct witnesses; unknown classification by reason; budget/continuation truncation; refusal on publications without the p10 provider set. |
+
+Existing-language row (joined with the catalog rows this join consumes):
+
+| Feature ID | C# / Roslyn | TypeScript / Tree-sitter | JavaScript / Tree-sitter | Elixir / Tree-sitter | Audit anchors |
+| --- | --- | --- | --- | --- | --- |
+| `typescript.interface-binding` | N:NA/- | A:V/S (p10 join) | N:NA/- | N:NA/- | EC6D-QUAL-02; EC6D-OWNER-02 |
+
+Evidence anchor row:
+
+| EC6D | [Interface facts](../src/Andirit.TreeSitter/EcmaScriptInterfaceFacts.cs), [query join](../src/Andirit/InterfaceImpactQueryV1.cs), [fact inventory](implementation/ec6d-impl-01/fact-inventory.md) | [`docs/reviews/ec6d-qual-02`](reviews/ec6d-qual-02/README.md): authority suite 40/0, lifecycle suite 12/0, 66-check independent adversarial probe 0 failures, p10 migration and website regression; owner closure `docs/decisions/ec6d-owner-02-acceptance.md`. |
+
+### Per-candidate assessment record
+
+Records the release availability and improvement disposition of the candidate
+lists assessed in this commission (README section C and the language profiles).
+Status/limitation detail lives in the profiles; this table is the canonical
+disposition record. Dispositions: **OK** no improvement currently required ·
+**ACC** existing limitation accepted · **CAND** improvement candidate ·
+**PLAN** planned improvement · **DEF** deferred pending prerequisites ·
+**INV** requires feasibility investigation · **NSD** not statically determinable ·
+**NA** not applicable · **UA** not assessed.
+
+C# (`docs/languages/csharp.md`):
+
+| Candidate | Catalogue anchor | Status in `0.2.0-preview.9` | Disposition |
+| --- | --- | --- | --- |
+| Roslyn semantic binding | `relationship.calls` | Released | OK |
+| Overload resolution | `callable.overload` | Released | OK |
+| Extension methods | `callable.extension` | Released (usage only, no receiver role) | ACC |
+| Interfaces and implementations | `relationship.implements` | Released | OK |
+| Inheritance | `relationship.inherits` | Released | OK |
+| Partial declarations | `declaration.merged` | Released | OK |
+| Project references | `relationship.depends-on` | Released | OK |
+| Assembly intelligence | `relationship.depends-on` (external), DI-2 | Partial: in-context host references only | CAND (DI-2 per agent roadmap) |
+| External dependency intelligence | `relationship.depends-on` (external), DI-1 | Partial: declared syntax only | CAND (DI-1 per agent roadmap) |
+| Semantic Find Usages | `relationship.references` | Partial: public reference traversal; internal occurrence reader | PLAN (CI-1 per agent roadmap) |
+| Call hierarchy | `relationship.calls` | Partial: bounded incoming/outgoing traversal | PLAN (CI-1 extension) |
+
+TypeScript (`docs/languages/typescript.md`):
+
+| Candidate | Catalogue anchor | Status in `0.2.0-preview.9` | Disposition |
+| --- | --- | --- | --- |
+| Interfaces and member signatures | `declaration.interface`, `declaration.callable`, `declaration.property` (EC-M) | Released subset | ACC (identifier-named subset) |
+| Type aliases | `declaration.type-alias` | Released (name only) | CAND (target binding) |
+| Classes and members | `declaration.class`, `declaration.field` (EC-C/EC-F) | Released subset | ACC (identifier-named subset) |
+| Generic declarations | `declaration.generic-parameter` | Not implemented | CAND |
+| Module resolution | `module.import` (EC-6B) | Released, policy-scoped | OK |
+| Import and export intelligence | `module.import`, `module.export` | Released (EC-6B/EC-6C.2/EC-6D facts) | CAND (binding) |
+| Type-only imports and exports | `module.export` (EC-6C.1), EC-6D import facts | Released (written state retained) | OK |
+| Declaration merging | `declaration.merged` | Not verified | INV |
+| TSX | `declaration.class` family via TSX grammar | Released | OK |
+| Interface impact (EC-6D) | `typescript.interface-binding` | Released, accepted with qualifications | ACC (bounded scope) |
+
+JavaScript (`docs/languages/javascript.md`):
+
+| Candidate | Catalogue anchor | Status in `0.2.0-preview.9` | Disposition |
+| --- | --- | --- | --- |
+| Classes and members | `declaration.class`, `declaration.field` (EC-C/EC-F) | Released subset | ACC |
+| Prototype relationships | `javascript.prototype-inheritance` | Released (Derived) | OK |
+| CommonJS | `javascript.commonjs` | Released (literal require imports only) | ACC |
+| ES modules | `module.import`/`module.export` | Released (imports; export entries) | CAND (binding) |
+| Module resolution | `module.import` (EC-6B) | Released, policy-scoped | OK |
+| Export intelligence | `module.export` | Released (positive-only, structural) | ACC |
+| JSX | `relationship.invokes-name` scope note | Released (structure, not invocation) | OK |
+| Dynamic language patterns | `relationship.invokes-name`, `declaration.anonymous-function` | Partial | CAND |
+
+Elixir (`docs/languages/elixir.md`):
+
+| Candidate | Catalogue anchor | Status in `0.2.0-preview.9` | Disposition |
+| --- | --- | --- | --- |
+| Module declarations | `declaration.module` (EL-D) | Released | OK |
+| Function names and arities | `declaration.callable` (EL-D) | Released | OK |
+| Multiple function clauses | `declaration.merged` (EL-D) | Released (occurrences converge) | ACC |
+| Guards | `declaration.callable` (`defguard*` forms) | Released (declaration only) | ACC |
+| Public and private functions | `declaration.callable` (`defp` forms) | Released (no accessibility modelling) | ACC |
+| Macros | `language.macro-boundary` (EL-D) | Released (declaration only) | ACC |
+| Protocols | `declaration.interface` (`defprotocol`) | Released (declaration only) | CAND (`defimpl`, implementation graph) |
+| Behaviours | — | Not implemented | CAND |
+| Structs | `declaration.struct` | Not implemented | CAND |
+| Typespecs | `type.reference` scope | Not implemented | CAND |
+| Alias and import resolution | `relationship.alias`, `module.import` (EL-I) | Released (unexpanded) | CAND (expansion) |
+| Pipeline invocation intelligence | `relationship.invokes-name` | Not implemented | INV |
+| Mix projects | `relationship.depends-on` | Not implemented | CAND |
+| OTP architectural intelligence | — | Not implemented | INV |
+| Phoenix and Ecto intelligence | — | Not implemented | INV |
+
+Verse (`docs/languages/verse.md`):
+
+| Candidate | Coverage anchor | Status in `0.2.0-preview.9` | Disposition |
+| --- | --- | --- | --- |
+| Local module discovery | CV05 | Released | OK |
+| Explicit module declarations | CV06 | Released | OK |
+| Classes and interfaces | CV09/CV10 | Released (structural) | OK |
+| Structs and enums | CV11 | Partial (enumerators deferred) | CAND |
+| Typed bindings | CV12/CV13 | Released (written names) | OK |
+| Specifiers | CV15/CV16 | Released (written only) | OK |
+| Written imports | CV07/CV23 | Released (unresolved) | ACC |
+| Invocation evidence | CV17/CV21 | Released | OK |
+| Name mentions | CV13/CV18 | Released | OK |
+| Declaration ambiguity handling | profile: `verse-declaration-site` | Released | OK |
+| Revision comparison | profile: separate stores | Released | OK |
+| Partial-source diagnostics | CV02/CV03/CV19/CV26 | Released | OK |
+| Attributes and future syntax | CV26 | Partial | ACC (withheld regions) |
+| Extension methods | CV22 | Recognized, omitted | CAND |
+| External declarations | CV23 | Deferred | DEF (pending semantic enrichment) |
+
+### Open documentation item
+
+`CHANGELOG.md` contains no `0.2.0-preview.9` entry for EC-6D although the
+implementation is present in the tag (`git ls-tree v0.2.0-preview.9` lists
+`src/Andirit/InterfaceImpactQueryV1.cs` and
+`src/Andirit.TreeSitter/EcmaScriptInterfaceFacts.cs`). Classified as a release
+documentation gap, not a capability gap; recorded in
+`docs/languages/verification-report.md` with recommended disposition (owner
+decision whether to amend changelog notes). Release history is not rewritten by
+this commission.
