@@ -168,7 +168,57 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
             : snapshot);
     }
 
-    private static readonly HashSet<string> ExcludedFingerprintDirs = new(StringComparer.OrdinalIgnoreCase)
+    /// <summary>
+/// Resolves a caller-supplied symbol identifier against the index. Language
+/// providers store qualified names with provider-specific roots (Verse uses a
+/// "/::" prefix), so a caller's "Arena.Counter" must resolve to the stored
+/// "/::Arena.Counter" rather than being reported missing. Tries the identifier
+/// as given, the rooted form, then a bounded name-pattern lookup. Returns null
+/// only when no unambiguous node matches (ambiguous matches are unresolved).
+/// </summary>
+private async ValueTask<CodeGraphNode?> ResolveSymbolAsync(
+    CodeRepositoryId repoId,
+    string identifier,
+    CancellationToken cancellationToken)
+{
+    if (string.IsNullOrWhiteSpace(identifier))
+    {
+        return null;
+    }
+
+    var direct = await _host.Queries.FindSymbolsByQualifiedNameAsync(repoId, identifier, cancellationToken);
+    if (direct.Candidates.Count > 0)
+    {
+        return direct.Candidates[0];
+    }
+
+    var rooted = await _host.Queries.FindSymbolsByQualifiedNameAsync(
+        repoId, "/::" + identifier.TrimStart('/'), cancellationToken);
+    if (rooted.Candidates.Count > 0)
+    {
+        return rooted.Candidates[0];
+    }
+
+    var simple = identifier.Split('/', '\\')[^1];
+    var lastDot = simple.LastIndexOf('.');
+    if (lastDot >= 0 && lastDot < simple.Length - 1)
+    {
+        simple = simple[(lastDot + 1)..];
+    }
+
+    var byName = await _host.Queries.FindNodesByNamePatternAsync(repoId, simple, 20, cancellationToken);
+    if (byName.Candidates.Count == 0)
+    {
+        return null;
+    }
+
+    var exact = byName.Candidates.FirstOrDefault(n =>
+        string.Equals(n.QualifiedName, identifier, StringComparison.Ordinal) ||
+        string.Equals(n.QualifiedName, "/::" + identifier, StringComparison.Ordinal));
+    return exact ?? (byName.Candidates.Count == 1 ? byName.Candidates[0] : null);
+}
+
+private static readonly HashSet<string> ExcludedFingerprintDirs = new(StringComparer.OrdinalIgnoreCase)
     {
         ".git", ".hg", ".svn", "bin", "obj", "node_modules", ".vs", ".idea", "packages"
     };
@@ -396,14 +446,12 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                 );
             }
 
-            // Find the symbol by qualified name
-            var lookup = await _host.Queries.FindSymbolsByQualifiedNameAsync(repoId, symbol, cancellationToken);
-            if (lookup.Candidates.Count == 0)
+            // Find the symbol by qualified name (with provider-rooted fallback)
+            var node = await ResolveSymbolAsync(repoId, symbol, cancellationToken);
+            if (node is null)
             {
                 return await ResolveMissingSymbolAsync(repoId, symbol, freshness, cancellationToken);
             }
-
-            var node = lookup.Candidates[0]; // Use first candidate
             var symbolInfo = MapToSymbolInfo(node);
 
             // Create query options for budget enforcement
@@ -559,9 +607,9 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                     0);
             }
 
-            // Find the target symbol
-            var lookup = await _host.Queries.FindSymbolsByQualifiedNameAsync(repoId, target, cancellationToken);
-            if (lookup.Candidates.Count == 0)
+            // Find the target symbol (with provider-rooted fallback)
+            var targetNode = await ResolveSymbolAsync(repoId, target, cancellationToken);
+            if (targetNode is null)
             {
                 return new ImpactResult(
                     Array.Empty<AffectedEntity>(),
@@ -573,7 +621,7 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                     0);
             }
 
-            var node = lookup.Candidates[0];
+            var node = targetNode;
             var options = new CodeGraphQueryOptions(
                 maxDepth: budget?.MaxDepth ?? 1,
                 maxNodes: budget?.MaxNodes ?? 100,
@@ -727,9 +775,9 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                     new TruncationInfo(true, "no_publication", 0, 0, false));
             }
 
-            // Find the starting symbol
-            var lookup = await _host.Queries.FindSymbolsByQualifiedNameAsync(repoId, from, cancellationToken);
-            if (lookup.Candidates.Count == 0)
+            // Find the starting symbol (with provider-rooted fallback)
+            var startNodeLookup = await ResolveSymbolAsync(repoId, from, cancellationToken);
+            if (startNodeLookup is null)
             {
                 return new NavigateResult(
                     Array.Empty<NodeInfo>(),
@@ -738,7 +786,7 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                     new TruncationInfo(true, "symbol_not_found", 0, 0, false));
             }
 
-            var startNode = lookup.Candidates[0];
+            var startNode = startNodeLookup;
             var options = new CodeGraphQueryOptions(
                 maxDepth: budget?.MaxDepth ?? depth,
                 maxNodes: budget?.MaxNodes ?? 100,
@@ -882,7 +930,7 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
             if (freshness.State == FreshnessState.Degraded || freshness.State == FreshnessState.Uninitialized)
             {
                 return new SearchResult(
-                    Array.Empty<SearchResult>(),
+                    Array.Empty<Andirit.Mcp.Abstractions.Contracts.SearchResult>(),
                     0,
                     freshness,
                     new TruncationInfo(true, "freshness_not_met", 0, 0, false));
@@ -893,7 +941,7 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
             if (publication is null)
             {
                 return new SearchResult(
-                    Array.Empty<SearchResult>(),
+                    Array.Empty<Andirit.Mcp.Abstractions.Contracts.SearchResult>(),
                     0,
                     freshness,
                     new TruncationInfo(true, "no_publication", 0, 0, false));
@@ -914,12 +962,20 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                 filtered = filtered.Where(n => n.QualifiedName?.StartsWith(@namespace + ".") == true);
             }
 
+            // Each hit carries a real symbol identity so that search results are
+            // inspectable through the other tools (cross-tool identity invariant).
             var results = filtered
-                .Select(n => new Andirit.Mcp.Tools.Services.SearchResult(
-                    Array.Empty<Andirit.Mcp.Tools.Services.SearchResult>(),
-                    0,
-                    freshness,
-                    new TruncationInfo(false, null, 0, 0, false)))
+                .Select(n =>
+                {
+                    var info = MapToSymbolInfo(n);
+                    return new Andirit.Mcp.Abstractions.Contracts.SearchResult(
+                        info.Id,
+                        info.Name,
+                        info.QualifiedName,
+                        info.Kind,
+                        info.Namespace,
+                        info.Signature);
+                })
                 .ToArray();
 
             // Apply explicit budget enforcement
@@ -1016,7 +1072,21 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                     new TruncationInfo(true, "no_publication", 0, 0, false));
             }
 
-            // Get public surface
+            // Get public surface. The target must resolve to a real node, and an
+            // empty surface must be reported as unverified rather than as a
+            // complete empty answer: an agent must be able to distinguish
+            // "this type has no public members" from "we could not establish
+            // the surface for this target".
+            var targetNode = await ResolveSymbolAsync(repoId, target, cancellationToken);
+            if (targetNode is null)
+            {
+                return new InspectResult(
+                    new PublicApiInfo(target, Array.Empty<string>(), Array.Empty<string>(), Array.Empty<MemberInfo>()),
+                    Array.Empty<MemberInfo>(),
+                    freshness,
+                    new TruncationInfo(true, "symbol_not_found", 0, 0, false));
+            }
+
             var options = new CodeGraphQueryOptions(
                 maxDepth: budget?.MaxDepth ?? 10,
                 maxNodes: budget?.MaxNodes ?? 100,
@@ -1059,8 +1129,8 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
 
             // Apply explicit budget enforcement
             var totalItems = members.Length;
-            var truncated = false; // Can't determine truncation from IReadOnlyList
-            var reason = (string?)null;
+            var truncated = members.Length == 0; // an empty surface cannot be claimed complete
+            var reason = members.Length == 0 ? "no_public_surface" : null;
             var returnedCount = totalItems;
 
             if (budget != null)
@@ -1073,7 +1143,7 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                     returnedCount = budget.MaxNodes.Value;
                 }
                 // Check MaxTokens budget (approximate)
-                else if (budget.MaxTokens.HasValue)
+                else if (budget.MaxTokens.HasValue && totalItems > 0)
                 {
                     var estimatedTokens = totalItems * 50;
                     if (estimatedTokens > budget.MaxTokens.Value)

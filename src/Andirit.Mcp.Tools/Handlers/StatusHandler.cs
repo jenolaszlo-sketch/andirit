@@ -53,6 +53,13 @@ public sealed class StatusHandler : IToolHandler
             if (!string.IsNullOrWhiteSpace(repositoryId))
             {
                 var id = new CodeRepositoryId(repositoryId);
+                if (!_semanticService.IsRegistered(repositoryId))
+                {
+                    // Consistent with every other tool: an unregistered repository
+                    // is a not_registered condition, not an execution error.
+                    return CreateErrorResult($"Repository not registered: {repositoryId}", "not_registered");
+                }
+
                 var snapshot = _semanticService.GetSnapshot(repositoryId);
                 snapshots = snapshot != null ? [snapshot] : [];
             }

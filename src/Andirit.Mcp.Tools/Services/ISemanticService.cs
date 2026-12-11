@@ -115,7 +115,7 @@ public sealed record NavigateResult(
 /// Result of search operation.
 /// </summary>
 public sealed record SearchResult(
-    IReadOnlyList<SearchResult> Results,
+    IReadOnlyList<Andirit.Mcp.Abstractions.Contracts.SearchResult> Results,
     int TotalCount,
     FreshnessInfo Freshness,
     TruncationInfo Truncation
