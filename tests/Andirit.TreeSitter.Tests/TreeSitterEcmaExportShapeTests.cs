@@ -388,8 +388,18 @@ public sealed class TreeSitterEcmaExportShapeTests
             javascript.Declarations.Count,
             javascript.Edges.Count(edge => edge.Kind != CodeEdgeKinds.Exports),
             javascript.Edges.Count));
-        Assert.Equal("bfc70ecbb5e8e422028a91b4a15f4e7f1743da2db5c08a1b818f47cb816dd19e", PreExportGraphFingerprint(typescript));
-        Assert.Equal("3751993bf0414be128d9de30da76e02c601cb7fcdbe0d1771f5e87bc0b3108ed", PreExportGraphFingerprint(javascript));
+        // These pins cover the pre-change (p8) fact set so that export publication
+        // cannot silently alter it. PreExportGraphFingerprint hashes the serialized
+        // graph, which includes each fact's effective provider version, and that
+        // version folds the package version. When the package version advances, the
+        // pins must be re-recorded; a failure here with unchanged fact counts is
+        // version drift, not a graph change. Verified for 0.2.0-preview.9 by
+        // ANDIRIT-CANONICAL-BASELINE-01: rebuilding the same production code at
+        // 0.2.0-preview.8 reproduces the previous pins (bfc70ecb.../3751993b...)
+        // byte-for-byte, so only the version string differs. See
+        // docs/evidence/ANDIRIT-CANONICAL-BASELINE-01/phase-b-investigation.md.
+        Assert.Equal("6d859edba37b06aaad8b7835327c0eac4b538d3f235d015c03973eff246a4aa1", PreExportGraphFingerprint(typescript));
+        Assert.Equal("e9d24303466b395ff1d227b6cfcd02164f7cf25197381fd48b41ce75ebf8ab7b", PreExportGraphFingerprint(javascript));
         Assert.Contains(typescript.Edges, edge => edge.Kind == CodeEdgeKinds.ResolvesTo);
         Assert.Contains(javascript.Edges, edge => edge.Kind == CodeEdgeKinds.ResolvesTo);
         Assert.Equal(5, typescript.Nodes.Count(node => node.Kind == CodeNodeKinds.Export));
