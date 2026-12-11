@@ -1,8 +1,8 @@
 ﻿  Determining projects to restore...
   All projects are up-to-date for restore.
   Andirit.Abstractions -> D:\projects\Andirit\src\Andirit.Abstractions\bin\Release\net10.0\Andirit.Abstractions.dll
-  Andirit.Mcp.Abstractions -> D:\temp\ANDIRIT-MCP-HARDENING-03\ANDIRIT-MCP-PROD-01\src\Andirit.Mcp.Abstractions\bin\Release\net10.0\Andirit.Mcp.Abstractions.dll
   Andirit -> D:\projects\Andirit\src\Andirit\bin\Release\net10.0\Andirit.dll
+  Andirit.Mcp.Abstractions -> D:\temp\ANDIRIT-MCP-HARDENING-03\ANDIRIT-MCP-PROD-01\src\Andirit.Mcp.Abstractions\bin\Release\net10.0\Andirit.Mcp.Abstractions.dll
   Andirit.Verse -> D:\projects\Andirit\src\Andirit.Verse\bin\Release\net10.0\Andirit.Verse.dll
   Andirit.Refresh -> D:\projects\Andirit\src\Andirit.Refresh\bin\Release\net10.0\Andirit.Refresh.dll
   Andirit.Mcp.Tools -> D:\temp\ANDIRIT-MCP-HARDENING-03\ANDIRIT-MCP-PROD-01\src\Andirit.Mcp.Tools\bin\Release\net10.0\Andirit.Mcp.Tools.dll
@@ -15,34 +15,66 @@ D:\temp\ANDIRIT-MCP-HARDENING-03\ANDIRIT-MCP-PROD-01\tests\Andirit.Mcp.SemanticA
 [xUnit.net 00:00:00.07]   Discovering: Andirit.Mcp.SemanticAssurance.Tests
 [xUnit.net 00:00:00.10]   Discovered:  Andirit.Mcp.SemanticAssurance.Tests
 [xUnit.net 00:00:00.10]   Starting:    Andirit.Mcp.SemanticAssurance.Tests
-  Passed Andirit.Mcp.SemanticAssurance.Tests.HostLifecycleWitnesses.SW_HOST_01_InvalidRepositoryIdInConfiguration_FailsStartupClosed [66 ms]
-  Passed Andirit.Mcp.SemanticAssurance.Tests.HostLifecycleWitnesses.SW_HOST_02_StopLifecycleGuards_AreIdempotent [4 ms]
-  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_ST_01_StatusListsRepositoryWithPublicationIdentity [255 ms]
-  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_IN_02_InspectUnknownTarget_NotFoundReported [14 ms]
-  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_EX_01_ExploreResolvesIndexIdentityAndDeclarations [13 ms]
-  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_INV_02_NavigateNodesStayWithinRepositoryInventory [15 ms]
-  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_NA_03_NavigateBudgetEnforced [12 ms]
-  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_NA_01_NavigateResolvesStoredQualifiedName [9 ms]
-  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_IM_02_ImpactUnknownTarget_NotFoundReported [9 ms]
-  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_SE_01_SearchReturnsInspectableIdentities [10 ms]
-  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_ST_02_StatusUnregisteredRepository_NotRegisteredEnvelope [9 ms]
+fail: Andirit.Mcp.Tools.Handlers.StatusHandler[0]
+      Status tool failed
+      System.ArgumentException: Identifiers cannot contain control characters. (Parameter 'value')
+         at Andirit.ContractValue.Identifier(String value, String parameterName) in D:\projects\Andirit\src\Andirit.Abstractions\ContractValue.cs:line 23
+         at Andirit.CodeRepositoryId..ctor(String value) in D:\projects\Andirit\src\Andirit.Abstractions\CodeIdentities.cs:line 7
+         at Andirit.Mcp.Tools.Handlers.StatusHandler.HandleAsync(JsonElement arguments, CancellationToken cancellationToken) in D:\temp\ANDIRIT-MCP-HARDENING-03\ANDIRIT-MCP-PROD-01\src\Andirit.Mcp.Tools\Handlers\StatusHandler.cs:line 55
+fail: Andirit.Mcp.Tools.Handlers.RefreshHandler[0]
+      Refresh tool failed for badid
+      System.ArgumentException: Identifiers cannot contain control characters. (Parameter 'value')
+         at Andirit.ContractValue.Identifier(String value, String parameterName) in D:\projects\Andirit\src\Andirit.Abstractions\ContractValue.cs:line 23
+         at Andirit.CodeRepositoryId..ctor(String value) in D:\projects\Andirit\src\Andirit.Abstractions\CodeIdentities.cs:line 7
+         at Andirit.Mcp.Tools.Handlers.RefreshHandler.HandleAsync(JsonElement arguments, CancellationToken cancellationToken) in D:\temp\ANDIRIT-MCP-HARDENING-03\ANDIRIT-MCP-PROD-01\src\Andirit.Mcp.Tools\Handlers\RefreshHandler.cs:line 58
+fail: Andirit.Mcp.Tools.Handlers.StatusHandler[0]
+      Status tool failed
+      System.ArgumentException: Identifiers cannot have leading or trailing whitespace. (Parameter 'value')
+         at Andirit.ContractValue.Identifier(String value, String parameterName) in D:\projects\Andirit\src\Andirit.Abstractions\ContractValue.cs:line 16
+         at Andirit.CodeRepositoryId..ctor(String value) in D:\projects\Andirit\src\Andirit.Abstractions\CodeIdentities.cs:line 7
+         at Andirit.Mcp.Tools.Handlers.StatusHandler.HandleAsync(JsonElement arguments, CancellationToken cancellationToken) in D:\temp\ANDIRIT-MCP-HARDENING-03\ANDIRIT-MCP-PROD-01\src\Andirit.Mcp.Tools\Handlers\StatusHandler.cs:line 55
+fail: Andirit.Mcp.Tools.Handlers.RefreshHandler[0]
+      Refresh tool failed for   padded  
+      System.ArgumentException: Identifiers cannot have leading or trailing whitespace. (Parameter 'value')
+         at Andirit.ContractValue.Identifier(String value, String parameterName) in D:\projects\Andirit\src\Andirit.Abstractions\ContractValue.cs:line 16
+         at Andirit.CodeRepositoryId..ctor(String value) in D:\projects\Andirit\src\Andirit.Abstractions\CodeIdentities.cs:line 7
+         at Andirit.Mcp.Tools.Handlers.RefreshHandler.HandleAsync(JsonElement arguments, CancellationToken cancellationToken) in D:\temp\ANDIRIT-MCP-HARDENING-03\ANDIRIT-MCP-PROD-01\src\Andirit.Mcp.Tools\Handlers\RefreshHandler.cs:line 58
+  Passed Andirit.Mcp.SemanticAssurance.Tests.HostLifecycleWitnesses.SW_HOST_01_InvalidRepositoryIdInConfiguration_FailsStartupClosed [67 ms]
+  Passed Andirit.Mcp.SemanticAssurance.Tests.HostLifecycleWitnesses.SW_HOST_02_StopLifecycleGuards_AreIdempotent [5 ms]
+  Passed Andirit.Mcp.SemanticAssurance.Tests.DefaultContractWitnesses.SW_DF_02_SearchWithoutLimit_HonorsDefaultLimitOf20 [262 ms]
+  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_ST_01_StatusListsRepositoryWithPublicationIdentity [264 ms]
+  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_IN_02_InspectUnknownTarget_NotFoundReported [13 ms]
+  Passed Andirit.Mcp.SemanticAssurance.Tests.DefaultContractWitnesses.SW_DF_03_NavigateAcceptsSymbolAliasForFrom [26 ms]
+  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_EX_01_ExploreResolvesIndexIdentityAndDeclarations [19 ms]
+  Passed Andirit.Mcp.SemanticAssurance.Tests.DefaultContractWitnesses.SW_DF_06_MissingRequiredParameters_ReturnMissingParameterCode [12 ms]
+  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_INV_02_NavigateNodesStayWithinRepositoryInventory [9 ms]
+  Passed Andirit.Mcp.SemanticAssurance.Tests.DefaultContractWitnesses.SW_DF_05_RefreshDefaults_MintExecutionIdentityAndStayCurrent [10 ms]
+  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_NA_03_NavigateBudgetEnforced [9 ms]
+  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_NA_01_NavigateResolvesStoredQualifiedName [10 ms]
+  Passed Andirit.Mcp.SemanticAssurance.Tests.DefaultContractWitnesses.SW_DF_08_InvalidFormatRepositoryId_FailsClosedWithErrorEnvelope [19 ms]
+  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_IM_02_ImpactUnknownTarget_NotFoundReported [11 ms]
+  Passed Andirit.Mcp.SemanticAssurance.Tests.DefaultContractWitnesses.SW_DF_04_StatusWithoutRepositoryId_ListsAllRepositories [13 ms]
+  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_SE_01_SearchReturnsInspectableIdentities [14 ms]
+  Passed Andirit.Mcp.SemanticAssurance.Tests.DefaultContractWitnesses.SW_DF_07_RefreshWithMinimumTimeout_ReturnsEnvelope [8 ms]
+  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_ST_02_StatusUnregisteredRepository_NotRegisteredEnvelope [8 ms]
+  Passed Andirit.Mcp.SemanticAssurance.Tests.DefaultContractWitnesses.SW_DF_01_ExploreWithSymbolOnly_UsesDocumentedDefaults [9 ms]
   Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_EX_03_ExploreUnknownSymbol_NoFabrication_HonestTruncation [10 ms]
-  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_RF_01_NoChangeRefresh_MintsRunIdentity_KeepsPublication [13 ms]
+  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_RF_01_NoChangeRefresh_MintsRunIdentity_KeepsPublication [7 ms]
   Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_EX_02_ExploreBudgetEnforced_TruncatedWithDepthLimit [7 ms]
-  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_EX_04_ExploreCrossRepository_RejectedAtServiceLevel [16 ms]
-  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_INV_04_BudgetedResultNeverPresentedAsCompleteLater [7 ms]
+  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_EX_04_ExploreCrossRepository_RejectedAtServiceLevel [11 ms]
+  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_INV_04_BudgetedResultNeverPresentedAsCompleteLater [9 ms]
   Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_INV_03_StatusPublicationStableAcrossNoChangeRefresh [7 ms]
+[xUnit.net 00:00:01.36]   Finished:    Andirit.Mcp.SemanticAssurance.Tests
   Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_IN_01_InspectKnownTarget_NeverClaimsCompleteEmptySurface [8 ms]
-[xUnit.net 00:00:01.35]   Finished:    Andirit.Mcp.SemanticAssurance.Tests
-  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_NA_02_NavigateUnknownSymbol_NotFoundReported [7 ms]
+  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_NA_02_NavigateUnknownSymbol_NotFoundReported [6 ms]
   Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_IM_01_ImpactResolvesTarget_NoFabricatedEntities [16 ms]
   Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_SE_03_SearchNamespaceFilter_ScopedToNamespace [8 ms]
   Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_SE_02_SearchUnknownQuery_EmptyNoError [7 ms]
-  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_FC_01_InvalidLocationRegistration_NeverReportsCurrent [6 ms]
-  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_INV_01_SearchIdentitiesAreExploreResolvable [9 ms]
-  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_RF_02_ChangedContent_RefreshRestoresCurrentAndReindexes [731 ms]
+  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_FC_01_InvalidLocationRegistration_NeverReportsCurrent [5 ms]
+  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_INV_01_SearchIdentitiesAreExploreResolvable [7 ms]
+  Passed Andirit.Mcp.SemanticAssurance.Tests.SemanticAssuranceTests.SW_RF_02_ChangedContent_RefreshRestoresCurrentAndReindexes [738 ms]
 
 Test Run Successful.
-Total tests: 25
-     Passed: 25
- Total time: 1.7318 Seconds
+Total tests: 33
+     Passed: 33
+ Total time: 1.7673 Seconds

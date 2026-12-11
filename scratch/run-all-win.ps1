@@ -7,7 +7,9 @@ $projects = @(
   'tests/Andirit.Mcp.Transport.Tests/Andirit.Mcp.Transport.Tests.csproj',
   'tests/Andirit.Mcp.SemanticWitness.Tests/Andirit.Mcp.SemanticWitness.Tests.csproj',
   'tests/Andirit.Mcp.MutationHarness.Tests/Andirit.Mcp.MutationHarness.Tests.csproj',
-  'tests/Andirit.Mcp.SemanticAssurance.Tests/Andirit.Mcp.SemanticAssurance.Tests.csproj'
+  'tests/Andirit.Mcp.SemanticAssurance.Tests/Andirit.Mcp.SemanticAssurance.Tests.csproj',
+  'tests/Andirit.Mcp.FreshnessAdversarial.Tests/Andirit.Mcp.FreshnessAdversarial.Tests.csproj',
+  'tests/Andirit.Mcp.IsolationAdversarial.Tests/Andirit.Mcp.IsolationAdversarial.Tests.csproj'
 )
 $env:NUGET_PACKAGES = 'D:\temp\ANDIRIT-MCP-HARDENING-03\ANDIRIT-MCP-PROD-01\nupackages'
 $env:DOTNET_CLI_HOME = 'D:\temp\ANDIRIT-MCP-HARDENING-03\ANDIRIT-MCP-PROD-01\scratch\dotnet-home'
