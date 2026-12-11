@@ -389,17 +389,30 @@ public sealed class TreeSitterEcmaExportShapeTests
             javascript.Edges.Count(edge => edge.Kind != CodeEdgeKinds.Exports),
             javascript.Edges.Count));
         // These pins cover the pre-change (p8) fact set so that export publication
-        // cannot silently alter it. PreExportGraphFingerprint hashes the serialized
-        // graph, which includes each fact's effective provider version, and that
-        // version folds the package version. When the package version advances, the
-        // pins must be re-recorded; a failure here with unchanged fact counts is
-        // version drift, not a graph change. Verified for 0.2.0-preview.9 by
-        // ANDIRIT-CANONICAL-BASELINE-01: rebuilding the same production code at
-        // 0.2.0-preview.8 reproduces the previous pins (bfc70ecb.../3751993b...)
-        // byte-for-byte, so only the version string differs. See
-        // docs/evidence/ANDIRIT-CANONICAL-BASELINE-01/phase-b-investigation.md.
-        Assert.Equal("6d859edba37b06aaad8b7835327c0eac4b538d3f235d015c03973eff246a4aa1", PreExportGraphFingerprint(typescript));
-        Assert.Equal("e9d24303466b395ff1d227b6cfcd02164f7cf25197381fd48b41ce75ebf8ab7b", PreExportGraphFingerprint(javascript));
+        // cannot silently alter it. PreExportSemanticFingerprint projects the
+        // semantic contract of each retained fact: provider identity, evidence
+        // quality, relationships, properties, locations, symbol identity and the
+        // provider's grammar/ABI/resolver/extraction-profile revisions. The
+        // *distribution* component of a provider version (the package version
+        // prefix) is projected out, because a package release is publication
+        // provenance, not a change in what the provider can produce. Distribution
+        // provenance is asserted separately below and by the provider-version
+        // assertions that follow. See the contract on
+        // PreExportSemanticFingerprint and
+        // docs/evidence/ANDIRIT-CONTINUOUS-ASSURANCE-01/phase-b-fingerprint.md.
+        Assert.Equal("1190c7cf20065743d9af63215199e12420f8fbfd7b3fc7c5b80930c3afb8edba", PreExportSemanticFingerprint(typescript));
+        Assert.Equal("6c97c8ab62935c37827f62cdb2a0a325ea59a10b11aabd0e3c9506339c23c904", PreExportSemanticFingerprint(javascript));
+        // Distribution provenance survives the projection: every retained edge
+        // still records its provider identity and a distribution-qualified
+        // provider version whose prefix is the current package version.
+        var typescriptDistribution = new TreeSitterTypeScriptPlugin().Version.Split('+')[0];
+        var javascriptDistribution = new TreeSitterJavaScriptPlugin().Version.Split('+')[0];
+        Assert.All(
+            typescript.Edges.Where(edge => edge.Evidence.Provider == new TreeSitterTypeScriptPlugin().Id.Value),
+            edge => Assert.Contains(typescriptDistribution + "+", edge.Evidence.ProviderVersion!, StringComparison.Ordinal));
+        Assert.All(
+            javascript.Edges.Where(edge => edge.Evidence.Provider == new TreeSitterJavaScriptPlugin().Id.Value),
+            edge => Assert.Contains(javascriptDistribution + "+", edge.Evidence.ProviderVersion!, StringComparison.Ordinal));
         Assert.Contains(typescript.Edges, edge => edge.Kind == CodeEdgeKinds.ResolvesTo);
         Assert.Contains(javascript.Edges, edge => edge.Kind == CodeEdgeKinds.ResolvesTo);
         Assert.Equal(5, typescript.Nodes.Count(node => node.Kind == CodeNodeKinds.Export));
@@ -434,6 +447,162 @@ public sealed class TreeSitterEcmaExportShapeTests
         Assert.Contains(javascript.Edges, edge => edge.Kind == CodeEdgeKinds.ResolvesTo && edge.Evidence.ProviderVersion!.Contains("resolver2.relative-v1", StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// Sensitivity controls for the semantic fingerprint (ANDIRIT-CONTINUOUS-ASSURANCE-01,
+    /// gate G-CA06). Each control changes exactly one semantic dimension and requires
+    /// the fingerprint to change, proving the distribution-projection has not become
+    /// permissive. Inputs are in-memory fixtures; no canonical source is modified.
+    /// </summary>
+    [Fact]
+    public async Task SemanticFingerprintDetectsAddedSymbol()
+    {
+        var baseline = await TreeSitterTestSupport.ExtractAsync(
+            new TreeSitterTypeScriptPlugin(),
+            ("src/main.ts", NormalizeLineEndings(TypescriptMain)),
+            ("src/dep.ts", NormalizeLineEndings(TypescriptDep)));
+        var added = await TreeSitterTestSupport.ExtractAsync(
+            new TreeSitterTypeScriptPlugin(),
+            ("src/main.ts", NormalizeLineEndings(TypescriptMain)),
+            ("src/dep.ts", NormalizeLineEndings(TypescriptDep)),
+            ("src/extra.ts", NormalizeLineEndings("export const extra = 3;")));
+        Assert.NotEqual(PreExportSemanticFingerprint(baseline), PreExportSemanticFingerprint(added));
+    }
+
+    [Fact]
+    public async Task SemanticFingerprintDetectsChangedFactKind()
+    {
+        var withInterface = await TreeSitterTestSupport.ExtractAsync(
+            new TreeSitterTypeScriptPlugin(),
+            ("src/main.ts", NormalizeLineEndings(TypescriptMain)),
+            ("src/dep.ts", NormalizeLineEndings("export interface Remote {}\nexport const remote = 2;")));
+        var withClass = await TreeSitterTestSupport.ExtractAsync(
+            new TreeSitterTypeScriptPlugin(),
+            ("src/main.ts", NormalizeLineEndings(TypescriptMain)),
+            ("src/dep.ts", NormalizeLineEndings("export class Remote {}\nexport const remote = 2;")));
+        Assert.NotEqual(PreExportSemanticFingerprint(withInterface), PreExportSemanticFingerprint(withClass));
+    }
+
+    [Fact]
+    public async Task SemanticFingerprintDetectsChangedRelationship()
+    {
+        var baseline = await TreeSitterTestSupport.ExtractAsync(
+            new TreeSitterTypeScriptPlugin(),
+            ("src/main.ts", NormalizeLineEndings(TypescriptMain)),
+            ("src/dep.ts", NormalizeLineEndings(TypescriptDep)));
+        var withoutImport = await TreeSitterTestSupport.ExtractAsync(
+            new TreeSitterTypeScriptPlugin(),
+            ("src/main.ts", NormalizeLineEndings(TypescriptMain.Replace("""import { type Remote } from "./dep";""", """const local = 1;"""))),
+            ("src/dep.ts", NormalizeLineEndings(TypescriptDep)));
+        Assert.NotEqual(PreExportSemanticFingerprint(baseline), PreExportSemanticFingerprint(withoutImport));
+    }
+
+    [Fact]
+    public async Task SemanticFingerprintDetectsChangedProviderContractIdentity()
+    {
+        var extraction = await TreeSitterTestSupport.ExtractAsync(
+            new TreeSitterTypeScriptPlugin(),
+            ("src/main.ts", NormalizeLineEndings(TypescriptMain)),
+            ("src/dep.ts", NormalizeLineEndings(TypescriptDep)));
+        Assert.Contains(
+            extraction.Edges,
+            edge => (edge.Evidence.ProviderVersion?.Contains($".p{EcmaScriptExtractionProfile.ProfileRevision}", StringComparison.Ordinal) ?? false)
+                || (edge.Evidence.ProviderVersion?.Contains("relative-v1", StringComparison.Ordinal) ?? false));
+        // Bump the semantic-contract component only: every extraction-profile
+        // revision suffix (.pN, including the .p8 vintage of pre-existing facts)
+        // and the resolver policy revision.
+        var bumped = extraction with
+        {
+            Edges = extraction.Edges
+                .Select(edge => new CodeGraphEdge(
+                    edge.Id,
+                    edge.SourceId,
+                    edge.TargetId,
+                    edge.Kind,
+                    new CodeEvidence(
+                        edge.Evidence.Quality,
+                        edge.Evidence.Provider,
+                        BumpContractComponent(edge.Evidence.ProviderVersion),
+                        edge.Evidence.Location,
+                        edge.Evidence.Confidence),
+                    edge.Properties))
+                .ToArray()
+        };
+        Assert.NotEqual(PreExportSemanticFingerprint(extraction), PreExportSemanticFingerprint(bumped));
+    }
+
+    /// <summary>
+    /// Advances the semantic-contract component of a provider version without
+    /// touching its distribution prefix: extraction-profile suffixes (.pN) and
+    /// the resolver policy revision are incremented.
+    /// </summary>
+    private static string? BumpContractComponent(string? providerVersion)
+    {
+        if (providerVersion is null)
+        {
+            return null;
+        }
+
+        var profile = System.Text.RegularExpressions.Regex.Replace(
+            providerVersion,
+            @"\.p(\d+)",
+            match => ".p" + (int.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) + 99));
+        return profile.Replace("relative-v1", "relative-v99", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SemanticFingerprintIsInvariantToHarmlessSourceAdmissionOrder()
+    {
+        var first = await TreeSitterTestSupport.ExtractAsync(
+            new TreeSitterTypeScriptPlugin(),
+            ("src/main.ts", NormalizeLineEndings(TypescriptMain)),
+            ("src/dep.ts", NormalizeLineEndings(TypescriptDep)));
+        var second = await TreeSitterTestSupport.ExtractAsync(
+            new TreeSitterTypeScriptPlugin(),
+            ("src/dep.ts", NormalizeLineEndings(TypescriptDep)),
+            ("src/main.ts", NormalizeLineEndings(TypescriptMain)));
+        Assert.Equal(PreExportSemanticFingerprint(first), PreExportSemanticFingerprint(second));
+    }
+
+    [Fact]
+    public async Task SemanticFingerprintProjectionLeavesDistributionComponentOut()
+    {
+        var extraction = await TreeSitterTestSupport.ExtractAsync(
+            new TreeSitterTypeScriptPlugin(),
+            ("src/main.ts", NormalizeLineEndings(TypescriptMain)),
+            ("src/dep.ts", NormalizeLineEndings(TypescriptDep)));
+        var distribution = new TreeSitterTypeScriptPlugin().Version.Split('+')[0];
+        var rewritten = extraction with
+        {
+            Edges = extraction.Edges
+                .Select(edge => new CodeGraphEdge(
+                    edge.Id,
+                    edge.SourceId,
+                    edge.TargetId,
+                    edge.Kind,
+                    new CodeEvidence(
+                        edge.Evidence.Quality,
+                        edge.Evidence.Provider,
+                        edge.Evidence.ProviderVersion is { Length: > 0 } version
+                            ? "9.9.9-never-published+" + version[(version.IndexOf('+', StringComparison.Ordinal) + 1)..]
+                            : null,
+                        edge.Evidence.Location,
+                        edge.Evidence.Confidence),
+                    edge.Properties))
+                .ToArray()
+        };
+        Assert.Contains(distribution, new TreeSitterTypeScriptPlugin().Version, StringComparison.Ordinal);
+        Assert.Equal(PreExportSemanticFingerprint(extraction), PreExportSemanticFingerprint(rewritten));
+    }
+
+    private const string TypescriptMain = """
+        import { type Remote } from "./dep";
+        export const value = 1;
+        export function run() { return value; }
+        export { value as current };
+        export { remote as forwarded } from "./dep";
+        """;
+
+    private const string TypescriptDep = "export interface Remote {}\nexport const remote = 2;";
     private static IReadOnlyList<EcmaScriptExportObservation> Observe(
         string language,
         string path,
@@ -441,15 +610,80 @@ public sealed class TreeSitterEcmaExportShapeTests
         out bool hasParseError) =>
         TreeSitterTestSupport.ExtractSyntax(language, path, source, out hasParseError).ExportObservations;
 
-    private static string PreExportGraphFingerprint(Extraction extraction)
+    /// <summary>
+    /// Deterministic semantic fingerprint of the pre-export (p8) fact set.
+    /// <para>
+    /// Contract (ANDIRIT-CONTINUOUS-ASSURANCE-01):
+    /// </para>
+    /// <list type="bullet">
+    /// <item>Includes every structural semantic component: node identity, kind,
+    /// name, qualified name, symbol identity and properties; declaration
+    /// identity, location and properties; edge endpoints, kind and properties;
+    /// evidence quality and provider identity; and the provider's semantic
+    /// contract revisions (grammar, ABI, resolver policy, extraction profile).</item>
+    /// <item>Excludes the *distribution* component of a provider version - the
+    /// package version that precedes the first '+'. A package release changes
+    /// distribution identity and publication provenance, not what the provider
+    /// can produce, so it must not invalidate a semantic regression pin.
+    /// Distribution provenance is asserted separately by the caller.</item>
+    /// <item>Property dictionaries and node/edge sets are serialized by
+    /// System.Text.Json, which preserves the deterministic ordering of the
+    /// <see cref="System.Collections.Generic.SortedDictionary{TKey,TValue}"/>
+    /// the graph model uses for properties; fact collections are ordered by
+    /// their content-addressed identifier, so emission order (for example the
+    /// order in which source files are admitted) cannot change the
+    /// fingerprint.</item>
+    /// </list>
+    /// </summary>
+    private static string PreExportSemanticFingerprint(Extraction extraction)
     {
         var json = JsonSerializer.Serialize(new
         {
-            Nodes = extraction.Nodes.Where(node => node.Kind != CodeNodeKinds.Export).ToArray(),
-            extraction.Declarations,
-            Edges = extraction.Edges.Where(edge => !edge.Properties.ContainsKey("ec6d.data") && edge.Kind != CodeEdgeKinds.Exports).ToArray()
+            Nodes = extraction.Nodes
+                .Where(node => node.Kind != CodeNodeKinds.Export)
+                .OrderBy(node => node.Id.Value, StringComparer.Ordinal)
+                .ToArray(),
+            Declarations = extraction.Declarations
+                .OrderBy(declaration => declaration.Id.Value, StringComparer.Ordinal)
+                .ToArray(),
+            Edges = extraction.Edges
+                .Where(edge => !edge.Properties.ContainsKey("ec6d.data") && edge.Kind != CodeEdgeKinds.Exports)
+                .Select(edge => new CodeGraphEdge(
+                    edge.Id,
+                    edge.SourceId,
+                    edge.TargetId,
+                    edge.Kind,
+                    new CodeEvidence(
+                        edge.Evidence.Quality,
+                        edge.Evidence.Provider,
+                        SemanticContractComponent(edge.Evidence.ProviderVersion),
+                        edge.Evidence.Location,
+                        edge.Evidence.Confidence),
+                    edge.Properties))
+                .OrderBy(edge => edge.Id.Value, StringComparer.Ordinal)
+                .ToArray()
         });
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(json)));
+    }
+
+    /// <summary>
+    /// Projects an effective provider version to its semantic-contract component.
+    /// Provider versions are composed as "{package version}+{semantic contract}",
+    /// where the package version is the distribution identity and the suffix is
+    /// the provider's semantic contract (for example
+    /// "tree-sitter-typescript.v0.23.2.abi14.rem1.p10",
+    /// "resolver2.relative-v1" or "exports1.local-v1"). Returns the whole value
+    /// when it carries no distribution prefix.
+    /// </summary>
+    private static string? SemanticContractComponent(string? providerVersion)
+    {
+        if (providerVersion is null)
+        {
+            return null;
+        }
+
+        var separator = providerVersion.IndexOf('+', StringComparison.Ordinal);
+        return separator < 0 ? providerVersion : providerVersion[(separator + 1)..];
     }
 
     private static string NormalizeLineEndings(string source) =>

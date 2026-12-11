@@ -9,12 +9,23 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-# Every test project that the ci workflow binds into $Results. The refresh and
-# refresh-native projects were added to the workflow after this evidence script
-# was written; without them here the TRX set (six files) cannot equal the
-# expected set and the binding check fails even when every test passes. Fixed by
-# ANDIRIT-CANONICAL-BASELINE-01.
-$projects = @('core', 'csharp', 'treesitter', 'latticedb', 'refresh', 'refresh-native')
+# The executed regression projects are recorded by the workflow itself, so the
+# expected TRX set cannot silently diverge from what the workflow runs. The four
+# S6.3 evidence projects are mandatory: without them the named-case evidence
+# below cannot exist.
+$executedFile = Join-Path $Results 'executed-projects.txt'
+if (-not (Test-Path -LiteralPath $executedFile)) {
+    throw 'The workflow did not record its executed regression projects (test-results/executed-projects.txt).'
+}
+$projects = @(Get-Content -LiteralPath $executedFile | Where-Object { $_ -and $_.Trim() } | ForEach-Object { $_.Trim() })
+if ($projects.Count -eq 0) {
+    throw 'The executed regression project list is empty.'
+}
+$mandatoryProjects = @('core', 'csharp', 'treesitter', 'latticedb')
+$missing = @($mandatoryProjects | Where-Object { $projects -notcontains $_ })
+if ($missing.Count -gt 0) {
+    throw "The workflow does not execute the mandatory S6.3 evidence projects: $($missing -join ', ')."
+}
 $expectedFiles = $projects | ForEach-Object { "$_/tests.trx" }
 $manifest = Join-Path $Results 'subject.json'
 

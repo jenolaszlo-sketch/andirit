@@ -89,6 +89,33 @@ jobs:
           -c Release --no-restore
           --results-directory test-results/refresh-native
           --logger "trx;LogFileName=tests.trx"
+      # Complete regression coverage: the Verse suite was historically executed
+      # only locally. It is portable (no native dependency beyond LatticeDb,
+      # whose Linux native library this job already provisions) and is now part
+      # of the mandatory product matrix.
+      - name: Test (Verse structural frontend)
+        run: >
+          dotnet test tests/Andirit.Verse.Tests/Andirit.Verse.Tests.csproj
+          -c Release --no-restore
+          --results-directory test-results/verse
+          --logger "trx;LogFileName=tests.trx"
+      # The single authoritative list of executed regression projects. The S6.3
+      # evidence script derives its expected TRX set from this file, so adding a
+      # test project here cannot silently diverge from the evidence contract
+      # (the divergence that ANDIRIT-CANONICAL-BASELINE-01 and this commission
+      # both had to repair).
+      - name: Record executed regression projects
+        shell: pwsh
+        run: |
+          $projects = @(
+            'core',
+            'csharp',
+            'treesitter',
+            'latticedb',
+            'refresh',
+            'refresh-native',
+            'verse')
+          $projects | Set-Content -LiteralPath test-results/executed-projects.txt -Encoding ascii
       - name: Bind test receipts to checkout and runner
         if: always()
         shell: pwsh

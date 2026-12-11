@@ -189,12 +189,21 @@ public sealed class NativeWatcherTests(ITestOutputHelper output)
         Git(repository.Root, "add .");
         Git(repository.Root, "commit -m initial");
         Git(repository.Root, "checkout -b feature");
+        // Converge before capturing the baseline. Each baseline must be taken
+        // while the coordinator is quiescent, so that the mutation which
+        // follows it is guaranteed to produce a further publication. Capturing
+        // a baseline after the mutation it is meant to observe introduces a
+        // race: the coordinator may already have published that mutation, and
+        // the subsequent wait for a *further* publication then times out even
+        // though the system reconciled correctly.
+        await NativeWaits.WaitForCurrentAsync(coordinator, descriptor.Id);
+        var baseline = coordinator.GetSnapshot(descriptor.Id).PublicationChangedCount;
+
         repository.Write("Fixture.App/Service.cs", Source("public int Value() => 5;"));
         Git(repository.Root, "commit -am change");
         // Ensure the feature revision is actually published before switching
         // back; otherwise a fast checkout can legitimately coalesce into a
         // no-op refresh and the scenario proves nothing.
-        var baseline = coordinator.GetSnapshot(descriptor.Id).PublicationChangedCount;
         var changed = await WaitForChangeAsync(coordinator, descriptor.Id, baseline, "feature-change");
 
         Git(repository.Root, "checkout main");
@@ -274,7 +283,12 @@ public sealed class NativeWatcherTests(ITestOutputHelper output)
                 return snapshot.IsCurrent && snapshot.PublicationChangedCount > previous;
             },
             TimeSpan.FromSeconds(45),
-            () => $"{mutation}: {coordinator.GetSnapshot(repositoryId).State}");
+            () =>
+            {
+                var snapshot = coordinator.GetSnapshot(repositoryId);
+                return $"{mutation}: state={snapshot.State} publications={snapshot.PublicationChangedCount} " +
+                    $"current={snapshot.IsCurrent} watcher={snapshot.WatcherHealth}";
+            });
         var snapshot = coordinator.GetSnapshot(repositoryId);
         return snapshot.PublicationChangedCount;
     }
