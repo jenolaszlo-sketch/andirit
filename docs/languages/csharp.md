@@ -69,35 +69,84 @@ supported · **N**ot implemented · **C**ontext-dependent · **NA** not applicab
 **U**nassessed. Evidence: **St**ructural, **R**esolved, **D**erived,
 **I**nferred (recorded independently of support).
 
-| Capability | Status | Evidence | Notes |
-| --- | --- | --- | --- |
-| Roslyn semantic binding | S | R | Bounded by the constructed compilation context. |
-| Overload resolution | S | R | Generic calls normalize to definitions (`ExtractAsync_ResolvesGenericMethodCallsToTheirDefinition`). |
-| Extension methods | S | R | `ExtractAsync_ResolvesExtensionMethodCallsToTheirDefinition`; no receiver-role property. |
-| Interfaces and implementations | S | R | `implements` is explicit; interface dispatch binds to the interface member, not all runtime implementations. |
-| Inheritance | S | R | Explicit base types only; no transitive closure. |
-| Partial declarations | S | St | `ExtractAsync_ModelsPartialTypesMembersParametersAndContainment`. |
-| Project references | S | R (constructed context) | `depends-on` between projects; conditional/missing/cyclic handled as documented. |
-| Assembly intelligence | P | — | Host runtime platform references are constructed as verified metadata for binding; external assembly API metadata is not published (DI-2 is future). |
-| External dependency intelligence | P | St (declared), — (resolved) | `package` nodes with version/condition syntax metadata; not an evaluated restore (DI-1 is future). |
-| Semantic Find Usages | P | R | Public `FindReferencesAsync` returns resolved references (smallest indexed owner). The occurrence reader is bounded, target-scoped and not a public Find Usages API (CI-1). |
-| Call hierarchy | P | R | Incoming/outgoing traversal via `FindCallersAsync`/`FindCalleesAsync` over resolved `calls`; bounded, not dispatch-complete. |
-| Source discovery | S | — | Project-aware discovery of the extensions above. |
-| Declaration discovery | S | St | Classes, structs, interfaces, enums (type nodes), callables (incl. constructors), fields, properties, parameters, nested, locals; partial types share one symbol. |
-| Symbol identity | S | R | Roslyn `ISymbol`-derived `SymbolId`/qualified names; enums have no member symbols. |
-| Qualified symbol lookup | S | — | Exact qualified lookup returns every candidate (see consumer guide). |
-| Enum members | N | — | `EnumMemberDeclarationSyntax` is omitted by the selector (matrix finding 6). |
-| Type parameters | N | — | No `type-parameter` nodes or instantiated type graph. |
-| Type uses | P | R | `references` carry bound type uses; `returns`/`accepts` remain `NotProduced`. |
-| Diagnostics | S | — | Roslyn diagnostics; unresolved-diagnostic IDs are classified. |
-| Partial-source handling | C | St | Roslyn always yields an error-tolerant tree; semantic accuracy in malformed regions is not separately qualified. |
-| Test identification | P | D | `exercised-by` from allowlisted test methods to resolved production targets; not exhaustive test-impact coverage. |
-| Attributes | P | St | Bounded `attributes`, `test-method`, `http-endpoint`, `route-template` allowlists. |
-| Import aliases | P | R | `import-alias` flags and alias targets preserved. |
-| Export intelligence | NA | — | C# has no module export graph; access queries are not an export surface. |
-| MCP query applicability | N | — | Andirit exposes no MCP surface (see [common matrix in README](../../README.md#b-common-language-capability-matrix)). |
+This table is generated from the canonical capability registry (capability-registry.json, schema 1.0.0) by dotnet run --project tools/Andirit.LanguageRegistry -- generate. Do not hand-edit it; edit the registry and regenerate. Legend — support: **S**upported within documented scope · **P**artially supported · **N**ot implemented · **C**ontext-dependent · **NA** not applicable · **U**nassessed. Evidence: **St**ructural, **R**esolved, **D**erived, **I**nferred, recorded independently of support.
+<!-- registry:begin feature-matrix -->
 
-## 6. Language-specific capabilities
+**Common capabilities** (full legend and cross-language matrix: [README section B](../../README.md#b-common-language-capability-matrix)):
+
+| Capability | Support | Evidence | Extent and limitations |
+| --- | --- | --- | --- |
+| Source discovery (`source-discovery`) | S (supported within documented scope) | St | SDK-style project discovery over .cs/.csproj/.sln/.slnx/.props/.targets. |
+| Declaration discovery (`declaration-discovery`) | S (supported within documented scope) | St | Classes, structs, interfaces, enums as types, callables incl. constructors, fields, properties, parameters, nested, locals; partial types share one symbol. Limitations: enum members and type parameters omitted. |
+| Symbol identity (`symbol-identity`) | S (supported within documented scope) | R | Roslyn-symbol-derived SymbolId and qualified names; one symbol may carry several physical declarations (partial types). |
+| Qualified symbol lookup (`qualified-lookup`) | S (supported within documented scope) | R | Exact lookup over Roslyn-derived qualified names; candidate lists returned intact. |
+| Containment (`containment`) | S (supported within documented scope) | St | Smallest indexed owner with qualified names; partial types nested. |
+| Invocation discovery (`invocation-discovery`) | S (supported within documented scope) | R | Ordinary, implicit, constructor-initializer, generic, extension and interface-dispatch calls resolved to definitions. Limitations: no invokes-name structural edge is emitted; interface dispatch binds to the interface member. |
+| Resolved calls (`resolved-calls`) | S (supported within documented scope) | R | Internal and cross-project calls with overload, generic, extension and interface-dispatch handling. Limitations: bounded by the constructed compilation context; no complete runtime dispatch claim. |
+| Reference discovery and resolution (`reference-resolution`) | S (supported within documented scope) | R | References attributed to the smallest indexed owner. Limitations: repeated uses may consolidate into one edge; returns/accepts type roles unproduced. |
+| Import discovery (`import-discovery`) | S (supported within documented scope) | St+R | Imports with alias, static, global and scope metadata resolved in the compilation context. |
+| Module resolution (`module-resolution`) | C (context-dependent) | R | Project references resolved within the analyzed compilation context; not a language module resolver. Limitations: MSBuild conditions unevaluated; no package-manifest resolution. |
+| Export intelligence (`export-intelligence`) | NA (not applicable) | — | C# has no module export graph; access queries are a separate surface. |
+| Type intelligence (`type-intelligence`) | P (partial) | R | Bound type uses carried on references (parameter/return/base/attribute sites where resolved). Limitations: no type-parameter nodes or instantiated graph; returns/accepts NotProduced. |
+| Dependency relationships (`dependency-relationships`) | S (supported within documented scope) | St+R | Project references (Resolved in the constructed context) plus syntax-derived package nodes with version/condition metadata. Limitations: not an evaluated NuGet restore; no transitive closure. |
+| Project-level analysis (`project-analysis`) | S (supported within documented scope) | St+R+D | Project discovery, project references, per-project coverage entries, test-project allowlist and exercised-by derivation, public surface by project. Limitations: lightweight unevaluated project model. |
+| Diagnostics (`diagnostics`) | S (supported within documented scope) | St | Roslyn diagnostics with unresolved-diagnostic classification. |
+| Partial-source handling (`partial-source`) | C (context-dependent) | St | Roslyn error-tolerant parsing yields a tree with diagnostics; semantic accuracy in malformed regions is not separately qualified. Limitations: no dedicated partial-file recovery fixture. |
+| Incremental indexing (`incremental-indexing`) | S (supported within documented scope) | St | Project-scoped replacement units; stale facts removed on rebind. |
+| Impact analysis (`impact-analysis`) | S (supported within documented scope) | R+D | GetImpactSetAsync/GetImpactSetsAsync over resolved edges; GetAffectedTestsAsync over exercised-by. Limitations: empty impact is never proof of safety. |
+| MCP query applicability (`mcp-query`) | N (not implemented) | — | No MCP surface in this release. |
+
+**Catalogue features**:
+
+| Feature | Support | Evidence | Extent and limitations |
+| --- | --- | --- | --- |
+| Module declaration (`declaration.module`) | P (partial) | St | Project and file nodes with declarations; no dedicated module identity. |
+| Namespace declaration (`declaration.namespace`) | S (supported within documented scope) | St | Namespaces incl. file-scoped forms with contains/declares. |
+| Class declaration (`declaration.class`) | S (supported within documented scope) | St | Named/nested/abstract/partial classes with containment. |
+| Struct declaration (`declaration.struct`) | P (partial) | St | Struct declarations as type nodes; not independently fully asserted. |
+| Interface declaration (`declaration.interface`) | S (supported within documented scope) | St | Interface declarations with members and explicit implementation edges. |
+| Enum declaration (`declaration.enum`) | P (partial) | St | Enum declarations as type nodes; member extraction omitted by the selector. Limitations: no enum members. |
+| Enum member declaration (`declaration.enum-member`) | N (not implemented) | — | EnumMemberDeclarationSyntax omitted by the symbol selector. |
+| Type alias declaration (`declaration.type-alias`) | N (not implemented) | — | Using aliases are covered as relationship metadata, not alias declarations. |
+| Callable declaration (`declaration.callable`) | S (supported within documented scope) | St | Top-level, member, local, generator and extension forms with parameters. |
+| Constructor declaration (`declaration.constructor`) | S (supported within documented scope) | St | Explicit constructors and initializer calls. |
+| Field declaration (`declaration.field`) | S (supported within documented scope) | St | Static/instance/private fields with constant values where literal. |
+| Property declaration (`declaration.property`) | S (supported within documented scope) | St | Properties incl. get/set/indexer/auto forms. |
+| Parameter declaration (`declaration.parameter`) | S (supported within documented scope) | St | Named parameters with positions and owners. |
+| Nested declaration (`declaration.nested`) | S (supported within documented scope) | St | Nested types and local functions as call owners. |
+| Generic parameter declaration (`declaration.generic-parameter`) | N (not implemented) | — | Type parameters omitted; generic calls normalize to definitions. |
+| Anonymous function declaration (`declaration.anonymous-function`) | N (not implemented) | — | Lambdas omitted by the selector. |
+| Merged declaration (`declaration.merged`) | S (supported within documented scope) | St | Partial types share one symbol with per-declaration metadata. |
+| Containment relationship (`relationship.contains`) | S (supported within documented scope) | St | Smallest indexed owner, no self-edge. |
+| Declares relationship (`relationship.declares`) | S (supported within documented scope) | St | Exact file/location links incl. partial declarations. |
+| Inheritance relationship (`relationship.inherits`) | S (supported within documented scope) | R | Explicit base types resolved in the compilation context. Limitations: no transitive closure. |
+| Implements relationship (`relationship.implements`) | S (supported within documented scope) | R | Explicit interface adoption; interface dispatch binds to the interface member. Limitations: no transitive implementation edges. |
+| Module import (`module.import`) | S (supported within documented scope) | St+R | Imports with alias/static/global/scope metadata resolved in context. |
+| Depends-on relationship (`relationship.depends-on`) | S (supported within documented scope) | St+R | Project links (Resolved in context) plus package nodes with version/condition metadata. Limitations: not an evaluated restore. |
+| Calls relationship (`relationship.calls`) | S (supported within documented scope) | R | Internal/cross-project calls incl. overload, generic, extension and interface dispatch. Limitations: unresolved/ambiguous/external targets produce no edge. |
+| Invokes-name relationship (`relationship.invokes-name`) | N (not implemented) | — | C# emits resolved calls instead; no structural invocation edge. |
+| References relationship (`relationship.references`) | S (supported within documented scope) | R | Smallest-owner references; repeated uses may consolidate. |
+| Type reference (`type.reference`) | P (partial) | R | Bound type uses carried on references. |
+| Alias relationship (`relationship.alias`) | P (partial) | R | Using aliases with alias flags and target metadata. Limitations: general alias binding undecided. |
+| Annotation (`language.annotation`) | S (supported within documented scope) | St+R | Bounded attributes with test-method, http-endpoint and route-template allowlists. |
+| Callable overload (`callable.overload`) | S (supported within documented scope) | St+R | Distinct symbols per signature; resolved calls select the definition. |
+| Callable extension (`callable.extension`) | P (partial) | St+R | Resolved extension-method calls to definitions. Limitations: no receiver mapping. |
+| Sealed type (`type.sealed`) | P (partial) | St | sealed modifier on declarations. Limitations: no permitted-subtype model. |
+
+**Language-specific capabilities**:
+
+| Capability | Support | Evidence | Extent and limitations |
+| --- | --- | --- | --- |
+| Roslyn semantic binding (`csharp.roslyn-semantic-binding`) | S (supported within documented scope) | R | Per-project compilations with host platform references and lightweight project model. |
+| Assembly intelligence (`csharp.assembly-intelligence`) | P (partial) | St | Verified host platform reference evidence enables binding only. |
+| External dependency intelligence (`csharp.external-dependency-intelligence`) | P (partial) | St | PackageReference nodes with version and unevaluated condition metadata. |
+| Semantic Find Usages (`csharp.semantic-find-usages`) | P (partial) | R | FindReferencesAsync over resolved references; internal occurrence index with continuation and examined accounting. |
+| Call hierarchy (`csharp.call-hierarchy`) | P (partial) | R | FindCallersAsync/FindCalleesAsync over resolved calls. |
+| Test identification (`csharp.test-identification`) | P (partial) | D | test-project allowlist plus exercised-by derived from resolved calls; GetAffectedTestsAsync. Limitations: the allowlisted subset is fixture-verified; the capability is partial by scope. |
+
+Not applicable to C#: Trait declaration (`declaration.trait`); Trait implementation relationship (`relationship.trait-implementation`); Module export (`module.export`); JavaScript prototype inheritance (`javascript.prototype-inheritance`); JavaScript CommonJS (`javascript.commonjs`); Union type (`type.union`); Intersection type (`type.intersection`); Mapped type (`type.mapped`); Conditional type (`type.conditional`); Decorator (`language.decorator`); Go embedding (`go.embedding`); Go implicit interface satisfaction (`go.implicit-interface`); Macro declaration boundary (`language.macro-boundary`); Kotlin companion object (`kotlin.companion-object`); TypeScript interface binding (EC-6D) (`typescript.interface-binding`).
+<!-- registry:hash sha256:43db0d3d19a6081f6f1d713704fca92bc7841b14b43e6e22e1390abb3bb5aa82 -->
+<!-- registry:end feature-matrix -->
 
 Particularly useful: resolved cross-project calls and references with a
 documented `exercised-by` derivation from resolved calls, and per-project

@@ -71,34 +71,84 @@ Legend — **S**upported (structurally) · **P**artially supported ·
 **R**ecognized but not extracted · **D**eferred · **U**nsupported.
 Evidence: all emitted facts are **St**ructural unless stated.
 
-| Capability | Status | Notes |
-| --- | --- | --- |
-| Local module discovery | S | Exact parent-directory module and explicit file membership; no package authority. |
-| Explicit module declarations | S | Unique named module with admitted body; no merging of duplicate blocks. |
-| Classes and interfaces | S | Named non-parametric classes and interfaces with admitted members; no hierarchy proof. |
-| Structs and enums | P | Named container and supported fields recognized; enumerator binding deferred (CV11). |
-| Typed bindings | S | Module/type fields with simple written type names; locals and destructured scope excluded. |
-| Specifiers | S | Exact written access/effect specifiers on trusted headers; no effective accessibility or effect validation. |
-| Written imports | S | Complete written `using` with exact span; target unresolved. |
-| Invocation evidence | S | Admitted identifier or dotted callee with complete parenthesized arguments and exact callee range. |
-| Name mentions | S | Qualified member spellings and simple type names published as `verse-mentions-name` source mentions. |
-| Declaration ambiguity handling | S | Physical `verse-declaration-site` rows retained; ambiguity reported; stable lookup limited to uniquely established buckets; overload candidates unkeyed. |
-| Revision comparison | S | `compare BEFORE AFTER` over separate stores under one logical scope; additions/removals/shape changes; no rename identity. |
-| Partial-source diagnostics | S | Published file and diagnostic evidence distinguish partial or unavailable regions; independently bounded facts kept. |
-| Containment / declarations | S | Smallest admitted owner with exact source ranges. |
-| Resolved calls / references / imports | U | No binding of any kind; an import identifies a path spelling only. |
-| Subscription spelling | P | Ordinary admitted `Subscribe` spelling can be an `InvokesName` site; no event edge (CV21). |
-| Extension methods | R | Receiver-form headers detected and the affected region omitted; no binding (CV22). |
-| Bracket expressions and failure contexts | R | Opaque region or omission status where boundaries are proven (CV19). |
-| Concurrency and async control | R | Recognized boundary starters; no scheduling edges (CV20). |
-| External declarations | D | An authored import remains a written path; no external symbol index (CV23). |
-| Anonymous and local scopes | U | No closure or local reference identity (CV25). |
-| Attributes and future syntax | P | Recognized and withheld; no grammar-validity claim for other Verse versions (CV26). |
-| Aliases/complex annotations | P | Safely delimited recognized source sites where possible; no stable parametric identity (CV14). |
-| String interpolation | P | Whole literal boundary when established; content opaque (CV03). |
-| Tabs/mixed indentation | U | Outside the profile (CV04). |
+This table is generated from the canonical capability registry (capability-registry.json, schema 1.0.0) by dotnet run --project tools/Andirit.LanguageRegistry -- generate. Do not hand-edit it; edit the registry and regenerate. Legend — support: **S**upported within documented scope · **P**artially supported · **N**ot implemented · **C**ontext-dependent · **NA** not applicable · **U**nassessed. Evidence: **St**ructural, **R**esolved, **D**erived, **I**nferred, recorded independently of support.
+<!-- registry:begin feature-matrix -->
 
-## 6. Language-specific capabilities
+**Common capabilities** (full legend and cross-language matrix: [README section B](../../README.md#b-common-language-capability-matrix)):
+
+| Capability | Support | Evidence | Extent and limitations |
+| --- | --- | --- | --- |
+| Source discovery (`source-discovery`) | S (supported within documented scope) | St | Ordinal-ignore-case .verse suffix excluding .digest.verse; admitted root and provider scope. |
+| Declaration discovery (`declaration-discovery`) | P (partial) | St | Admitted modules, classes, interfaces, structs/enums containers, functions and typed fields. Limitations: bounded admitted grammar; enumerators, parametric forms and anonymous scopes excluded. |
+| Symbol identity (`symbol-identity`) | P (partial) | St | Directory modules and explicit modules as scope; duplicate/uncertain declarations keep physical rows with ambiguity reported. Limitations: stable lookup limited to uniquely established buckets; overload candidates unkeyed. |
+| Qualified symbol lookup (`qualified-lookup`) | C (context-dependent) | St | Exact lookup for uniquely established declaration buckets. Limitations: ambiguous or duplicate declarations are reported, not resolved to one identity. |
+| Containment (`containment`) | S (supported within documented scope) | St | Smallest admitted owner with exact source ranges. |
+| Invocation discovery (`invocation-discovery`) | S (supported within documented scope) | St | Admitted identifier or dotted callee with complete parenthesized arguments at exact callee ranges. Limitations: no resolved calls; bracket and failure forms recognized but not extracted. |
+| Resolved calls (`resolved-calls`) | N (not implemented) | — | Out of scope for the bounded profile. |
+| Reference discovery and resolution (`reference-resolution`) | N (not implemented) | — | verse-mentions-name records written spellings only, not bound references. |
+| Import discovery (`import-discovery`) | S (supported within documented scope) | St | Complete written using with absolute admitted path and exact span. Limitations: target unresolved. |
+| Module resolution (`module-resolution`) | N (not implemented) | — | Written using paths remain unresolved spellings. |
+| Export intelligence (`export-intelligence`) | NA (not applicable) | — | Verse has no module export construct in the admitted grammar. |
+| Type intelligence (`type-intelligence`) | P (partial) | St | Simple written type names and dotted chains published as source mentions. Limitations: no resolved types. |
+| Dependency relationships (`dependency-relationships`) | N (not implemented) | — | No dependency facts; directory membership is scope, not dependency. |
+| Project-level analysis (`project-analysis`) | P (partial) | St | One atomically replaced Verse scope unit per admitted project scope; split independently scoped projects at intake. Limitations: no package authority. |
+| Diagnostics (`diagnostics`) | S (supported within documented scope) | St | Diagnostic evidence distinguishes partial or unavailable regions; up to 2,048 retained diagnostic sites. |
+| Partial-source handling (`partial-source`) | S (supported within documented scope) | St | Only independently bounded declarations and uses are kept; unsupported regions are diagnosed. |
+| Incremental indexing (`incremental-indexing`) | S (supported within documented scope) | St | Every changed run recomputes the whole Verse projection atomically. Limitations: no incremental projection. |
+| Impact analysis (`impact-analysis`) | P (partial) | St | Revision comparison over two indexed snapshots (additions/removals/shape changes). Limitations: no rename identity; no semantic impact. |
+| MCP query applicability (`mcp-query`) | N (not implemented) | — | No MCP surface in this release; external MCP transport is not independently qualified. |
+
+**Catalogue features**:
+
+| Feature | Support | Evidence | Extent and limitations |
+| --- | --- | --- | --- |
+| Module declaration (`declaration.module`) | S (supported within documented scope) | St | Repository-local directory modules and explicit named modules; no package authority. |
+| Class declaration (`declaration.class`) | S (supported within documented scope) | St | Named non-parametric classes with admitted members. Limitations: no hierarchy proof. |
+| Struct declaration (`declaration.struct`) | P (partial) | St | Named struct container with supported fields. Limitations: enumerator binding deferred. |
+| Interface declaration (`declaration.interface`) | S (supported within documented scope) | St | Named interfaces with admitted function signatures. Limitations: no conformance or dispatch. |
+| Enum declaration (`declaration.enum`) | P (partial) | St | Named enum container recognized. Limitations: enumerator binding deferred. |
+| Enum member declaration (`declaration.enum-member`) | N (not implemented) | — | Enumerators deferred in the profile. |
+| Type alias declaration (`declaration.type-alias`) | N (not implemented) | — | No alias declarations in the admitted grammar. |
+| Callable declaration (`declaration.callable`) | S (supported within documented scope) | St | Admitted nonparametric functions and methods with simple parameters. |
+| Field declaration (`declaration.field`) | P (partial) | St | Module and type fields with simple written types and var marker. Limitations: local binders and destructured scope excluded. |
+| Property declaration (`declaration.property`) | N (not implemented) | — | No property construct distinct from fields. |
+| Parameter declaration (`declaration.parameter`) | N (not implemented) | — | Parameter lists are not joined into declarations. |
+| Nested declaration (`declaration.nested`) | S (supported within documented scope) | St | Explicit module child scopes and admitted nesting. |
+| Generic parameter declaration (`declaration.generic-parameter`) | N (not implemented) | — | Parametric forms omitted. |
+| Anonymous function declaration (`declaration.anonymous-function`) | N (not implemented) | — | Anonymous and local scopes unsupported (CV25). |
+| Merged declaration (`declaration.merged`) | P (partial) | St | Duplicate declarations retain physical rows with ambiguity reported. Limitations: no merging claim. |
+| Containment relationship (`relationship.contains`) | S (supported within documented scope) | St | Smallest admitted owner. |
+| Declares relationship (`relationship.declares`) | S (supported within documented scope) | St | Physical verse-declaration-site rows. |
+| Inheritance relationship (`relationship.inherits`) | N (not implemented) | — | No hierarchy facts in the admitted grammar. |
+| Implements relationship (`relationship.implements`) | N (not implemented) | — | No conformance or dispatch facts. |
+| Module import (`module.import`) | P (partial) | St | Complete written using paths with exact spans. Limitations: target unresolved. |
+| Depends-on relationship (`relationship.depends-on`) | N (not implemented) | — | Not implemented. |
+| Calls relationship (`relationship.calls`) | N (not implemented) | — | Out of scope for the bounded profile. |
+| Invokes-name relationship (`relationship.invokes-name`) | S (supported within documented scope) | St | Admitted identifier or dotted callee with complete parenthesized arguments. Limitations: bracket/failure forms recognized but not extracted. |
+| References relationship (`relationship.references`) | N (not implemented) | — | Name mentions are not references. |
+| Type reference (`type.reference`) | P (partial) | St | Simple written type names published as source mentions. Limitations: no resolved types. |
+| Alias relationship (`relationship.alias`) | N (not implemented) | — | Not implemented. |
+| Annotation (`language.annotation`) | P (partial) | St | Recognized and withheld; unqualified attribute forms recovered at verified siblings where possible (CV26). Limitations: no grammar-validity claim for other Verse versions. |
+| Callable extension (`callable.extension`) | P (partial) | St | Receiver-form headers detected and the affected region omitted (CV22). Limitations: no stable function symbol or binding. |
+| Sealed type (`type.sealed`) | N (not implemented) | — | No restricted-hierarchy facts in the admitted grammar. |
+
+**Language-specific capabilities**:
+
+| Capability | Support | Evidence | Extent and limitations |
+| --- | --- | --- | --- |
+| Verse attributes and future syntax (`verse.attributes`) | P (partial) | St | Recognized and withheld; recovery at verified siblings. |
+| Aliases, complex annotations and parametric types (`verse.complex-annotations`) | P (partial) | St | Recorded where boundaries are proven. |
+| String interpolation (`verse.interpolation`) | P (partial) | St | Whole literal boundary when established. |
+| Bracket expressions and failure contexts (`verse.bracket-and-failure`) | P (partial) | St | Opaque region or omission status where boundaries are proven. |
+| Concurrency and async control (`verse.concurrency`) | P (partial) | St | Reported omitted regions when reliably tokenized. |
+| Subscription spelling (`verse.subscription`) | P (partial) | St | Admitted Subscribe spelling can be an InvokesName site. |
+| External declarations (`verse.external-declarations`) | N (not implemented) | — | An authored import remains a written path; explicit external forms may be reported opaque. |
+| Tabs and mixed indentation (`verse.tabs-mixed-indentation`) | N (not implemented) | — | Unsupported; consistent spaces with supported header continuation and brace balance are admitted. |
+| Anonymous and local scope identities (`verse.anonymous-and-local-scopes`) | N (not implemented) | — | Unsupported. |
+
+Not applicable to Verse: Namespace declaration (`declaration.namespace`); Trait declaration (`declaration.trait`); Constructor declaration (`declaration.constructor`); Trait implementation relationship (`relationship.trait-implementation`); Module export (`module.export`); JavaScript prototype inheritance (`javascript.prototype-inheritance`); JavaScript CommonJS (`javascript.commonjs`); Union type (`type.union`); Intersection type (`type.intersection`); Mapped type (`type.mapped`); Conditional type (`type.conditional`); Decorator (`language.decorator`); Go embedding (`go.embedding`); Go implicit interface satisfaction (`go.implicit-interface`); Macro declaration boundary (`language.macro-boundary`); Callable overload (`callable.overload`); Kotlin companion object (`kotlin.companion-object`); TypeScript interface binding (EC-6D) (`typescript.interface-binding`).
+<!-- registry:hash sha256:34b26da881f5030826f30ca4ba4cd940d24cc62432bdcc8e3b64235a6789147c -->
+<!-- registry:end feature-matrix -->
 
 Particularly useful: (1) an accountably bounded frontend for a language whose
 real toolchain is unavailable — diagnostics plus partial regions instead of

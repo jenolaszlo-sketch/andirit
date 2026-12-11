@@ -11,7 +11,10 @@ duplicate, the existing permanent documents:
 | Document | Canonical role |
 | --- | --- |
 | [root README](../../README.md) | Public entry; sections A–E (overview, common matrix, language-specific summary, links, limitations) |
-| `csharp.md`, `typescript.md`, `javascript.md`, `elixir.md`, `verse.md` | Full 17-section profiles per language |
+| [capability-registry.json](capability-registry.json) | Canonical machine-readable registry (schema `1.0.0`): status, evidence, availability, dispositions |
+| [registry/](registry/README.md) | Registry package: schema, semantic contract, identity policy, ownership matrix, generation design, validator contract, lifecycle standard, successor charters |
+| [../tools/Andirit.LanguageRegistry](../../tools/Andirit.LanguageRegistry/Andirit.LanguageRegistry.csproj) | Validator/generator/controls tooling |
+| `csharp.md`, `typescript.md`, `javascript.md`, `elixir.md`, `verse.md` | Full 17-section profiles per language (§5 tables are registry-generated) |
 | [language-feature-matrix.md](../language-feature-matrix.md) | Canonical feature catalogue: stable IDs, four dimensions, evidence anchors, per-candidate dispositions |
 | [improvement-backlog.md](improvement-backlog.md) | Prioritized improvement backlog (D-LI011) |
 | [competitive-differentiation.md](competitive-differentiation.md) | Differentiation inventory + comparative assessment backlog (D-LI012, D-LI013) |

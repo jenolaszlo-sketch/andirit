@@ -59,28 +59,69 @@ Same shared ECMAScript profile and session as TypeScript (see
 Legend — **S**upported · **P**artial · **N**ot implemented · **C**ontext-dependent ·
 **NA** · **U**. Evidence: **St**, **R**, **D**, **I**.
 
-| Capability | Status | Evidence | Notes |
-| --- | --- | --- | --- |
-| Classes and members | P | St | Constructor, methods, accessors, identifier-named fields with written metadata (EC-C/EC-F). |
-| Prototype relationships | P | D | Four idioms assert Derived `inherits`: `Object.create`, `new Y()`, `util.inherits`, `Object.setPrototypeOf`. Arbitrary mutation, shadowed builtins, runtime prototype state are unresolved. |
-| CommonJS | P | St | Literal `require` becomes an import to a placeholder `type`; resolution to a target file only under `relative-v1`. Export graph (`exports.x`, `module.exports`) is excluded. |
-| ES modules | P | St | `import`/`export` written forms; export entries positive-only. |
-| Module resolution | S (documented scope) | R (policy-scoped) | Relative literal specifiers, ordered suffixes, `index`; plugin inventory only. |
-| Export intelligence | P | St | Allowlisted direct/type-only/default forms; no binding, no completeness claim. |
-| JSX | S (structure only) | St | JSX elements are structure, never invocations; `.jsx` handled by the JavaScript grammar. |
-| Dynamic language patterns | P | St | Arrow/function-expression callables, invocation spellings; `invokes-name` is Structural. Computed member names, dynamic require/template specifiers and unnameable targets are excluded. |
-| Declarations | P | St | Classes, functions, file-level variables (EC-5), callables; no namespaces, no aliases, no enums. |
-| Interfaces/type aliases | NA | — | ECMAScript constructs (not implemented for TS dialects either). |
-| Semantic calls / references | N | — | Never emitted (negative assertions in fixtures). |
-| Type intelligence | N | — | None for plain JavaScript. |
-| Declaration merging | U | — | Same-name same-file functions/variables converge; merging not verified. |
-| Diagnostics | S | — | `javascript.parse-error` with partial coverage. |
-| Partial-source handling | S | St | Valid facts retained; `.mjs` pipeline covered. |
-| Incremental indexing | S | — | File-unit replacement + `{language}:modules` rebuild. |
-| Impact analysis | P | — | Structural traversals only (imports/heritage), no resolved impact. |
-| MCP query applicability | N | — | No MCP surface exists. |
+This table is generated from the canonical capability registry (capability-registry.json, schema 1.0.0) by dotnet run --project tools/Andirit.LanguageRegistry -- generate. Do not hand-edit it; edit the registry and regenerate. Legend — support: **S**upported within documented scope · **P**artially supported · **N**ot implemented · **C**ontext-dependent · **NA** not applicable · **U**nassessed. Evidence: **St**ructural, **R**esolved, **D**erived, **I**nferred, recorded independently of support.
+<!-- registry:begin feature-matrix -->
 
-## 6. Language-specific capabilities
+**Common capabilities** (full legend and cross-language matrix: [README section B](../../README.md#b-common-language-capability-matrix)):
+
+| Capability | Support | Evidence | Extent and limitations |
+| --- | --- | --- | --- |
+| Source discovery (`source-discovery`) | S (supported within documented scope) | St | .js/.mjs/.cjs/.jsx via the JavaScript grammar. |
+| Declaration discovery (`declaration-discovery`) | P (partial) | St | Classes, functions, constructor/methods/accessors, identifier-named fields, file-level variables. Limitations: identifier-named members only; parameters and generics not emitted. |
+| Symbol identity (`symbol-identity`) | P (partial) | St | Path-scoped class/interface identity with owner-derived members. Limitations: name-derived top-level identities converge across files. |
+| Qualified symbol lookup (`qualified-lookup`) | C (context-dependent) | St | Exact lookup for path-scoped class identities. Limitations: name-derived top-level identities converge across files. |
+| Containment (`containment`) | S (supported within documented scope) | St | Class and file containment for emitted members. |
+| Invocation discovery (`invocation-discovery`) | S (supported within documented scope) | St | invokes-name for call/new spellings; literal require becomes an import, not an invocation. Limitations: never resolves to a callee; JSX elements and dynamic targets excluded. |
+| Resolved calls (`resolved-calls`) | N (not implemented) | — | Not implemented; negative fixture assertions pin this. |
+| Reference discovery and resolution (`reference-resolution`) | N (not implemented) | — | No resolved references. |
+| Import discovery (`import-discovery`) | S (supported within documented scope) | St | ESM imports and literal require as imports to placeholder type nodes. Limitations: dynamic require cannot establish an import; import binding names not retained pre-EC-6D. |
+| Module resolution (`module-resolution`) | S (supported within documented scope) | R | relative-v1 policy incl. literal require. Limitations: bare specifiers and packages never resolve; escaped specifiers rejected. |
+| Export intelligence (`export-intelligence`) | P (partial) | St | Same structural export publication allowlist; EC-5 direct-export modifier metadata on file variables. Limitations: CommonJS export assignment excluded; no declaration attribution or binding. |
+| Type intelligence (`type-intelligence`) | N (not implemented) | — | No type intelligence for plain JavaScript. |
+| Dependency relationships (`dependency-relationships`) | N (not implemented) | — | No package or project dependency facts. |
+| Project-level analysis (`project-analysis`) | N (not implemented) | — | No project-level join beyond per-file units. |
+| Diagnostics (`diagnostics`) | S (supported within documented scope) | St | javascript.parse-error with partial coverage flags. |
+| Partial-source handling (`partial-source`) | S (supported within documented scope) | St | Valid facts retained incl. the .mjs pipeline. |
+| Incremental indexing (`incremental-indexing`) | S (supported within documented scope) | St | Per-file units plus the modules unit. |
+| Impact analysis (`impact-analysis`) | P (partial) | St | Structural traversals (imports/heritage) only. |
+| MCP query applicability (`mcp-query`) | N (not implemented) | — | No MCP surface in this release. |
+
+**Catalogue features**:
+
+| Feature | Support | Evidence | Extent and limitations |
+| --- | --- | --- | --- |
+| Module declaration (`declaration.module`) | P (partial) | St | File nodes act as module boundaries. |
+| Class declaration (`declaration.class`) | S (supported within documented scope) | St | Path-scoped class identity incl. constructors and combined static accessors. |
+| Callable declaration (`declaration.callable`) | S (supported within documented scope) | St | Functions, methods, accessors and named expression callables. |
+| Constructor declaration (`declaration.constructor`) | S (supported within documented scope) | St | Constructor methods. |
+| Field declaration (`declaration.field`) | S (supported within documented scope) | St | Class fields and .mjs/.js file-level variables. Limitations: computed and private names skipped. |
+| Property declaration (`declaration.property`) | S (supported within documented scope) | St | Class fields as property members. |
+| Parameter declaration (`declaration.parameter`) | N (not implemented) | — | Parameters not emitted. |
+| Nested declaration (`declaration.nested`) | P (partial) | St | Nested class declarations retain their owner. Limitations: inline callbacks attributed to the surrounding scope. |
+| Generic parameter declaration (`declaration.generic-parameter`) | N (not implemented) | — | Generics are not a JavaScript construct; TypeScript generic handling is the capability. |
+| Anonymous function declaration (`declaration.anonymous-function`) | P (partial) | St | Named function expressions receive callables. Limitations: no independent identity for inline callbacks. |
+| Merged declaration (`declaration.merged`) | P (partial) | St | Same-file same-name variables share a candidate identity. Limitations: conflicting same-file modifiers are a documented limitation. |
+| Containment relationship (`relationship.contains`) | S (supported within documented scope) | St | Class and file containment. |
+| Declares relationship (`relationship.declares`) | S (supported within documented scope) | St | Per-declaration locations. |
+| Inheritance relationship (`relationship.inherits`) | S (supported within documented scope) | St+D | Structural extends plus Derived prototype idioms. Limitations: prototype mutations and dynamic bases unresolved. |
+| Module import (`module.import`) | S (supported within documented scope) | St | ESM imports and literal require as imports to placeholder nodes. Limitations: dynamic require cannot establish an import. |
+| Module export (`module.export`) | P (partial) | St | Same allowlist; EC-5 direct-export modifier on file variables. Limitations: CommonJS export assignment excluded. |
+| Depends-on relationship (`relationship.depends-on`) | N (not implemented) | — | Not implemented. |
+| Calls relationship (`relationship.calls`) | N (not implemented) | — | Never emitted; negative assertions pin this. |
+| Invokes-name relationship (`relationship.invokes-name`) | S (supported within documented scope) | St | call/new spellings; literal require becomes an import. |
+| References relationship (`relationship.references`) | N (not implemented) | — | Never emitted. |
+| Type reference (`type.reference`) | N (not implemented) | — | Applies only to optional TypeScript-in-JavaScript dialects. |
+| Alias relationship (`relationship.alias`) | N (not implemented) | — | Not implemented. |
+| JavaScript prototype inheritance (`javascript.prototype-inheritance`) | S (supported within documented scope) | D | Object.create, new Y(), util.inherits and Object.setPrototypeOf idioms emit inherits with Derived evidence. Limitations: dynamic bases, shadowed builtins and runtime prototype state unresolved. |
+| JavaScript CommonJS (`javascript.commonjs`) | C (context-dependent) | St | Literal require becomes an import; relative literal require can resolve to a target file. Limitations: dynamic/template require excluded; exports/module.exports excluded. |
+| Union type (`type.union`) | N (not implemented) | — | Applies only to optional typed dialects. |
+| Intersection type (`type.intersection`) | N (not implemented) | — | Applies only to optional typed dialects. |
+| Decorator (`language.decorator`) | C (context-dependent) | — | Depends on configured dialect. |
+| Callable overload (`callable.overload`) | NA (not applicable) | — | JavaScript has no overload declaration construct. |
+
+Not applicable to JavaScript: Namespace declaration (`declaration.namespace`); Struct declaration (`declaration.struct`); Interface declaration (`declaration.interface`); Trait declaration (`declaration.trait`); Enum declaration (`declaration.enum`); Enum member declaration (`declaration.enum-member`); Type alias declaration (`declaration.type-alias`); Implements relationship (`relationship.implements`); Trait implementation relationship (`relationship.trait-implementation`); Mapped type (`type.mapped`); Conditional type (`type.conditional`); Go embedding (`go.embedding`); Go implicit interface satisfaction (`go.implicit-interface`); Macro declaration boundary (`language.macro-boundary`); Annotation (`language.annotation`); Callable extension (`callable.extension`); Kotlin companion object (`kotlin.companion-object`); Sealed type (`type.sealed`); TypeScript interface binding (EC-6D) (`typescript.interface-binding`).
+<!-- registry:hash sha256:881ac0c0d90cd59974bfc838e3f9dd292340bb62e3dc6a5471a1267e507e9f26 -->
+<!-- registry:end feature-matrix -->
 
 Particularly useful: the Derived prototype-inheritance observations — a
 structural plugin can honestly report *some* inheritance facts while every name

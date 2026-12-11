@@ -76,32 +76,78 @@ syntax of that dialect.
 Legend — support: **S**upported · **P**artial · **N**ot implemented ·
 **C**ontext-dependent · **NA** · **U**. Evidence: **St**, **R**, **D**, **I**.
 
-| Capability | Status | Evidence | Notes |
-| --- | --- | --- | --- |
-| Interfaces and member signatures | P | St | Identifier-named method signatures → `callable`; property signatures → `property` (EC-M). Computed/string/numeric/private names, call/construct/index signatures skipped. |
-| Type aliases | P | St | Alias name emitted as `type`; no target binding or expansion. |
-| Classes and members | P | St | Methods, accessors, overload signatures, identifier-named fields with modifiers/access (EC-C/EC-F). `accessor` auto-accessors and `abstract_method_signature` skip. |
-| Generic declarations | N | — | No type-parameter nodes; generics are not extracted. |
-| Module resolution | S (documented scope) | R (policy-scoped) | `relative-v1` only, within the plugin's own indexed inventory; targets a file, never binds a symbol. |
-| Import intelligence | P | St | Written specifier, form, written local name, type-only flag, exact spans (EC-6D fact A). |
-| Export intelligence | P | St | Positive-only export entries/edges for the accepted allowlist; re-exports, `export =`, CJS exports, attribution completeness excluded. |
-| Type-only imports and exports | P | St | Explicit written type-only state captured (statement-level and per-specifier); binding named `type` is not misread as a modifier. |
-| Declaration merging | U | — | Same-name same-file declarations converge; legal merging is not verified. |
-| TSX | S | St | Separate grammar; JSX is structure, never invocations. |
-| Semantic calls | N | — | `invokes-name` is Structural and cannot become `calls`. |
-| Semantic references | N | — | No resolved references. |
-| Type resolution | N | — | Written type names only; no compiler-equivalent resolution (TS/JS/Elixir cell `NI`). |
-| Interface impact (EC-6D) | S (documented scope) | St join over St facts | `GetInterfaceImpactV1Async`: confirmed `implements` bindings (same-file or one-hop import route), importing consumers, classified unknowns, bounded budgets. Requires the `.p10` provider revision. |
-| Declaration discovery | P | St | Classes, interfaces, namespaces, enums (node only), functions, methods, arrow/function-expression callables, file-level variables (EC-5). |
-| Symbol identity | P | — | Path-scoped for classes/interfaces/variables; top-level functions, enums, namespaces, imports retain name-derived identity with cross-file convergence. |
-| Qualified symbol lookup | C | — | Exact lookup succeeds for path-scoped identities; name-derived top-level symbols can converge across files. |
-| Diagnostics | S | — | `typescript.parse-error` with partial coverage flags. |
-| Partial-source handling | S | St | Valid facts retained; unsupported/missing regions reported, not fabricated. |
-| Incremental indexing | S | — | File-unit replacement plus `{language}:modules` rebuild; profile revision bumps invalidate prior units. |
-| Impact analysis | P | — | Interface impact V1 plus structural traversals; no resolved call/reference impact. |
-| MCP query applicability | N | — | No MCP surface exists (see README common matrix). |
+This table is generated from the canonical capability registry (capability-registry.json, schema 1.0.0) by dotnet run --project tools/Andirit.LanguageRegistry -- generate. Do not hand-edit it; edit the registry and regenerate. Legend — support: **S**upported within documented scope · **P**artially supported · **N**ot implemented · **C**ontext-dependent · **NA** not applicable · **U**nassessed. Evidence: **St**ructural, **R**esolved, **D**erived, **I**nferred, recorded independently of support.
+<!-- registry:begin feature-matrix -->
 
-## 6. Language-specific capabilities
+**Common capabilities** (full legend and cross-language matrix: [README section B](../../README.md#b-common-language-capability-matrix)):
+
+| Capability | Support | Evidence | Extent and limitations |
+| --- | --- | --- | --- |
+| Source discovery (`source-discovery`) | S (supported within documented scope) | St | .ts/.mts/.cts/.tsx grammar selection; .tsx uses the TSX grammar. |
+| Declaration discovery (`declaration-discovery`) | P (partial) | St | Classes, interfaces, namespaces, aliases, enums (node only), functions/methods, identifier-named members, file-level variables. Limitations: identifier-named members only; parameters, generics, enum members and anonymous class identity not emitted. |
+| Symbol identity (`symbol-identity`) | P (partial) | St | Path-scoped identity for classes, interfaces and file-level variables; owner-derived member identity. Limitations: top-level functions, enums, namespaces and imports keep name-derived identity and may converge across files. |
+| Qualified symbol lookup (`qualified-lookup`) | C (context-dependent) | St | Exact lookup succeeds for path-scoped identities. Limitations: name-derived top-level symbols can converge across files, so the same qualified name may match the wrong declaration. |
+| Containment (`containment`) | S (supported within documented scope) | St | Module/class/interface containment for emitted members. |
+| Invocation discovery (`invocation-discovery`) | S (supported within documented scope) | St | invokes-name for call/new spellings, including field initializers and static blocks attributed per policy. Limitations: never resolves to a callee; JSX and control forms excluded. |
+| Resolved calls (`resolved-calls`) | N (not implemented) | — | Not implemented; negative fixture assertions pin this. |
+| Reference discovery and resolution (`reference-resolution`) | N (not implemented) | — | No resolved references; name mentions are not references. |
+| Import discovery (`import-discovery`) | S (supported within documented scope) | St | Written imports incl. type-only flags, local names and per-specifier spans (EC-6D fact inventory). Limitations: import-to-symbol binding is not established. |
+| Module resolution (`module-resolution`) | S (supported within documented scope) | R | relative-v1 policy: exact suffixes, ordered language suffixes and index files, within the plugin's own inventory. Limitations: bare specifiers and packages never resolve; escaped specifiers rejected. |
+| Export intelligence (`export-intelligence`) | P (partial) | St | One module-scoped export entry per supported exported name plus one Structural exports edge per written occurrence (allowlist). Limitations: re-export publication, export =, import binding and completeness excluded. |
+| Type intelligence (`type-intelligence`) | N (not implemented) | — | No compiler-equivalent type resolution; alias names only. |
+| Dependency relationships (`dependency-relationships`) | N (not implemented) | — | No package or project dependency facts. |
+| Project-level analysis (`project-analysis`) | P (partial) | St | EC-6D joins span files within one publication: interface implementations plus importing consumers. Limitations: no package.json/workspace intelligence. |
+| Diagnostics (`diagnostics`) | S (supported within documented scope) | St | typescript.parse-error with partial coverage flags across the session. |
+| Partial-source handling (`partial-source`) | S (supported within documented scope) | St | Valid facts retained; parse error marks produced kinds Partial. |
+| Incremental indexing (`incremental-indexing`) | S (supported within documented scope) | St | Per-file units plus a rebuilt {language}:modules resolver unit; profile revisions invalidate prior manifests. |
+| Impact analysis (`impact-analysis`) | P (partial) | St | Interface impact V1 (confirmed implementations, consumers, unknowns) plus structural traversals. Limitations: no resolved call/reference impact; one-hop bound. |
+| MCP query applicability (`mcp-query`) | N (not implemented) | — | No MCP surface in this release. |
+
+**Catalogue features**:
+
+| Feature | Support | Evidence | Extent and limitations |
+| --- | --- | --- | --- |
+| Module declaration (`declaration.module`) | P (partial) | St | File nodes act as module boundaries; no module-scoped identity registry. |
+| Namespace declaration (`declaration.namespace`) | S (supported within documented scope) | St | TypeScript namespace declarations. |
+| Class declaration (`declaration.class`) | S (supported within documented scope) | St | Path-scoped class identity; duplicate same-file declarations converge with separate declarations. Limitations: class expressions keep name-based form. |
+| Interface declaration (`declaration.interface`) | S (supported within documented scope) | St | Path-scoped interfaces with identifier-named member signatures. |
+| Enum declaration (`declaration.enum`) | S (supported within documented scope) | St | Enum declarations as nodes. Limitations: enum bodies walked but members not emitted. |
+| Enum member declaration (`declaration.enum-member`) | N (not implemented) | — | No enum-member handler. |
+| Type alias declaration (`declaration.type-alias`) | S (supported within documented scope) | St | Alias declarations as type nodes with exact locations. Limitations: alias target meaning is not extracted. |
+| Callable declaration (`declaration.callable`) | S (supported within documented scope) | St | Functions, methods, accessors, overload signatures and arrow/function-expression callables. |
+| Constructor declaration (`declaration.constructor`) | P (partial) | St | JavaScript-style constructor methods on classes. |
+| Field declaration (`declaration.field`) | S (supported within documented scope) | St | Class fields as property members plus file-level variables as field nodes (EC-5). Limitations: computed, string, numeric and private names skipped. |
+| Property declaration (`declaration.property`) | S (supported within documented scope) | St | Interface property signatures and class fields as property members. |
+| Parameter declaration (`declaration.parameter`) | N (not implemented) | — | Parameters not emitted. |
+| Nested declaration (`declaration.nested`) | S (supported within documented scope) | St | Nested classes retain their owner. |
+| Generic parameter declaration (`declaration.generic-parameter`) | N (not implemented) | — | Generic parameters not extracted. |
+| Anonymous function declaration (`declaration.anonymous-function`) | P (partial) | St | Named variable values receive callables; inline callbacks do not. Limitations: no independent identity for inline callbacks. |
+| Merged declaration (`declaration.merged`) | P (partial) | St | Same-file same-name declarations converge with retained physical occurrences. Limitations: legal merging not verified. |
+| Containment relationship (`relationship.contains`) | S (supported within documented scope) | St | Module/class/interface containment. |
+| Declares relationship (`relationship.declares`) | S (supported within documented scope) | St | Per-declaration locations. |
+| Inheritance relationship (`relationship.inherits`) | S (supported within documented scope) | St | Written extends heritage with file-scoped declaration-less targets. Limitations: heritage targets are names, not bindings. |
+| Implements relationship (`relationship.implements`) | S (supported within documented scope) | St | Written implements targets remain declaration-less. Limitations: not imported-symbol binding; EC-6D joins confirm bindings at query time. |
+| Module import (`module.import`) | S (supported within documented scope) | St | Written imports with per-specifier spans, local names and type-only flags (EC-6D fact A). Limitations: no symbol binding. |
+| Module export (`module.export`) | P (partial) | St | Allowlisted export entries and per-occurrence Structural exports edges. Limitations: re-exports and export = excluded; no attribution or binding. |
+| Depends-on relationship (`relationship.depends-on`) | N (not implemented) | — | Not implemented. |
+| Calls relationship (`relationship.calls`) | N (not implemented) | — | Never emitted; negative assertions pin this. |
+| Invokes-name relationship (`relationship.invokes-name`) | S (supported within documented scope) | St | call/new spellings to declaration-less callables. Limitations: static-block calls attribute to the class node; decorator calls to the decorated member node; JSX excluded. |
+| References relationship (`relationship.references`) | N (not implemented) | — | Never emitted; negative assertions pin this. |
+| Type reference (`type.reference`) | N (not implemented) | — | Not extracted. |
+| Alias relationship (`relationship.alias`) | N (not implemented) | — | Import alias syntax retained in EC-6D facts; no alias resolution. |
+| JavaScript prototype inheritance (`javascript.prototype-inheritance`) | P (partial) | D | Shared handler available without a dedicated TypeScript fixture. Limitations: no TS pattern fixture. |
+| JavaScript CommonJS (`javascript.commonjs`) | C (context-dependent) | St | Literal require captured when the configured dialect admits it. |
+| Union type (`type.union`) | N (not implemented) | — | Alias name only; components not extracted. |
+| Intersection type (`type.intersection`) | N (not implemented) | — | Not extracted. |
+| Mapped type (`type.mapped`) | N (not implemented) | — | Not extracted. |
+| Conditional type (`type.conditional`) | N (not implemented) | — | Not extracted. |
+| Decorator (`language.decorator`) | C (context-dependent) | — | Depends on configured dialect; decorator-factory calls are emitted as invokes-name from the decorated member node. |
+| Callable overload (`callable.overload`) | P (partial) | St | One name-based symbol with one declaration per signature. Limitations: stable overload identity remains open. |
+| TypeScript interface binding (EC-6D) (`typescript.interface-binding`) | S (supported within documented scope) | St | GetInterfaceImpactV1Async over the p10 EC-6D fact inventory: confirmed bindings with witnesses, importing consumers with occurrence spans, classified unknowns and coverage counts. Limitations: requires a publication indexed by the corrected p10 provider; older publications refuse; authority 40/0, lifecycle 12/0, independent adversarial probe 66 checks with 0 failures (as recorded). |
+
+Not applicable to TypeScript: Struct declaration (`declaration.struct`); Trait declaration (`declaration.trait`); Trait implementation relationship (`relationship.trait-implementation`); Go embedding (`go.embedding`); Go implicit interface satisfaction (`go.implicit-interface`); Macro declaration boundary (`language.macro-boundary`); Annotation (`language.annotation`); Callable extension (`callable.extension`); Kotlin companion object (`kotlin.companion-object`); Sealed type (`type.sealed`).
+<!-- registry:hash sha256:664b11f4a6d7ce615dd61aa77b02a3afefe6e638616c3ab6639be4e661b8af8c -->
+<!-- registry:end feature-matrix -->
 
 Particularly useful: (1) the EC-6D interface impact query — a deterministic,
 witness-backed list of classes implementing an interface plus the import sites

@@ -68,27 +68,31 @@ Full per-language profiles: [C#](docs/languages/csharp.md) · [TypeScript](docs/
 
 Legend — support: **S** supported within documented scope · **P** partially supported · **N** not implemented · **C** context-dependent · **NA** not applicable · **U** not assessed. Evidence (independent of support): **St** Structural · **R** Resolved · **D** Derived · **I** Inferred. A purely Structural feature is **S**, not partial: structural support is full within its documented scope, and its scope is stated in the language profile.
 
+<!-- registry:begin common-matrix -->
+
 | Capability | C# | TypeScript | JavaScript | Elixir | Verse |
 | --- | --- | --- | --- | --- | --- |
-| Source discovery | S | S | S | S | S |
-| Declaration discovery | S | P · St | P · St | P · St | P · St |
-| Symbol identity | S · R | P | P | P | P |
-| Qualified symbol lookup | S | C | C | S | C |
+| Source discovery | S · St | S · St | S · St | S · St | S · St |
+| Declaration discovery | S · St | P · St | P · St | P · St | P · St |
+| Symbol identity | S · R | P · St | P · St | P · St | P · St |
+| Qualified symbol lookup | S · R | C · St | C · St | S · St | C · St |
 | Containment | S · St | S · St | S · St | S · St | S · St |
 | Invocation discovery | S · R | S · St | S · St | S · St | S · St |
 | Resolved calls | S · R | N | N | N | N |
 | Reference discovery and resolution | S · R | N | N | N | N |
-| Import discovery | S · St/R | S · St | S · St | S · St | S · St |
-| Module resolution | C · R | S · R (policy-scoped) | S · R (policy-scoped) | N | N |
+| Import discovery | S · St+R | S · St | S · St | S · St | S · St |
+| Module resolution | C · R | S · R (policy-scoped file target only) | S · R (policy-scoped file target only) | N | N |
 | Export intelligence | NA | P · St | P · St | N | NA |
 | Type intelligence | P · R | N | N | N | P · St (written names only) |
-| Dependency relationships | S · St/R | N | N | N | N |
-| Project-level analysis | S | P | N | N | P |
-| Diagnostics | S | S | S | S | S |
-| Partial-source handling | C | S | S | S | S |
-| Incremental indexing | S | S | S | S | S |
-| Impact analysis | S · R/D | P | P | P | P |
+| Dependency relationships | S · St+R | N | N | N | N |
+| Project-level analysis | S · St+R+D | P · St | N | N | P · St |
+| Diagnostics | S · St | S · St | S · St | S · St | S · St |
+| Partial-source handling | C · St | S · St | S · St | S · St | S · St |
+| Incremental indexing | S · St | S · St | S · St | S · St | S · St |
+| Impact analysis | S · R+D | P · St | P · St | P · St | P · St |
 | MCP query applicability | N | N | N | N | N |
+<!-- registry:hash sha256:9df41bb67f043fc62638de0d935a81917c11119d07f42d216198fc25ee194ac3 -->
+<!-- registry:end common-matrix -->
 
 Reading notes:
 
@@ -123,7 +127,7 @@ Compact matrices are below; the authoritative per-language matrices, with eviden
 
 All packages at `0.2.0-preview.9`, `net10.0`. Optional extras: `Andirit.LatticeDb` (durable embedded store), `Andirit.Refresh` (automatic graph refresh coordinator), `Andirit.Testing` (store conformance suite). Tree-sitter natives ship for Windows x64, Linux x64 and macOS ARM64. Configuration details per language (registration calls, provider maps, policies) are in each profile.
 
-Supporting canonical documents: [feature catalogue](docs/language-feature-matrix.md) · [language roadmap](docs/language-support-roadmap.md) · [evidence/provider ADR](docs/evidence-quality-and-provider-strategy.md) · [ECMAScript identity](docs/ecmascript-symbol-identity.md) · [module resolution policy](docs/ecmascript-module-resolution.md) · [qualified-name lookup guide](docs/consumer-guidance-qualified-name-lookup.md) · [runtime guide](docs/runtime-guide.md).
+Supporting canonical documents: [feature catalogue](docs/language-feature-matrix.md) · [language roadmap](docs/language-support-roadmap.md) · [evidence/provider ADR](docs/evidence-quality-and-provider-strategy.md) · [ECMAScript identity](docs/ecmascript-symbol-identity.md) · [module resolution policy](docs/ecmascript-module-resolution.md) · [qualified-name lookup guide](docs/consumer-guidance-qualified-name-lookup.md) · [runtime guide](docs/runtime-guide.md). The capability tables above are generated from the [capability registry](docs/languages/capability-registry.json) (machine-readable, schema `1.0.0`); the [registry package](docs/languages/registry/README.md) documents its schema, governance and validator.
 
 ## E. Limitations and future direction
 

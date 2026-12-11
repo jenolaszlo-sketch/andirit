@@ -1,0 +1,398 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://andirit.dev/schemas/capability-registry.schema.json",
+  "title": "Andirit language capability registry",
+  "description": "Canonical machine-readable representation of Andirit language intelligence capabilities. Engineering and documentation infrastructure; not an Andirit runtime dependency.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "registryVersion",
+    "baseline",
+    "languages",
+    "providers",
+    "commonCapabilities",
+    "features",
+    "languageCapabilities",
+    "evidence",
+    "improvements",
+    "competitiveAssessments"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0.0" },
+    "registryVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "title": { "type": "string" },
+    "baseline": { "$ref": "#/$defs/baseline" },
+    "languages": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/language" }
+    },
+    "providers": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/provider" }
+    },
+    "commonCapabilities": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/commonCapability" }
+    },
+    "features": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/feature" }
+    },
+    "languageCapabilities": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/languageCapability" }
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/evidence" }
+    },
+    "improvements": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/improvement" }
+    },
+    "competitiveAssessments": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/competitiveAssessment" }
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9-]+)+$",
+      "description": "Stable identifier: lowercase dotted (catalogue features, common capabilities, evidence) or lowercase hyphenated (backlog/assessment identifiers). Never reassign to a materially different capability."
+    },
+    "languageRef": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]*$",
+      "description": "Language identifier, or the sentinel 'all' for cross-language records."
+    },
+    "baseline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commit", "release", "recordedDate"],
+      "properties": {
+        "commit": { "type": "string", "minLength": 7 },
+        "branch": { "type": "string" },
+        "release": { "type": "string" },
+        "recordedDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "note": { "type": "string" }
+      }
+    },
+    "language": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "providerIds", "packageIds", "approach", "variants", "profileDoc"],
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "name": { "type": "string", "minLength": 1 },
+        "providerIds": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/identifier" }
+        },
+        "packageIds": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "approach": { "type": "string", "minLength": 1 },
+        "variants": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "fileExtensions": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^\\.[A-Za-z0-9]+$" }
+        },
+        "maturity": { "type": "string" },
+        "providerLimitations": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "profileDoc": { "type": "string", "minLength": 1 },
+        "notes": { "type": "string" }
+      }
+    },
+    "provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "languageId", "packageId", "technology", "advertisedCapabilities", "extractionProfile"],
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "languageId": { "$ref": "#/$defs/languageRef" },
+        "packageId": { "type": "string", "minLength": 1 },
+        "technology": { "type": "string", "minLength": 1 },
+        "advertisedCapabilities": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "enum": [
+              "Syntax",
+              "Symbols",
+              "Types",
+              "References",
+              "Calls",
+              "Inheritance",
+              "Imports",
+              "Declarations",
+              "Diagnostics"
+            ]
+          }
+        },
+        "extractionProfile": { "type": "string", "minLength": 1 },
+        "notes": { "type": "string" }
+      }
+    },
+    "cell": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "languageId",
+        "support",
+        "applicability",
+        "coverage",
+        "evidence",
+        "qualification"
+      ],
+      "properties": {
+        "languageId": { "$ref": "#/$defs/languageRef" },
+        "support": {
+          "description": "Public support classification. Predecessor terminology: S supported within documented scope, P partially supported, N not implemented, C context-dependent, NA not applicable, U not assessed.",
+          "enum": ["S", "P", "N", "C", "NA", "U"]
+        },
+        "applicability": {
+          "description": "Predecessor applicability dimension: A applicable, C conditional/dialect-dependent, N not applicable, U undetermined.",
+          "enum": ["applicable", "conditional", "not-applicable", "undetermined"]
+        },
+        "coverage": {
+          "description": "Extraction coverage dimension: V verified by named fixture for the stated subset, P partial subset, NI not implemented, NA not applicable, NY not yet assessed.",
+          "enum": ["verified", "partial", "not-implemented", "not-applicable", "not-assessed"]
+        },
+        "evidence": {
+          "description": "Evidence qualities preserved from the predecessor: St structural, R resolved, D derived, I inferred. Independent of support status.",
+          "type": "array",
+          "items": { "enum": ["St", "R", "D", "I"] },
+          "uniqueItems": true
+        },
+        "qualification": {
+          "enum": [
+            "independently-qualified",
+            "accepted-with-qualifications",
+            "fixture-verified",
+            "inspected",
+            "negative-evidence",
+            "not-assessed",
+            "not-applicable"
+          ]
+        },
+        "extent": { "type": "string", "minLength": 1 },
+        "limitations": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/identifier" },
+          "uniqueItems": true
+        },
+        "improvementRefs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/identifier" },
+          "uniqueItems": true
+        },
+        "release": { "type": "string", "minLength": 1 },
+        "notes": { "type": "string" }
+      }
+    },
+    "commonCapability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "definition", "scope", "cells"],
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "name": { "type": "string", "minLength": 1 },
+        "definition": { "type": "string", "minLength": 1 },
+        "scope": { "type": "string", "minLength": 1 },
+        "applicabilityCriteria": { "type": "string" },
+        "terminology": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "relatedFeatures": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/identifier" },
+          "uniqueItems": true
+        },
+        "runtimeLevel": { "type": "boolean" },
+        "cells": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/cell" }
+        }
+      }
+    },
+    "feature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "definition", "origin", "cells", "notApplicableLanguages"],
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "name": { "type": "string", "minLength": 1 },
+        "definition": { "type": "string", "minLength": 1 },
+        "origin": {
+          "description": "Provenance of this stable identifier.",
+          "enum": ["language-feature-matrix", "registry-extension"]
+        },
+        "limitations": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "cells": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/cell" }
+        },
+        "notApplicableLanguages": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/languageRef" },
+          "uniqueItems": true
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/identifier" },
+          "uniqueItems": true
+        }
+      }
+    },
+    "languageCapability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "definition", "languageId", "cells"],
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "name": { "type": "string", "minLength": 1 },
+        "definition": { "type": "string", "minLength": 1 },
+        "languageId": { "$ref": "#/$defs/languageRef" },
+        "relatedFeatures": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/identifier" },
+          "uniqueItems": true
+        },
+        "limitations": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "cells": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": { "$ref": "#/$defs/cell" }
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "capabilityRefs", "reference", "provenance"],
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "type": {
+          "enum": [
+            "fixture-assertion",
+            "source-inspection",
+            "qualification-record",
+            "owner-decision",
+            "release-artifact",
+            "implementation-record"
+          ]
+        },
+        "capabilityRefs": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/identifier" },
+          "uniqueItems": true
+        },
+        "reference": { "type": "string", "minLength": 1 },
+        "symbolOrTestId": { "type": "string" },
+        "revision": { "type": "string" },
+        "provenance": { "type": "string", "minLength": 1 },
+        "limitations": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "lastVerified": { "type": "string" }
+      }
+    },
+    "improvement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "languageId", "capabilityRefs", "currentLimitation", "objective", "priority", "complexity", "disposition"],
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "languageId": { "$ref": "#/$defs/languageRef" },
+        "capabilityRefs": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/identifier" },
+          "uniqueItems": true
+        },
+        "currentLimitation": { "type": "string", "minLength": 1 },
+        "objective": { "type": "string", "minLength": 1 },
+        "priority": { "enum": ["tier-1", "tier-2", "tier-3", "tier-4", "tier-5"] },
+        "complexity": { "enum": ["low", "medium", "high"] },
+        "qualificationRequired": { "type": "string" },
+        "dependencies": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/identifier" }
+        },
+        "feasibilityInvestigation": { "type": "boolean" },
+        "disposition": {
+          "enum": [
+            "improvement-candidate",
+            "planned-improvement",
+            "deferred-pending-prerequisites",
+            "requires-feasibility-investigation"
+          ]
+        }
+      }
+    },
+    "competitiveAssessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "question", "capabilityRefs", "status"],
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "question": { "type": "string", "minLength": 1 },
+        "capabilityRefs": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/identifier" },
+          "uniqueItems": true
+        },
+        "comparatorId": { "type": "string" },
+        "methodConstraints": { "type": "string" },
+        "evidenceRequirements": { "type": "string" },
+        "status": {
+          "enum": [
+            "not-started",
+            "planned",
+            "in-progress",
+            "evidence-admitted",
+            "concluded"
+          ]
+        },
+        "knownQualifications": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  }
+}

@@ -27,6 +27,23 @@ releases may still revise public contracts.
   inventory, dependency graph, isolated packages-only consumers, negative
   controls). No changes to the public API of the seven previously published
   packages.
+- **TypeScript interface-impact query (EC-6D) — retrospective documentation of
+  shipped functionality.** This release also contains the EC-6D implementation
+  (accepted with qualifications by `EC6D-OWNER-02`, 2026-10-30; verified present
+  in tag `v0.2.0-preview.9`): the additive single-file fact inventory
+  (`imports-name`, `export-reference`, `export-attribution`,
+  `heritage-context`, `declaration-context`, `interface-profile`,
+  `resolver-status` association) in an effective TypeScript/JavaScript profile
+  p10, and the publication-bound `GetInterfaceImpactV1Async` query joining them
+  into confirmed interface implementations, importing consumers and classified
+  unknowns. Preserved qualifications: published-fact trust boundary, platform
+  qualification via hosted CI records, operational qualification, and bounded
+  analysis (one-hop import routes and same-file heritage only). This entry is a
+  documentation correction recorded by ANDIRIT-LANGUAGE-REGISTRY-01: it adds no
+  release, tag or package. Details: `docs/decisions/ec6d-owner-02-acceptance.md`,
+  `docs/implementation/ec6d-impl-01/fact-inventory.md`, and the canonical
+  capability registry (`docs/languages/capability-registry.json`, feature
+  `typescript.interface-binding`).
 
 ## 0.2.0-preview.8
 

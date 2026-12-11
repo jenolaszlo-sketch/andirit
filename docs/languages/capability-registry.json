@@ -1,0 +1,1433 @@
+{
+  "schemaVersion": "1.0.0",
+  "registryVersion": "1.0.0",
+  "title": "Andirit language capability registry",
+  "baseline": {
+    "commit": "a22dbbd",
+    "branch": "commission/language-registry-01",
+    "release": "0.2.0-preview.9",
+    "recordedDate": "2026-12-11",
+    "note": "Baseline is the integrated predecessor documentation candidate (ANDIRIT-LANGUAGE-INTELLIGENCE-01, disposition A) on canonical main. EC-6D verified present in tag v0.2.0-preview.9 and documented retrospectively in CHANGELOG.md under that release; the tag and package artifacts are unchanged."
+  },
+  "languages": [
+    {
+      "id": "csharp",
+      "name": "C#",
+      "providerIds": ["penghou.hetu.csharp"],
+      "packageIds": ["Andirit.CSharp"],
+      "approach": "roslyn-semantic",
+      "variants": ["csharp per project language version (LanguageVersion.Latest default)"],
+      "fileExtensions": [".cs", ".csproj", ".sln", ".slnx", ".props", ".targets"],
+      "maturity": "mature-semantic-baseline",
+      "providerLimitations": [
+        "lightweight unevaluated project model: MSBuild conditions, custom targets and imported props are not evaluated",
+        "host runtime platform references are constructed in analysis context, not published as external API metadata",
+        "returns/accepts signature roles are NotProduced",
+        "enum members, type parameters and lambdas are not extracted"
+      ],
+      "profileDoc": "docs/languages/csharp.md",
+      "notes": "Plugin ID penghou.hetu.csharp; the only provider emitting Resolved calls and references."
+    },
+    {
+      "id": "typescript",
+      "name": "TypeScript",
+      "providerIds": ["penghou.hetu.tree-sitter.typescript"],
+      "packageIds": ["Andirit.TreeSitter"],
+      "approach": "tree-sitter-structural",
+      "variants": ["typescript (.ts/.mts/.cts)", "tsx (.tsx, separate tree-sitter-tsx grammar)"],
+      "fileExtensions": [".ts", ".mts", ".cts", ".tsx"],
+      "maturity": "useful-structural",
+      "providerLimitations": [
+        "no compiler-equivalent type resolution",
+        "relative-v1 module resolution is plugin-inventory-scoped and targets files, never symbols",
+        "identifier-named member subset only; parameters, generics and enum members not extracted"
+      ],
+      "profileDoc": "docs/languages/typescript.md",
+      "notes": "Shares the ECMAScript extraction profile with the JavaScript provider; distinct plugin, grammar and capability cells."
+    },
+    {
+      "id": "javascript",
+      "name": "JavaScript",
+      "providerIds": ["penghou.hetu.tree-sitter.javascript"],
+      "packageIds": ["Andirit.TreeSitter"],
+      "approach": "tree-sitter-structural",
+      "variants": ["javascript (.js/.mjs/.cjs)", "jsx (.jsx, handled by the JavaScript grammar)"],
+      "fileExtensions": [".js", ".mjs", ".cjs", ".jsx"],
+      "maturity": "useful-structural",
+      "providerLimitations": [
+        "no semantic resolution of any kind",
+        "CommonJS export assignment forms are excluded",
+        "prototype inheritance facts are Derived, never Resolved"
+      ],
+      "profileDoc": "docs/languages/javascript.md",
+      "notes": "JSX is structure, never invocations; .js/.jsx are not indexed by the TypeScript plugin."
+    },
+    {
+      "id": "elixir",
+      "name": "Elixir",
+      "providerIds": ["penghou.hetu.tree-sitter.elixir"],
+      "packageIds": ["Andirit.TreeSitter"],
+      "approach": "tree-sitter-structural",
+      "variants": ["elixir (.ex)", "elixir-script (.exs)"],
+      "fileExtensions": [".ex", ".exs"],
+      "maturity": "useful-structural",
+      "providerLimitations": [
+        "no structs, typespecs, behaviours, defimpl, pipeline or framework intelligence",
+        "aliases are observed, never expanded",
+        "no calls, references or inheritance facts"
+      ],
+      "profileDoc": "docs/languages/elixir.md",
+      "notes": "Primary modernization target (backlog tier 1)."
+    },
+    {
+      "id": "verse",
+      "name": "Verse",
+      "providerIds": ["andirit.verse.structural"],
+      "packageIds": ["Andirit.Verse"],
+      "approach": "bounded-admission-structural",
+      "variants": ["verse-structural-v1 (.verse, excluding .digest.verse)"],
+      "fileExtensions": [".verse"],
+      "maturity": "experimental",
+      "providerLimitations": [
+        "bounded admitted grammar; unsupported regions are diagnosed, not parsed",
+        "no binding of any kind: written imports, invocations and mentions are unresolved spellings",
+        "shape limits (1,000 sources, 1 MiB/file, 8 MiB project raw, 100,000 facts)"
+      ],
+      "profileDoc": "docs/languages/verse.md",
+      "notes": "Opt-in experimental package; independently developed, not affiliated with or endorsed by Epic Games."
+    }
+  ],
+  "providers": [
+    {
+      "id": "penghou.hetu.csharp",
+      "languageId": "csharp",
+      "packageId": "Andirit.CSharp",
+      "technology": "Microsoft.CodeAnalysis (Roslyn) compilation per discovered SDK-style project",
+      "advertisedCapabilities": ["Syntax", "Symbols", "Types", "References", "Calls", "Inheritance", "Imports", "Declarations", "Diagnostics"],
+      "extractionProfile": "csharp extraction; occurrence authority with conservative refusal (Stage 2)",
+      "notes": "Capability flags are live plugin metadata bound by TreeSitter-style contract tests for tree-sitter providers; CSharpPublicApiContractTests and fixture anchors govern the C# surface."
+    },
+    {
+      "id": "penghou.hetu.tree-sitter.typescript",
+      "languageId": "typescript",
+      "packageId": "Andirit.TreeSitter",
+      "technology": "tree-sitter-typescript v0.23.2 ABI 14 and tree-sitter-tsx v0.23.2 ABI 14 via pinned TreeSitter.DotNet binding",
+      "advertisedCapabilities": ["Syntax", "Declarations", "Imports", "Inheritance", "Diagnostics"],
+      "extractionProfile": "ecmascript-extraction-profile p10",
+      "notes": "Inheritance is advertised because structural inherits/implements edges are produced."
+    },
+    {
+      "id": "penghou.hetu.tree-sitter.javascript",
+      "languageId": "javascript",
+      "packageId": "Andirit.TreeSitter",
+      "technology": "tree-sitter-javascript v0.25.0 ABI 15 via pinned TreeSitter.DotNet binding",
+      "advertisedCapabilities": ["Syntax", "Declarations", "Imports", "Inheritance", "Diagnostics"],
+      "extractionProfile": "ecmascript-extraction-profile p10",
+      "notes": "Inheritance covers structural extends plus Derived prototype idioms."
+    },
+    {
+      "id": "penghou.hetu.tree-sitter.elixir",
+      "languageId": "elixir",
+      "packageId": "Andirit.TreeSitter",
+      "technology": "tree-sitter-elixir v0.3.5 ABI 14, natives checked into the package per runtime",
+      "advertisedCapabilities": ["Syntax", "Declarations", "Imports", "Diagnostics"],
+      "extractionProfile": "elixir-extraction-profile revision 2",
+      "notes": "Inheritance is deliberately not advertised: no inheritance facts are emitted (capability correction, 2026-10-22)."
+    },
+    {
+      "id": "andirit.verse.structural",
+      "languageId": "verse",
+      "packageId": "Andirit.Verse",
+      "technology": "managed lexer, bounded-admission parser and graph projection (verse-structural-v1)",
+      "advertisedCapabilities": ["Syntax", "Symbols", "Declarations", "Imports", "Diagnostics"],
+      "extractionProfile": "verse-structural-v1 (opt-in via AddVerse())",
+      "notes": "Symbols capability is limited to uniquely established declaration buckets."
+    }
+  ],"commonCapabilities": [
+    {
+      "id": "source-discovery",
+      "name": "Source discovery",
+      "definition": "Which source files a provider admits for indexing, by extension and repository provider scope.",
+      "scope": "File admission only; content extraction is a separate capability.",
+      "applicabilityCriteria": "Applies to every provider through its declared FileExtensions and repository provider.",
+      "terminology": ["supported", "structural"],
+      "relatedFeatures": [],
+      "runtimeLevel": false,
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "SDK-style project discovery over .cs/.csproj/.sln/.slnx/.props/.targets.", "evidenceRefs": ["ev.cs-d"] },
+        { "languageId": "typescript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": ".ts/.mts/.cts/.tsx grammar selection; .tsx uses the TSX grammar.", "evidenceRefs": ["ev.grammar-pins"] },
+        { "languageId": "javascript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": ".js/.mjs/.cjs/.jsx via the JavaScript grammar.", "evidenceRefs": ["ev.grammar-pins"] },
+        { "languageId": "elixir", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": ".ex/.exs with pinned ABI validation at load.", "evidenceRefs": ["ev.el-d"] },
+        { "languageId": "verse", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Ordinal-ignore-case .verse suffix excluding .digest.verse; admitted root and provider scope.", "evidenceRefs": ["ev.verse-qual-02"] }
+      ]
+    },
+    {
+      "id": "declaration-discovery",
+      "name": "Declaration discovery",
+      "definition": "Discovery of named declarations (types, callables, members, variables) with containment and physical locations.",
+      "scope": "Language-specific declaration subset; not grammar completeness.",
+      "applicabilityCriteria": "Applies where the language has named declarations; the emitted subset is per feature cell.",
+      "terminology": ["supported", "partial", "structural"],
+      "relatedFeatures": [
+        "declaration.module", "declaration.namespace", "declaration.class", "declaration.struct",
+        "declaration.interface", "declaration.trait", "declaration.enum", "declaration.enum-member",
+        "declaration.type-alias", "declaration.callable", "declaration.constructor", "declaration.field",
+        "declaration.property", "declaration.parameter", "declaration.nested", "declaration.generic-parameter",
+        "declaration.anonymous-function", "declaration.merged"
+      ],
+      "runtimeLevel": false,
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "independently-qualified", "extent": "Classes, structs, interfaces, enums as types, callables incl. constructors, fields, properties, parameters, nested, locals; partial types share one symbol.", "limitations": ["enum members and type parameters omitted"], "evidenceRefs": ["ev.cs-d", "ev.csharp-correctness-owner-01"] },
+        { "languageId": "typescript", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Classes, interfaces, namespaces, aliases, enums (node only), functions/methods, identifier-named members, file-level variables.", "limitations": ["identifier-named members only", "parameters, generics, enum members and anonymous class identity not emitted"], "evidenceRefs": ["ev.ec-m", "ev.ec-c", "ev.ec-f", "ev.ec-5"] },
+        { "languageId": "javascript", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Classes, functions, constructor/methods/accessors, identifier-named fields, file-level variables.", "limitations": ["identifier-named members only", "parameters and generics not emitted"], "evidenceRefs": ["ev.ec-c", "ev.ec-f", "ev.ec-5"] },
+        { "languageId": "elixir", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Modules (defmodule/defprotocol) and named callables incl. macro/guard/delegate forms with written arity.", "limitations": ["structs, typespecs, parameters and defimpl not mapped"], "evidenceRefs": ["ev.el-d"] },
+        { "languageId": "verse", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Admitted modules, classes, interfaces, structs/enums containers, functions and typed fields.", "limitations": ["bounded admitted grammar", "enumerators, parametric forms and anonymous scopes excluded"], "evidenceRefs": ["ev.verse-qual-02"] }
+      ]
+    },
+    {
+      "id": "symbol-identity",
+      "name": "Symbol identity",
+      "definition": "How a stable symbol identity is assigned to a declaration and how same-name declarations converge or stay distinct.",
+      "scope": "Identity policy per language; see the ECMAScript identity document for TypeScript/JavaScript.",
+      "applicabilityCriteria": "Applies wherever declarations are emitted.",
+      "terminology": ["supported", "partial", "resolved", "structural"],
+      "relatedFeatures": ["declaration.merged"],
+      "runtimeLevel": false,
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["R"], "qualification": "independently-qualified", "extent": "Roslyn-symbol-derived SymbolId and qualified names; one symbol may carry several physical declarations (partial types).", "evidenceRefs": ["ev.cs-d", "ev.csharp-correctness-owner-01"] },
+        { "languageId": "typescript", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Path-scoped identity for classes, interfaces and file-level variables; owner-derived member identity.", "limitations": ["top-level functions, enums, namespaces and imports keep name-derived identity and may converge across files"], "evidenceRefs": ["ev.ec-c", "ev.ec-5", "ev.ecma-identity"] },
+        { "languageId": "javascript", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Path-scoped class/interface identity with owner-derived members.", "limitations": ["name-derived top-level identities converge across files"], "evidenceRefs": ["ev.ec-c", "ev.ecma-identity"] },
+        { "languageId": "elixir", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Name-derived module/function identity with written arity metadata.", "evidenceRefs": ["ev.el-d"] },
+        { "languageId": "verse", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Directory modules and explicit modules as scope; duplicate/uncertain declarations keep physical rows with ambiguity reported.", "limitations": ["stable lookup limited to uniquely established buckets", "overload candidates unkeyed"], "evidenceRefs": ["ev.verse-qual-02"] }
+      ]
+    },
+    {
+      "id": "qualified-lookup",
+      "name": "Qualified symbol lookup",
+      "definition": "Exact qualified-name lookup returning every matching candidate, with ambiguity preserved.",
+      "scope": "Runtime query surface over whatever identities the provider supplies.",
+      "applicabilityCriteria": "Applies to every provider; result determinism depends on symbol identity.",
+      "terminology": ["supported", "context-dependent"],
+      "relatedFeatures": [],
+      "runtimeLevel": true,
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["R"], "qualification": "fixture-verified", "extent": "Exact lookup over Roslyn-derived qualified names; candidate lists returned intact.", "evidenceRefs": ["ev.consumer-guide"] },
+        { "languageId": "typescript", "support": "C", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Exact lookup succeeds for path-scoped identities.", "limitations": ["name-derived top-level symbols can converge across files, so the same qualified name may match the wrong declaration"], "evidenceRefs": ["ev.consumer-guide", "ev.ecma-identity"] },
+        { "languageId": "javascript", "support": "C", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Exact lookup for path-scoped class identities.", "limitations": ["name-derived top-level identities converge across files"], "evidenceRefs": ["ev.consumer-guide", "ev.ecma-identity"] },
+        { "languageId": "elixir", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Exact lookup over module/function names; Elixir symbols carry the language property for discovery filters.", "evidenceRefs": ["ev.query-dogfood"] },
+        { "languageId": "verse", "support": "C", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Exact lookup for uniquely established declaration buckets.", "limitations": ["ambiguous or duplicate declarations are reported, not resolved to one identity"], "evidenceRefs": ["ev.verse-qual-02"] }
+      ]
+    },
+    {
+      "id": "containment",
+      "name": "Containment",
+      "definition": "Owner/member hierarchy edges (contains/declares) for bounded navigation.",
+      "scope": "Structural containment is not a resolved dependency.",
+      "applicabilityCriteria": "Applies wherever declarations are emitted.",
+      "terminology": ["supported", "structural"],
+      "relatedFeatures": ["relationship.contains", "relationship.declares"],
+      "runtimeLevel": false,
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Smallest indexed owner with qualified names; partial types nested.", "evidenceRefs": ["ev.cs-d"] },
+        { "languageId": "typescript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Module/class/interface containment for emitted members.", "evidenceRefs": ["ev.ec-d", "ev.ec-m", "ev.ec-c"] },
+        { "languageId": "javascript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Class and file containment for emitted members.", "evidenceRefs": ["ev.ec-d", "ev.ec-c"] },
+        { "languageId": "elixir", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Module containment of function declarations; declarations cover whole definitions.", "evidenceRefs": ["ev.el-d"] },
+        { "languageId": "verse", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Smallest admitted owner with exact source ranges.", "evidenceRefs": ["ev.verse-qual-02"] }
+      ]
+    },
+    {
+      "id": "invocation-discovery",
+      "name": "Invocation discovery",
+      "definition": "Discovery of call sites: resolved bound calls (C#) or written invocation spellings (structural providers).",
+      "scope": "Resolved calls and structural invocation names are distinct evidence classes.",
+      "applicabilityCriteria": "Applies wherever call grammar is admitted.",
+      "terminology": ["supported", "resolved", "structural"],
+      "relatedFeatures": ["relationship.calls", "relationship.invokes-name"],
+      "runtimeLevel": false,
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["R"], "qualification": "independently-qualified", "extent": "Ordinary, implicit, constructor-initializer, generic, extension and interface-dispatch calls resolved to definitions.", "limitations": ["no invokes-name structural edge is emitted", "interface dispatch binds to the interface member"], "evidenceRefs": ["ev.cs-r", "ev.csharp-correctness-owner-01"] },
+        { "languageId": "typescript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "invokes-name for call/new spellings, including field initializers and static blocks attributed per policy.", "limitations": ["never resolves to a callee", "JSX and control forms excluded"], "evidenceRefs": ["ev.ec-i"] },
+        { "languageId": "javascript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "invokes-name for call/new spellings; literal require becomes an import, not an invocation.", "limitations": ["never resolves to a callee", "JSX elements and dynamic targets excluded"], "evidenceRefs": ["ev.ec-i"] },
+        { "languageId": "elixir", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "invokes-name excluding definition heads, attributes and control forms; .exs invocations scoped to their file.", "limitations": ["never resolves to a callee"], "evidenceRefs": ["ev.el-i"] },
+        { "languageId": "verse", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Admitted identifier or dotted callee with complete parenthesized arguments at exact callee ranges.", "limitations": ["no resolved calls", "bracket and failure forms recognized but not extracted"], "evidenceRefs": ["ev.verse-qual-02"] }
+      ]
+    },
+    {
+      "id": "resolved-calls",
+      "name": "Resolved calls",
+      "definition": "Caller/callee edges bound by a language-aware semantic model within a documented analysis context.",
+      "scope": "Feature-specific: resolved calls imply nothing about types, references or runtime dispatch.",
+      "applicabilityCriteria": "Applies only to providers with an authoritative analysis context.",
+      "terminology": ["resolved"],
+      "relatedFeatures": ["relationship.calls"],
+      "runtimeLevel": false,
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["R"], "qualification": "independently-qualified", "extent": "Internal and cross-project calls with overload, generic, extension and interface-dispatch handling.", "limitations": ["bounded by the constructed compilation context", "no complete runtime dispatch claim"], "evidenceRefs": ["ev.cs-r", "ev.stage2-acceptance"] },
+        { "languageId": "typescript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "negative-evidence", "extent": "Not implemented; negative fixture assertions pin this.", "improvementRefs": ["li-ecm-07"], "evidenceRefs": ["ev.ec-i"] },
+        { "languageId": "javascript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "negative-evidence", "extent": "Not implemented; negative fixture assertions pin this.", "improvementRefs": ["li-ecm-07"], "evidenceRefs": ["ev.ec-i"] },
+        { "languageId": "elixir", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "negative-evidence", "extent": "Not implemented.", "evidenceRefs": ["ev.el-i"] },
+        { "languageId": "verse", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Out of scope for the bounded profile." }
+      ]
+    },
+    {
+      "id": "reference-resolution",
+      "name": "Reference discovery and resolution",
+      "definition": "Symbol usages bound to their declaration for change impact.",
+      "scope": "Resolved references are C#-only today; structural mentions are a separate, weaker fact.",
+      "applicabilityCriteria": "Applies wherever symbol binding is possible.",
+      "terminology": ["supported", "resolved"],
+      "relatedFeatures": ["relationship.references"],
+      "runtimeLevel": false,
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["R"], "qualification": "independently-qualified", "extent": "References attributed to the smallest indexed owner.", "limitations": ["repeated uses may consolidate into one edge", "returns/accepts type roles unproduced"], "evidenceRefs": ["ev.cs-r", "ev.stage2-acceptance"], "improvementRefs": ["li-cs-01"] },
+        { "languageId": "typescript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "negative-evidence", "extent": "No resolved references; name mentions are not references.", "improvementRefs": ["li-ecm-07"], "evidenceRefs": ["ev.ec-i"] },
+        { "languageId": "javascript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "negative-evidence", "extent": "No resolved references.", "improvementRefs": ["li-ecm-07"], "evidenceRefs": ["ev.ec-i"] },
+        { "languageId": "elixir", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "negative-evidence", "extent": "No resolved references.", "evidenceRefs": ["ev.el-i"] },
+        { "languageId": "verse", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "verse-mentions-name records written spellings only, not bound references." }
+      ]
+    },
+    {
+      "id": "import-discovery",
+      "name": "Import discovery",
+      "definition": "Written dependency/import scope: import edges with written specifiers, local names and form metadata.",
+      "scope": "Written imports are structural facts even when the target file resolves.",
+      "applicabilityCriteria": "Applies wherever the language has import-like constructs.",
+      "terminology": ["structural", "resolved"],
+      "relatedFeatures": ["module.import", "relationship.alias"],
+      "runtimeLevel": false,
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St", "R"], "qualification": "fixture-verified", "extent": "Imports with alias, static, global and scope metadata resolved in the compilation context.", "evidenceRefs": ["ev.cs-r"] },
+        { "languageId": "typescript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "accepted-with-qualifications", "extent": "Written imports incl. type-only flags, local names and per-specifier spans (EC-6D fact inventory).", "limitations": ["import-to-symbol binding is not established"], "evidenceRefs": ["ev.ec6d-impl", "ev.ec6d-owner-02"], "improvementRefs": ["li-ecm-07"] },
+        { "languageId": "javascript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "ESM imports and literal require as imports to placeholder type nodes.", "limitations": ["dynamic require cannot establish an import", "import binding names not retained pre-EC-6D"], "evidenceRefs": ["ev.ec-i"] },
+        { "languageId": "elixir", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "alias/import/require/use observe written module targets.", "limitations": ["aliases are not expanded into bound references"], "evidenceRefs": ["ev.el-i"], "improvementRefs": ["li-elx-05"] },
+        { "languageId": "verse", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Complete written using with absolute admitted path and exact span.", "limitations": ["target unresolved"], "evidenceRefs": ["ev.verse-qual-02"] }
+      ]
+    },
+    {
+      "id": "module-resolution",
+      "name": "Module resolution",
+      "definition": "Mapping a written module specifier to an indexed target file under a documented policy.",
+      "scope": "Policy-scoped: a resolved target file is not a bound symbol.",
+      "applicabilityCriteria": "Applies where the language has module specifiers and the policy can match them.",
+      "terminology": ["resolved", "policy-scoped"],
+      "relatedFeatures": ["module.import", "javascript.commonjs"],
+      "runtimeLevel": false,
+      "cells": [
+        { "languageId": "csharp", "support": "C", "applicability": "applicable", "coverage": "verified", "evidence": ["R"], "qualification": "fixture-verified", "extent": "Project references resolved within the analyzed compilation context; not a language module resolver.", "limitations": ["MSBuild conditions unevaluated", "no package-manifest resolution"], "evidenceRefs": ["ev.cs-r"] },
+        { "languageId": "typescript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["R"], "qualification": "accepted-with-qualifications", "notes": "policy-scoped file target only", "extent": "relative-v1 policy: exact suffixes, ordered language suffixes and index files, within the plugin's own inventory.", "limitations": ["bare specifiers and packages never resolve", "escaped specifiers rejected"], "evidenceRefs": ["ev.ec-6b"] },
+        { "languageId": "javascript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["R"], "qualification": "accepted-with-qualifications", "notes": "policy-scoped file target only", "extent": "relative-v1 policy incl. literal require.", "limitations": ["bare specifiers and packages never resolve", "escaped specifiers rejected"], "evidenceRefs": ["ev.ec-6b"] },
+        { "languageId": "elixir", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Module targets observed but never resolved.", "improvementRefs": ["li-elx-05"] },
+        { "languageId": "verse", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Written using paths remain unresolved spellings.", "improvementRefs": ["li-vrs-01"] }
+      ]
+    },
+    {
+      "id": "export-intelligence",
+      "name": "Export intelligence",
+      "definition": "Public export-name surface observed for module consumers.",
+      "scope": "Positive-only observations; never an effective-surface completeness claim.",
+      "applicabilityCriteria": "Applies where the language has module exports.",
+      "terminology": ["partial", "structural"],
+      "relatedFeatures": ["module.export"],
+      "runtimeLevel": false,
+      "cells": [
+        { "languageId": "csharp", "support": "NA", "applicability": "not-applicable", "coverage": "not-applicable", "evidence": [], "qualification": "not-applicable", "extent": "C# has no module export graph; access queries are a separate surface." },
+        { "languageId": "typescript", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "accepted-with-qualifications", "extent": "One module-scoped export entry per supported exported name plus one Structural exports edge per written occurrence (allowlist).", "limitations": ["re-export publication, export =, import binding and completeness excluded"], "evidenceRefs": ["ev.ec-6c2"], "improvementRefs": ["li-ecm-06"] },
+        { "languageId": "javascript", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "accepted-with-qualifications", "extent": "Same structural export publication allowlist; EC-5 direct-export modifier metadata on file variables.", "limitations": ["CommonJS export assignment excluded", "no declaration attribution or binding"], "evidenceRefs": ["ev.ec-6c2"], "improvementRefs": ["li-ecm-09"] },
+        { "languageId": "elixir", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Not implemented." },
+        { "languageId": "verse", "support": "NA", "applicability": "not-applicable", "coverage": "not-applicable", "evidence": [], "qualification": "not-applicable", "extent": "Verse has no module export construct in the admitted grammar." }
+      ]
+    },
+    {
+      "id": "type-intelligence",
+      "name": "Type intelligence",
+      "definition": "Type declarations, type uses and type relationships beyond syntax spelling.",
+      "scope": "Resolved type uses (C#) versus written type names (structural) are distinct.",
+      "applicabilityCriteria": "Applies wherever the language has a type system worth querying.",
+      "terminology": ["partial", "resolved", "structural"],
+      "relatedFeatures": ["type.reference", "declaration.type-alias", "declaration.generic-parameter", "type.union", "type.intersection", "type.mapped", "type.conditional"],
+      "runtimeLevel": false,
+      "cells": [
+        { "languageId": "csharp", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["R"], "qualification": "independently-qualified", "extent": "Bound type uses carried on references (parameter/return/base/attribute sites where resolved).", "limitations": ["no type-parameter nodes or instantiated graph", "returns/accepts NotProduced"], "evidenceRefs": ["ev.cs-r"], "improvementRefs": ["li-cs-05"] },
+        { "languageId": "typescript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "No compiler-equivalent type resolution; alias names only.", "improvementRefs": ["li-ecm-07"] },
+        { "languageId": "javascript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "No type intelligence for plain JavaScript." },
+        { "languageId": "elixir", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Typespecs and type definitions are skipped.", "improvementRefs": ["li-elx-02"] },
+        { "languageId": "verse", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "notes": "written names only", "extent": "Simple written type names and dotted chains published as source mentions.", "limitations": ["no resolved types"], "evidenceRefs": ["ev.verse-qual-02"] }
+      ]
+    },
+    {
+      "id": "dependency-relationships",
+      "name": "Dependency relationships",
+      "definition": "Project and package dependency edges for architecture and impact analysis.",
+      "scope": "Declared syntax versus evaluated restore are deliberately distinct.",
+      "applicabilityCriteria": "Applies where project or package manifests are analyzed.",
+      "terminology": ["structural", "resolved"],
+      "relatedFeatures": ["relationship.depends-on"],
+      "runtimeLevel": false,
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St", "R"], "qualification": "fixture-verified", "extent": "Project references (Resolved in the constructed context) plus syntax-derived package nodes with version/condition metadata.", "limitations": ["not an evaluated NuGet restore", "no transitive closure"], "evidenceRefs": ["ev.cs-p"], "improvementRefs": ["li-cs-02", "li-cs-03"] },
+        { "languageId": "typescript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "No package or project dependency facts.", "improvementRefs": ["li-ecm-08"] },
+        { "languageId": "javascript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "No package or project dependency facts.", "improvementRefs": ["li-ecm-08"] },
+        { "languageId": "elixir", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "mix.exs is not analyzed.", "improvementRefs": ["li-elx-06"] },
+        { "languageId": "verse", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "No dependency facts; directory membership is scope, not dependency." }
+      ]
+    },
+    {
+      "id": "project-analysis",
+      "name": "Project-level analysis",
+      "definition": "Analysis scoped to a project or module boundary rather than a single file.",
+      "scope": "Project graphs, test identification, per-unit coverage and bounded per-scope joins.",
+      "applicabilityCriteria": "Applies where a project model or scope unit exists.",
+      "terminology": ["supported", "partial", "derived"],
+      "relatedFeatures": ["relationship.depends-on", "declaration.module"],
+      "runtimeLevel": false,
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St", "R", "D"], "qualification": "fixture-verified", "extent": "Project discovery, project references, per-project coverage entries, test-project allowlist and exercised-by derivation, public surface by project.", "limitations": ["lightweight unevaluated project model"], "evidenceRefs": ["ev.cs-p"] },
+        { "languageId": "typescript", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "accepted-with-qualifications", "extent": "EC-6D joins span files within one publication: interface implementations plus importing consumers.", "limitations": ["no package.json/workspace intelligence"], "evidenceRefs": ["ev.ec6d-owner-02"], "improvementRefs": ["li-ecm-08"] },
+        { "languageId": "javascript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "No project-level join beyond per-file units." },
+        { "languageId": "elixir", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Mix projects are not analyzed.", "improvementRefs": ["li-elx-06"] },
+        { "languageId": "verse", "support": "P", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "One atomically replaced Verse scope unit per admitted project scope; split independently scoped projects at intake.", "limitations": ["no package authority"], "evidenceRefs": ["ev.verse-qual-02"] }
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "name": "Diagnostics",
+      "definition": "Published diagnostics and partial-coverage signals distinguishing understood facts from unknown regions.",
+      "scope": "Runtime capability; availability is independent of declaration extraction.",
+      "applicabilityCriteria": "Applies to every provider.",
+      "terminology": ["supported"],
+      "relatedFeatures": [],
+      "runtimeLevel": true,
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Roslyn diagnostics with unresolved-diagnostic classification.", "evidenceRefs": ["ev.cs-d"] },
+        { "languageId": "typescript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "typescript.parse-error with partial coverage flags across the session.", "evidenceRefs": ["ev.ec-d"] },
+        { "languageId": "javascript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "javascript.parse-error with partial coverage flags.", "evidenceRefs": ["ev.ec-d"] },
+        { "languageId": "elixir", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "elixir.parse-error; undecodable files warn and clear their units.", "evidenceRefs": ["ev.el-d"] },
+        { "languageId": "verse", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Diagnostic evidence distinguishes partial or unavailable regions; up to 2,048 retained diagnostic sites.", "evidenceRefs": ["ev.verse-qual-02"] }
+      ]
+    },
+    {
+      "id": "partial-source",
+      "name": "Partial-source handling",
+      "definition": "Behavior when a source file is incomplete or partially parseable.",
+      "scope": "Valid understood facts are retained; unsupported regions are reported, never fabricated.",
+      "applicabilityCriteria": "Applies to every provider; mechanism differs.",
+      "terminology": ["supported", "context-dependent"],
+      "relatedFeatures": [],
+      "runtimeLevel": true,
+      "cells": [
+        { "languageId": "csharp", "support": "C", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Roslyn error-tolerant parsing yields a tree with diagnostics; semantic accuracy in malformed regions is not separately qualified.", "limitations": ["no dedicated partial-file recovery fixture"], "evidenceRefs": ["ev.cs-d"] },
+        { "languageId": "typescript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Valid facts retained; parse error marks produced kinds Partial.", "evidenceRefs": ["ev.ec-m", "ev.ec-c"] },
+        { "languageId": "javascript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Valid facts retained incl. the .mjs pipeline.", "evidenceRefs": ["ev.ec-5"] },
+        { "languageId": "elixir", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Valid sibling facts retained; undecodable units clear with a warning.", "evidenceRefs": ["ev.el-i"] },
+        { "languageId": "verse", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Only independently bounded declarations and uses are kept; unsupported regions are diagnosed.", "evidenceRefs": ["ev.verse-qual-02"] }
+      ]
+    },
+    {
+      "id": "incremental-indexing",
+      "name": "Incremental indexing",
+      "definition": "Source-hash and plugin-version planning that replaces only changed units and publishes atomically.",
+      "scope": "Runtime capability; each plugin chooses its replacement unit.",
+      "applicabilityCriteria": "Applies to every provider.",
+      "terminology": ["supported"],
+      "relatedFeatures": [],
+      "runtimeLevel": true,
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Project-scoped replacement units; stale facts removed on rebind.", "evidenceRefs": ["ev.cs-d"] },
+        { "languageId": "typescript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Per-file units plus a rebuilt {language}:modules resolver unit; profile revisions invalidate prior manifests.", "evidenceRefs": ["ev.ec-6b"] },
+        { "languageId": "javascript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Per-file units plus the modules unit.", "evidenceRefs": ["ev.ec-6b"] },
+        { "languageId": "elixir", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Per-file units; undecodable units cleared.", "evidenceRefs": ["ev.el-i"] },
+        { "languageId": "verse", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Every changed run recomputes the whole Verse projection atomically.", "limitations": ["no incremental projection"], "evidenceRefs": ["ev.verse-qual-02"] }
+      ]
+    },
+    {
+      "id": "impact-analysis",
+      "name": "Impact analysis",
+      "definition": "Bounded forward/reverse dependency traversal and affected-test queries over the published graph.",
+      "scope": "Traversal presets (references/calls/implementations/inherits/depends-on) plus language-specific bounded joins.",
+      "applicabilityCriteria": "Applies to every provider; depth and usefulness depend on edge availability.",
+      "terminology": ["supported", "partial", "resolved", "derived"],
+      "relatedFeatures": [],
+      "runtimeLevel": true,
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["R", "D"], "qualification": "fixture-verified", "extent": "GetImpactSetAsync/GetImpactSetsAsync over resolved edges; GetAffectedTestsAsync over exercised-by.", "limitations": ["empty impact is never proof of safety"], "evidenceRefs": ["ev.cs-p"] },
+        { "languageId": "typescript", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "accepted-with-qualifications", "extent": "Interface impact V1 (confirmed implementations, consumers, unknowns) plus structural traversals.", "limitations": ["no resolved call/reference impact", "one-hop bound"], "evidenceRefs": ["ev.ec6d-owner-02"] },
+        { "languageId": "javascript", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Structural traversals (imports/heritage) only.", "evidenceRefs": ["ev.ec-i"] },
+        { "languageId": "elixir", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Structural traversals (imports/contains) only.", "evidenceRefs": ["ev.el-i"] },
+        { "languageId": "verse", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Revision comparison over two indexed snapshots (additions/removals/shape changes).", "limitations": ["no rename identity", "no semantic impact"], "evidenceRefs": ["ev.verse-qual-02"] }
+      ]
+    },
+    {
+      "id": "mcp-query",
+      "name": "MCP query applicability",
+      "definition": "Whether the provider surface is directly applicable to a Model Context Protocol host.",
+      "scope": "Andirit ships no MCP surface in this release; it is a library a host may embed. MCP exposure is a documented future gate, not current functionality.",
+      "applicabilityCriteria": "Applies to every language through the shared library surface.",
+      "terminology": ["not-implemented"],
+      "relatedFeatures": [],
+      "runtimeLevel": true,
+      "cells": [
+        { "languageId": "csharp", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "No MCP surface in this release." },
+        { "languageId": "typescript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "No MCP surface in this release." },
+        { "languageId": "javascript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "No MCP surface in this release." },
+        { "languageId": "elixir", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "No MCP surface in this release." },
+        { "languageId": "verse", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "No MCP surface in this release; external MCP transport is not independently qualified." }
+      ]
+    }
+  ],"features": [
+    {
+      "id": "declaration.module",
+      "name": "Module declaration",
+      "definition": "Module/package/crate boundaries for navigation and ownership.",
+      "origin": "language-feature-matrix",
+      "limitations": ["module identity convention undecided; package/crate/module are not interchangeable"],
+      "evidenceRefs": ["ev.cs-d", "ev.ec-d", "ev.el-d"],
+      "cells": [
+        { "languageId": "csharp", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Project and file nodes with declarations; no dedicated module identity.", "evidenceRefs": ["ev.cs-d"] },
+        { "languageId": "typescript", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "File nodes act as module boundaries; no module-scoped identity registry.", "evidenceRefs": ["ev.ec-d"] },
+        { "languageId": "javascript", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "File nodes act as module boundaries.", "evidenceRefs": ["ev.ec-d"] },
+        { "languageId": "elixir", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "defmodule/defprotocol map to type nodes.", "evidenceRefs": ["ev.el-d"] },
+        { "languageId": "verse", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Repository-local directory modules and explicit named modules; no package authority.", "evidenceRefs": ["ev.verse-qual-02"] }
+      ],
+      "notApplicableLanguages": []
+    },
+    {
+      "id": "declaration.namespace",
+      "name": "Namespace declaration",
+      "definition": "Named scopes for qualified symbol discovery.",
+      "origin": "language-feature-matrix",
+      "limitations": ["lexical nesting is not dependency or import binding"],
+      "evidenceRefs": ["ev.cs-d", "ev.ec-d"],
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Namespaces incl. file-scoped forms with contains/declares.", "evidenceRefs": ["ev.cs-d"] },
+        { "languageId": "typescript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "TypeScript namespace declarations.", "evidenceRefs": ["ev.ec-d"] }
+      ],
+      "notApplicableLanguages": ["javascript", "elixir", "verse"]
+    },
+    {
+      "id": "declaration.class",
+      "name": "Class declaration",
+      "definition": "Class identities for member discovery and impact.",
+      "origin": "language-feature-matrix",
+      "limitations": ["no universal class discriminator; structural identity is path-scoped for ECMAScript"],
+      "evidenceRefs": ["ev.cs-d", "ev.ec-c", "ev.verse-qual-02"],
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Named/nested/abstract/partial classes with containment.", "evidenceRefs": ["ev.cs-d"] },
+        { "languageId": "typescript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Path-scoped class identity; duplicate same-file declarations converge with separate declarations.", "limitations": ["class expressions keep name-based form"], "evidenceRefs": ["ev.ec-c"] },
+        { "languageId": "javascript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Path-scoped class identity incl. constructors and combined static accessors.", "evidenceRefs": ["ev.ec-c"] },
+        { "languageId": "verse", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Named non-parametric classes with admitted members.", "limitations": ["no hierarchy proof"], "evidenceRefs": ["ev.verse-qual-02"] }
+      ],
+      "notApplicableLanguages": ["elixir"]
+    },
+    {
+      "id": "declaration.struct",
+      "name": "Struct declaration",
+      "definition": "Value/record-like aggregate owners where the language has structs.",
+      "origin": "language-feature-matrix",
+      "limitations": ["struct/value semantics need a convention"],
+      "cells": [
+        { "languageId": "csharp", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "inspected", "extent": "Struct declarations as type nodes; not independently fully asserted.", "evidenceRefs": ["ev.cs-d"] },
+        { "languageId": "elixir", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "defstruct has no dedicated mapping.", "improvementRefs": ["li-elx-01"] },
+        { "languageId": "verse", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Named struct container with supported fields.", "limitations": ["enumerator binding deferred"], "evidenceRefs": ["ev.verse-qual-02"], "improvementRefs": ["li-vrs-02"] }
+      ],
+      "notApplicableLanguages": ["typescript", "javascript"]
+    },
+    {
+      "id": "declaration.interface",
+      "name": "Interface declaration",
+      "definition": "Explicit contract declarations for implementation discovery.",
+      "origin": "language-feature-matrix",
+      "limitations": ["protocol equivalence is limited; implementation is a separate feature"],
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Interface declarations with members and explicit implementation edges.", "evidenceRefs": ["ev.cs-r"] },
+        { "languageId": "typescript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Path-scoped interfaces with identifier-named member signatures.", "evidenceRefs": ["ev.ec-m"] },
+        { "languageId": "elixir", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "inspected", "extent": "defprotocol maps to a type node.", "limitations": ["defimpl not mapped", "protocol implementation not established"], "evidenceRefs": ["ev.el-d"], "improvementRefs": ["li-elx-03"] },
+        { "languageId": "verse", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Named interfaces with admitted function signatures.", "limitations": ["no conformance or dispatch"], "evidenceRefs": ["ev.verse-qual-02"] }
+      ],
+      "notApplicableLanguages": ["javascript"]
+    },
+    {
+      "id": "declaration.trait",
+      "name": "Trait declaration",
+      "definition": "Reusable trait contracts for Rust comprehension.",
+      "origin": "language-feature-matrix",
+      "limitations": ["Rust-specific feature scope; assess representation before extending vocabulary"],
+      "cells": [],
+      "notApplicableLanguages": ["csharp", "typescript", "javascript", "elixir", "verse"]
+    },
+    {
+      "id": "declaration.enum",
+      "name": "Enum declaration",
+      "definition": "Named finite-domain type for symbol search.",
+      "origin": "language-feature-matrix",
+      "limitations": ["an enum node does not imply members or values"],
+      "cells": [
+        { "languageId": "csharp", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "inspected", "extent": "Enum declarations as type nodes; member extraction omitted by the selector.", "limitations": ["no enum members"], "evidenceRefs": ["ev.cs-d"], "improvementRefs": ["li-cs-04"] },
+        { "languageId": "typescript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Enum declarations as nodes.", "limitations": ["enum bodies walked but members not emitted"], "evidenceRefs": ["ev.ec-d"], "improvementRefs": ["li-ecm-01"] },
+        { "languageId": "verse", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Named enum container recognized.", "limitations": ["enumerator binding deferred"], "evidenceRefs": ["ev.verse-qual-02"], "improvementRefs": ["li-vrs-02"] }
+      ],
+      "notApplicableLanguages": ["javascript", "elixir"]
+    },
+    {
+      "id": "declaration.enum-member",
+      "name": "Enum member declaration",
+      "definition": "Individual named cases for references and change impact.",
+      "origin": "language-feature-matrix",
+      "limitations": ["values only from authoritative evaluation or literal syntax with provenance"],
+      "cells": [
+        { "languageId": "csharp", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "EnumMemberDeclarationSyntax omitted by the symbol selector.", "improvementRefs": ["li-cs-04"] },
+        { "languageId": "typescript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "No enum-member handler.", "improvementRefs": ["li-ecm-01"] },
+        { "languageId": "verse", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Enumerators deferred in the profile.", "improvementRefs": ["li-vrs-02"] }
+      ],
+      "notApplicableLanguages": ["javascript", "elixir"]
+    },
+    {
+      "id": "declaration.type-alias",
+      "name": "Type alias declaration",
+      "definition": "Named type synonym for navigation.",
+      "origin": "language-feature-matrix",
+      "limitations": ["no inferred target binding or expanded type expression"],
+      "cells": [
+        { "languageId": "csharp", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Using aliases are covered as relationship metadata, not alias declarations.", "improvementRefs": ["li-elx-02"] },
+        { "languageId": "typescript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Alias declarations as type nodes with exact locations.", "limitations": ["alias target meaning is not extracted"], "evidenceRefs": ["ev.ec-d"], "improvementRefs": ["li-elx-02"] },
+        { "languageId": "elixir", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "@type/@opaque skipped.", "improvementRefs": ["li-elx-02"] },
+        { "languageId": "verse", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "No alias declarations in the admitted grammar." }
+      ],
+      "notApplicableLanguages": ["javascript"]
+    },
+    {
+      "id": "declaration.callable",
+      "name": "Callable declaration",
+      "definition": "Functions/methods for lookup and caller analysis.",
+      "origin": "language-feature-matrix",
+      "limitations": ["overload identity and receiver ownership are provider-specific"],
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Top-level, member, local, generator and extension forms with parameters.", "evidenceRefs": ["ev.cs-d"] },
+        { "languageId": "typescript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Functions, methods, accessors, overload signatures and arrow/function-expression callables.", "evidenceRefs": ["ev.ec-d", "ev.ec-c"] },
+        { "languageId": "javascript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Functions, methods, accessors and named expression callables.", "evidenceRefs": ["ev.ec-d", "ev.ec-c"] },
+        { "languageId": "elixir", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "def/defp/defmacro/defguard/defdelegate forms with written arity.", "evidenceRefs": ["ev.el-d"] },
+        { "languageId": "verse", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Admitted nonparametric functions and methods with simple parameters.", "evidenceRefs": ["ev.verse-qual-02"] }
+      ],
+      "notApplicableLanguages": []
+    },
+    {
+      "id": "declaration.constructor",
+      "name": "Constructor declaration",
+      "definition": "Construction entry points and initialization impact.",
+      "origin": "language-feature-matrix",
+      "limitations": ["implicit constructors may have no indexed declaration"],
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Explicit constructors and initializer calls.", "evidenceRefs": ["ev.cs-r"] },
+        { "languageId": "typescript", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "JavaScript-style constructor methods on classes.", "evidenceRefs": ["ev.ec-c"] },
+        { "languageId": "javascript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Constructor methods.", "evidenceRefs": ["ev.ec-c"] }
+      ],
+      "notApplicableLanguages": ["elixir", "verse"]
+    },
+    {
+      "id": "declaration.field",
+      "name": "Field declaration",
+      "definition": "Stored members and named file-level variables for state and reference discovery.",
+      "origin": "language-feature-matrix",
+      "limitations": ["written const does not imply immutable values; ambient declare variables excluded"],
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Static/instance/private fields with constant values where literal.", "evidenceRefs": ["ev.cs-d"] },
+        { "languageId": "typescript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Class fields as property members plus file-level variables as field nodes (EC-5).", "limitations": ["computed, string, numeric and private names skipped"], "evidenceRefs": ["ev.ec-f", "ev.ec-5"] },
+        { "languageId": "javascript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Class fields and .mjs/.js file-level variables.", "limitations": ["computed and private names skipped"], "evidenceRefs": ["ev.ec-f", "ev.ec-5"] },
+        { "languageId": "elixir", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "No field mapping.", "improvementRefs": ["li-elx-01"] },
+        { "languageId": "verse", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Module and type fields with simple written types and var marker.", "limitations": ["local binders and destructured scope excluded"], "evidenceRefs": ["ev.verse-qual-02"] }
+      ],
+      "notApplicableLanguages": []
+    },
+    {
+      "id": "declaration.property",
+      "name": "Property declaration",
+      "definition": "Accessor-backed or declared properties for public-surface queries.",
+      "origin": "language-feature-matrix",
+      "limitations": ["language accessor/descriptor semantics vary"],
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Properties incl. get/set/indexer/auto forms.", "evidenceRefs": ["ev.cs-d"] },
+        { "languageId": "typescript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Interface property signatures and class fields as property members.", "evidenceRefs": ["ev.ec-m", "ev.ec-f"] },
+        { "languageId": "javascript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Class fields as property members.", "evidenceRefs": ["ev.ec-f"] },
+        { "languageId": "verse", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "No property construct distinct from fields." }
+      ],
+      "notApplicableLanguages": ["elixir"]
+    },
+    {
+      "id": "declaration.parameter",
+      "name": "Parameter declaration",
+      "definition": "Callable inputs for signature navigation.",
+      "origin": "language-feature-matrix",
+      "limitations": ["destructuring, receiver and default arguments need scoped rules"],
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Named parameters with positions and owners.", "evidenceRefs": ["ev.cs-d"] },
+        { "languageId": "typescript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Parameters not emitted.", "improvementRefs": ["li-ecm-02"] },
+        { "languageId": "javascript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Parameters not emitted.", "improvementRefs": ["li-ecm-02"] },
+        { "languageId": "elixir", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Parameters not emitted.", "improvementRefs": ["li-elx-01"] },
+        { "languageId": "verse", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Parameter lists are not joined into declarations.", "improvementRefs": ["li-ecm-02"] }
+      ],
+      "notApplicableLanguages": []
+    },
+    {
+      "id": "declaration.nested",
+      "name": "Nested declaration",
+      "definition": "Nested owners to connect source locations to enclosing symbols.",
+      "origin": "language-feature-matrix",
+      "limitations": ["anonymous callbacks need identity before claiming independent ownership"],
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Nested types and local functions as call owners.", "evidenceRefs": ["ev.cs-r"] },
+        { "languageId": "typescript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Nested classes retain their owner.", "evidenceRefs": ["ev.ec-c"] },
+        { "languageId": "javascript", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Nested class declarations retain their owner.", "limitations": ["inline callbacks attributed to the surrounding scope"], "evidenceRefs": ["ev.ec-c"], "improvementRefs": ["li-ecm-10"] },
+        { "languageId": "elixir", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Declarations cover whole definitions (enclosing-symbol support).", "limitations": ["anonymous functions have no independent identity"], "evidenceRefs": ["ev.el-d"] },
+        { "languageId": "verse", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Explicit module child scopes and admitted nesting.", "evidenceRefs": ["ev.verse-qual-02"] }
+      ],
+      "notApplicableLanguages": []
+    },
+    {
+      "id": "declaration.generic-parameter",
+      "name": "Generic parameter declaration",
+      "definition": "Type parameters and constraints for generic API comprehension.",
+      "origin": "language-feature-matrix",
+      "limitations": ["resolved instantiation is a different feature"],
+      "cells": [
+        { "languageId": "csharp", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Type parameters omitted; generic calls normalize to definitions.", "improvementRefs": ["li-cs-05"] },
+        { "languageId": "typescript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Generic parameters not extracted.", "improvementRefs": ["li-ecm-03"] },
+        { "languageId": "javascript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Generics are not a JavaScript construct; TypeScript generic handling is the capability.", "improvementRefs": ["li-ecm-03"] },
+        { "languageId": "verse", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Parametric forms omitted.", "improvementRefs": ["li-vrs-03"] }
+      ],
+      "notApplicableLanguages": ["elixir"]
+    },
+    {
+      "id": "declaration.anonymous-function",
+      "name": "Anonymous function declaration",
+      "definition": "Lambda/function-expression identities and body ownership.",
+      "origin": "language-feature-matrix",
+      "limitations": ["stable anonymous identity needs design"],
+      "cells": [
+        { "languageId": "csharp", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Lambdas omitted by the selector." },
+        { "languageId": "typescript", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Named variable values receive callables; inline callbacks do not.", "limitations": ["no independent identity for inline callbacks"], "evidenceRefs": ["ev.ec-d"], "improvementRefs": ["li-ecm-10"] },
+        { "languageId": "javascript", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Named function expressions receive callables.", "limitations": ["no independent identity for inline callbacks"], "evidenceRefs": ["ev.ec-d"], "improvementRefs": ["li-ecm-10"] },
+        { "languageId": "elixir", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Anonymous functions have no identity (stoplist).", "improvementRefs": ["li-ecm-10"] },
+        { "languageId": "verse", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Anonymous and local scopes unsupported (CV25)." }
+      ],
+      "notApplicableLanguages": []
+    },
+    {
+      "id": "declaration.merged",
+      "name": "Merged declaration",
+      "definition": "One symbol with several physical declarations.",
+      "origin": "language-feature-matrix",
+      "limitations": ["convergence does not verify legal declaration merging"],
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Partial types share one symbol with per-declaration metadata.", "evidenceRefs": ["ev.cs-d"] },
+        { "languageId": "typescript", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Same-file same-name declarations converge with retained physical occurrences.", "limitations": ["legal merging not verified"], "evidenceRefs": ["ev.ec-c", "ev.ec-5"], "improvementRefs": ["li-ecm-04"] },
+        { "languageId": "javascript", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Same-file same-name variables share a candidate identity.", "limitations": ["conflicting same-file modifiers are a documented limitation"], "evidenceRefs": ["ev.ec-5"], "improvementRefs": ["li-ecm-04"] },
+        { "languageId": "elixir", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Same name/arity function clauses are separate written occurrences.", "limitations": ["clause-level semantics not extracted"], "evidenceRefs": ["ev.el-d"] },
+        { "languageId": "verse", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Duplicate declarations retain physical rows with ambiguity reported.", "limitations": ["no merging claim"], "evidenceRefs": ["ev.verse-qual-02"] }
+      ],
+      "notApplicableLanguages": []
+    },
+    {
+      "id": "relationship.contains",
+      "name": "Containment relationship",
+      "definition": "Owner/member hierarchy for bounded navigation.",
+      "origin": "language-feature-matrix",
+      "limitations": ["containment is not a resolved dependency"],
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Smallest indexed owner, no self-edge.", "evidenceRefs": ["ev.cs-d"] },
+        { "languageId": "typescript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Module/class/interface containment.", "evidenceRefs": ["ev.ec-d"] },
+        { "languageId": "javascript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Class and file containment.", "evidenceRefs": ["ev.ec-d"] },
+        { "languageId": "elixir", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Module containment of functions.", "evidenceRefs": ["ev.el-d"] },
+        { "languageId": "verse", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Smallest admitted owner.", "evidenceRefs": ["ev.verse-qual-02"] }
+      ],
+      "notApplicableLanguages": []
+    },
+    {
+      "id": "relationship.declares",
+      "name": "Declares relationship",
+      "definition": "File-to-symbol link for locating physical definitions.",
+      "origin": "language-feature-matrix",
+      "limitations": ["one symbol may have multiple occurrences"],
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Exact file/location links incl. partial declarations.", "evidenceRefs": ["ev.cs-d"] },
+        { "languageId": "typescript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Per-declaration locations.", "evidenceRefs": ["ev.ec-d"] },
+        { "languageId": "javascript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Per-declaration locations.", "evidenceRefs": ["ev.ec-d"] },
+        { "languageId": "elixir", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Whole-definition spans.", "evidenceRefs": ["ev.el-d"] },
+        { "languageId": "verse", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Physical verse-declaration-site rows.", "evidenceRefs": ["ev.verse-qual-02"] }
+      ],
+      "notApplicableLanguages": []
+    },
+    {
+      "id": "relationship.inherits",
+      "name": "Inheritance relationship",
+      "definition": "Explicit base relationships for impact and implementations.",
+      "origin": "language-feature-matrix",
+      "limitations": ["Tree-sitter keeps written names in declaration-less candidates", "multi-base order and generic arguments not modeled"],
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["R"], "qualification": "independently-qualified", "extent": "Explicit base types resolved in the compilation context.", "limitations": ["no transitive closure"], "evidenceRefs": ["ev.cs-r", "ev.csharp-correctness-owner-01"] },
+        { "languageId": "typescript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Written extends heritage with file-scoped declaration-less targets.", "limitations": ["heritage targets are names, not bindings"], "evidenceRefs": ["ev.ec-h", "ev.ec-3d"] },
+        { "languageId": "javascript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St", "D"], "qualification": "fixture-verified", "extent": "Structural extends plus Derived prototype idioms.", "limitations": ["prototype mutations and dynamic bases unresolved"], "evidenceRefs": ["ev.ec-h"] },
+        { "languageId": "verse", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "No hierarchy facts in the admitted grammar." }
+      ],
+      "notApplicableLanguages": ["elixir"]
+    },
+    {
+      "id": "relationship.implements",
+      "name": "Implements relationship",
+      "definition": "Explicit interface adoption for implementation queries.",
+      "origin": "language-feature-matrix",
+      "limitations": ["implicit satisfaction requires separate analysis"],
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["R"], "qualification": "independently-qualified", "extent": "Explicit interface adoption; interface dispatch binds to the interface member.", "limitations": ["no transitive implementation edges"], "evidenceRefs": ["ev.cs-r", "ev.csharp-correctness-owner-01"] },
+        { "languageId": "typescript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Written implements targets remain declaration-less.", "limitations": ["not imported-symbol binding", "EC-6D joins confirm bindings at query time"], "evidenceRefs": ["ev.ec-h", "ev.ec6d-owner-02"] },
+        { "languageId": "elixir", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "defimpl not mapped.", "improvementRefs": ["li-elx-03"] },
+        { "languageId": "verse", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "No conformance or dispatch facts." }
+      ],
+      "notApplicableLanguages": ["javascript"]
+    },
+    {
+      "id": "relationship.trait-implementation",
+      "name": "Trait implementation relationship",
+      "definition": "Trait/type/implementation association for Rust navigation.",
+      "origin": "language-feature-matrix",
+      "limitations": ["Rust-specific feature scope"],
+      "cells": [],
+      "notApplicableLanguages": ["csharp", "typescript", "javascript", "elixir", "verse"]
+    },
+    {
+      "id": "module.import",
+      "name": "Module import",
+      "definition": "Written dependency/import scope for repository navigation.",
+      "origin": "language-feature-matrix",
+      "limitations": ["imports remain Structural; resolves-to is policy-scoped and target a file only"],
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St", "R"], "qualification": "fixture-verified", "extent": "Imports with alias/static/global/scope metadata resolved in context.", "evidenceRefs": ["ev.cs-r"] },
+        { "languageId": "typescript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "accepted-with-qualifications", "extent": "Written imports with per-specifier spans, local names and type-only flags (EC-6D fact A).", "limitations": ["no symbol binding"], "evidenceRefs": ["ev.ec-i", "ev.ec6d-impl"], "improvementRefs": ["li-ecm-07"] },
+        { "languageId": "javascript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "ESM imports and literal require as imports to placeholder nodes.", "limitations": ["dynamic require cannot establish an import"], "evidenceRefs": ["ev.ec-i"] },
+        { "languageId": "elixir", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "alias/import/require/use written module targets.", "evidenceRefs": ["ev.el-i"], "improvementRefs": ["li-elx-05"] },
+        { "languageId": "verse", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Complete written using paths with exact spans.", "limitations": ["target unresolved"], "evidenceRefs": ["ev.verse-qual-02"], "improvementRefs": ["li-vrs-01"] }
+      ],
+      "notApplicableLanguages": []
+    },
+    {
+      "id": "module.export",
+      "name": "Module export",
+      "definition": "Public export names observed for module consumers.",
+      "origin": "language-feature-matrix",
+      "limitations": ["positive-only: no completeness claim", "no declaration or imported-name binding"],
+      "cells": [
+        { "languageId": "typescript", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "accepted-with-qualifications", "extent": "Allowlisted export entries and per-occurrence Structural exports edges.", "limitations": ["re-exports and export = excluded", "no attribution or binding"], "evidenceRefs": ["ev.ec-6c2"], "improvementRefs": ["li-ecm-06"] },
+        { "languageId": "javascript", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "accepted-with-qualifications", "extent": "Same allowlist; EC-5 direct-export modifier on file variables.", "limitations": ["CommonJS export assignment excluded"], "evidenceRefs": ["ev.ec-6c2"], "improvementRefs": ["li-ecm-09"] },
+        { "languageId": "elixir", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Not implemented." }
+      ],
+      "notApplicableLanguages": ["csharp", "verse"]
+    },
+    {
+      "id": "relationship.depends-on",
+      "name": "Depends-on relationship",
+      "definition": "Project/package dependencies for architecture and impact.",
+      "origin": "language-feature-matrix",
+      "limitations": ["declared packages only; no evaluated conditions or transitive closure"],
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St", "R"], "qualification": "fixture-verified", "extent": "Project links (Resolved in context) plus package nodes with version/condition metadata.", "limitations": ["not an evaluated restore"], "evidenceRefs": ["ev.cs-p"], "improvementRefs": ["li-cs-02", "li-cs-03"] },
+        { "languageId": "typescript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Not implemented.", "improvementRefs": ["li-ecm-08"] },
+        { "languageId": "javascript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Not implemented.", "improvementRefs": ["li-ecm-08"] },
+        { "languageId": "elixir", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "mix.exs not analyzed.", "improvementRefs": ["li-elx-06"] },
+        { "languageId": "verse", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Not implemented." }
+      ],
+      "notApplicableLanguages": []
+    },
+    {
+      "id": "relationship.calls",
+      "name": "Calls relationship",
+      "definition": "Bound caller/callee for impact and test selection.",
+      "origin": "language-feature-matrix",
+      "limitations": ["R only, relative to named semantic context", "no complete runtime dispatch claim"],
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["R"], "qualification": "independently-qualified", "extent": "Internal/cross-project calls incl. overload, generic, extension and interface dispatch.", "limitations": ["unresolved/ambiguous/external targets produce no edge"], "evidenceRefs": ["ev.cs-r", "ev.stage2-acceptance"], "improvementRefs": ["li-cs-01"] },
+        { "languageId": "typescript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "negative-evidence", "extent": "Never emitted; negative assertions pin this.", "improvementRefs": ["li-ecm-07"], "evidenceRefs": ["ev.ec-i"] },
+        { "languageId": "javascript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "negative-evidence", "extent": "Never emitted; negative assertions pin this.", "improvementRefs": ["li-ecm-07"], "evidenceRefs": ["ev.ec-i"] },
+        { "languageId": "elixir", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "negative-evidence", "extent": "Never emitted.", "evidenceRefs": ["ev.el-i"] },
+        { "languageId": "verse", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Out of scope for the bounded profile." }
+      ],
+      "notApplicableLanguages": []
+    },
+    {
+      "id": "relationship.invokes-name",
+      "name": "Invokes-name relationship",
+      "definition": "Unbound invocation spelling for structural comprehension.",
+      "origin": "language-feature-matrix",
+      "limitations": ["a matching node name cannot become a resolved call"],
+      "cells": [
+        { "languageId": "csharp", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "negative-evidence", "extent": "C# emits resolved calls instead; no structural invocation edge.", "evidenceRefs": ["ev.cs-r"] },
+        { "languageId": "typescript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "call/new spellings to declaration-less callables.", "limitations": ["static-block calls attribute to the class node", "decorator calls to the decorated member node", "JSX excluded"], "evidenceRefs": ["ev.ec-i"] },
+        { "languageId": "javascript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "call/new spellings; literal require becomes an import.", "evidenceRefs": ["ev.ec-i"] },
+        { "languageId": "elixir", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Definition heads, attributes and control forms skipped; .exs scoping.", "evidenceRefs": ["ev.el-i"] },
+        { "languageId": "verse", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Admitted identifier or dotted callee with complete parenthesized arguments.", "limitations": ["bracket/failure forms recognized but not extracted"], "evidenceRefs": ["ev.verse-qual-02"] }
+      ],
+      "notApplicableLanguages": []
+    },
+    {
+      "id": "relationship.references",
+      "name": "References relationship",
+      "definition": "Symbol usage for change impact.",
+      "origin": "language-feature-matrix",
+      "limitations": ["structural convention would need an explicit policy"],
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["R"], "qualification": "independently-qualified", "extent": "Smallest-owner references; repeated uses may consolidate.", "evidenceRefs": ["ev.cs-r", "ev.stage2-acceptance"], "improvementRefs": ["li-cs-01"] },
+        { "languageId": "typescript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "negative-evidence", "extent": "Never emitted; negative assertions pin this.", "improvementRefs": ["li-ecm-07"], "evidenceRefs": ["ev.ec-i"] },
+        { "languageId": "javascript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Never emitted.", "improvementRefs": ["li-ecm-07"] },
+        { "languageId": "elixir", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "negative-evidence", "extent": "Never emitted.", "evidenceRefs": ["ev.el-i"] },
+        { "languageId": "verse", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Name mentions are not references." }
+      ],
+      "notApplicableLanguages": []
+    },
+    {
+      "id": "type.reference",
+      "name": "Type reference",
+      "definition": "Uses of types in declarations/expressions for API impact.",
+      "origin": "language-feature-matrix",
+      "limitations": ["returns/accepts remain unproduced", "generic syntax alone is insufficient"],
+      "cells": [
+        { "languageId": "csharp", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["R"], "qualification": "independently-qualified", "extent": "Bound type uses carried on references.", "evidenceRefs": ["ev.cs-r"], "improvementRefs": ["li-cs-05"] },
+        { "languageId": "typescript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Not extracted.", "improvementRefs": ["li-ecm-07"] },
+        { "languageId": "javascript", "support": "N", "applicability": "conditional", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Applies only to optional TypeScript-in-JavaScript dialects.", "improvementRefs": ["li-ecm-07"] },
+        { "languageId": "elixir", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Typespecs skipped.", "improvementRefs": ["li-elx-02"] },
+        { "languageId": "verse", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Simple written type names published as source mentions.", "limitations": ["no resolved types"], "evidenceRefs": ["ev.verse-qual-02"] }
+      ],
+      "notApplicableLanguages": []
+    },
+    {
+      "id": "relationship.alias",
+      "name": "Alias relationship",
+      "definition": "Import/type aliases to follow names to targets.",
+      "origin": "language-feature-matrix",
+      "limitations": ["alias spelling or target binding must be distinguished explicitly"],
+      "cells": [
+        { "languageId": "csharp", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["R"], "qualification": "fixture-verified", "extent": "Using aliases with alias flags and target metadata.", "limitations": ["general alias binding undecided"], "evidenceRefs": ["ev.cs-r"] },
+        { "languageId": "typescript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "negative-evidence", "extent": "Import alias syntax retained in EC-6D facts; no alias resolution.", "evidenceRefs": ["ev.ec6d-impl"] },
+        { "languageId": "javascript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Not implemented." },
+        { "languageId": "elixir", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "alias/import/require/use written targets.", "limitations": ["aliases not expanded"], "evidenceRefs": ["ev.el-i"], "improvementRefs": ["li-elx-05"] },
+        { "languageId": "verse", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Not implemented." }
+      ],
+      "notApplicableLanguages": []
+    },{
+      "id": "javascript.prototype-inheritance",
+      "name": "JavaScript prototype inheritance",
+      "definition": "Legacy prototype relationships for impact.",
+      "origin": "language-feature-matrix",
+      "limitations": ["D exact patterns, never R", "runtime mutation is not analyzed"],
+      "cells": [
+        { "languageId": "javascript", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["D"], "qualification": "fixture-verified", "extent": "Object.create, new Y(), util.inherits and Object.setPrototypeOf idioms emit inherits with Derived evidence.", "limitations": ["dynamic bases, shadowed builtins and runtime prototype state unresolved"], "evidenceRefs": ["ev.ec-h"] },
+        { "languageId": "typescript", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["D"], "qualification": "inspected", "extent": "Shared handler available without a dedicated TypeScript fixture.", "limitations": ["no TS pattern fixture"], "evidenceRefs": ["ev.ec-h"] }
+      ],
+      "notApplicableLanguages": ["csharp", "elixir", "verse"]
+    },
+    {
+      "id": "javascript.commonjs",
+      "name": "JavaScript CommonJS",
+      "definition": "CommonJS dependency/public surface discovery.",
+      "origin": "language-feature-matrix",
+      "limitations": ["module edge targets a file only", "CommonJS export graph excluded"],
+      "cells": [
+        { "languageId": "typescript", "support": "C", "applicability": "conditional", "coverage": "partial", "evidence": ["St"], "qualification": "inspected", "extent": "Literal require captured when the configured dialect admits it.", "evidenceRefs": ["ev.ec-i"] },
+        { "languageId": "javascript", "support": "C", "applicability": "conditional", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Literal require becomes an import; relative literal require can resolve to a target file.", "limitations": ["dynamic/template require excluded", "exports/module.exports excluded"], "evidenceRefs": ["ev.ec-i", "ev.ec-6b"], "improvementRefs": ["li-ecm-09"] }
+      ],
+      "notApplicableLanguages": ["csharp", "elixir", "verse"]
+    },
+    {
+      "id": "type.union",
+      "name": "Union type",
+      "definition": "Alternatives in types for API comprehension.",
+      "origin": "language-feature-matrix",
+      "limitations": ["alias node alone is insufficient"],
+      "cells": [
+        { "languageId": "typescript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Alias name only; components not extracted.", "improvementRefs": ["li-elx-02"] },
+        { "languageId": "javascript", "support": "N", "applicability": "conditional", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Applies only to optional typed dialects." },
+        { "languageId": "elixir", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Specs skipped.", "improvementRefs": ["li-elx-02"] }
+      ],
+      "notApplicableLanguages": ["csharp", "verse"]
+    },
+    {
+      "id": "type.intersection",
+      "name": "Intersection type",
+      "definition": "Combined type constraints for API comprehension.",
+      "origin": "language-feature-matrix",
+      "limitations": ["do not manufacture inheritance"],
+      "cells": [
+        { "languageId": "typescript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Not extracted.", "improvementRefs": ["li-elx-02"] },
+        { "languageId": "javascript", "support": "N", "applicability": "conditional", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Applies only to optional typed dialects." }
+      ],
+      "notApplicableLanguages": ["csharp", "elixir", "verse"]
+    },
+    {
+      "id": "type.mapped",
+      "name": "Mapped type",
+      "definition": "TypeScript computed type members for API discovery.",
+      "origin": "language-feature-matrix",
+      "limitations": ["R expansion requires authoritative type analysis"],
+      "cells": [
+        { "languageId": "typescript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Not extracted.", "improvementRefs": ["li-elx-02"] }
+      ],
+      "notApplicableLanguages": ["csharp", "javascript", "elixir", "verse"]
+    },
+    {
+      "id": "type.conditional",
+      "name": "Conditional type",
+      "definition": "TypeScript conditional type dependencies.",
+      "origin": "language-feature-matrix",
+      "limitations": ["no guessed evaluated branch"],
+      "cells": [
+        { "languageId": "typescript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Not extracted.", "improvementRefs": ["li-elx-02"] }
+      ],
+      "notApplicableLanguages": ["csharp", "javascript", "elixir", "verse"]
+    },
+    {
+      "id": "language.decorator",
+      "name": "Decorator",
+      "definition": "Python/TS/dialect-JS decorators for entry points and wiring.",
+      "origin": "language-feature-matrix",
+      "limitations": ["R bound identity only with context", "never assumed runtime effects"],
+      "cells": [
+        { "languageId": "typescript", "support": "C", "applicability": "conditional", "coverage": "not-implemented", "evidence": [], "qualification": "negative-evidence", "extent": "Depends on configured dialect; decorator-factory calls are emitted as invokes-name from the decorated member node.", "improvementRefs": ["li-ecm-05"], "evidenceRefs": ["ev.ec-i"] },
+        { "languageId": "javascript", "support": "C", "applicability": "conditional", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Depends on configured dialect.", "improvementRefs": ["li-ecm-05"] }
+      ],
+      "notApplicableLanguages": ["csharp", "elixir", "verse"]
+    },
+    {
+      "id": "go.embedding",
+      "name": "Go embedding",
+      "definition": "Promoted member origins and embedded-type dependencies.",
+      "origin": "language-feature-matrix",
+      "limitations": ["Go-specific feature scope"],
+      "cells": [],
+      "notApplicableLanguages": ["csharp", "typescript", "javascript", "elixir", "verse"]
+    },
+    {
+      "id": "go.implicit-interface",
+      "name": "Go implicit interface satisfaction",
+      "definition": "Implicit implementation discovery.",
+      "origin": "language-feature-matrix",
+      "limitations": ["Go-specific feature scope; syntax-only proof is never sufficient"],
+      "cells": [],
+      "notApplicableLanguages": ["csharp", "typescript", "javascript", "elixir", "verse"]
+    },
+    {
+      "id": "language.macro-boundary",
+      "name": "Macro declaration boundary",
+      "definition": "Rust/Elixir macro declarations versus generated facts.",
+      "origin": "language-feature-matrix",
+      "limitations": ["no claim about generated declarations from unexpanded syntax"],
+      "cells": [
+        { "languageId": "elixir", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "inspected", "extent": "defmacro/defmacrop are callables; expansion is not modelled.", "evidenceRefs": ["ev.el-d"] }
+      ],
+      "notApplicableLanguages": ["csharp", "typescript", "javascript", "verse"]
+    },
+    {
+      "id": "language.annotation",
+      "name": "Annotation",
+      "definition": "C#/Java/Kotlin attributes/annotations for tests and framework entry points.",
+      "origin": "language-feature-matrix",
+      "limitations": ["metadata is not executed behavior"],
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St", "R"], "qualification": "fixture-verified", "extent": "Bounded attributes with test-method, http-endpoint and route-template allowlists.", "evidenceRefs": ["ev.cs-p"] },
+        { "languageId": "elixir", "support": "C", "applicability": "conditional", "coverage": "not-implemented", "evidence": [], "qualification": "negative-evidence", "extent": "Module attributes are skipped (dialect-dependent).", "evidenceRefs": ["ev.el-i"] },
+        { "languageId": "verse", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Recognized and withheld; unqualified attribute forms recovered at verified siblings where possible (CV26).", "limitations": ["no grammar-validity claim for other Verse versions"], "evidenceRefs": ["ev.verse-qual-02"] }
+      ],
+      "notApplicableLanguages": ["typescript", "javascript"]
+    },
+    {
+      "id": "callable.overload",
+      "name": "Callable overload",
+      "definition": "Distinct signatures for exact method selection.",
+      "origin": "language-feature-matrix",
+      "limitations": ["no shared cross-language signature schema"],
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St", "R"], "qualification": "fixture-verified", "extent": "Distinct symbols per signature; resolved calls select the definition.", "evidenceRefs": ["ev.cs-r"] },
+        { "languageId": "typescript", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "One name-based symbol with one declaration per signature.", "limitations": ["stable overload identity remains open"], "evidenceRefs": ["ev.ec-m"], "improvementRefs": ["li-ecm-04"] },
+        { "languageId": "javascript", "support": "NA", "applicability": "not-applicable", "coverage": "not-applicable", "evidence": [], "qualification": "not-applicable", "extent": "JavaScript has no overload declaration construct." },
+        { "languageId": "elixir", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Written arity distinguishes same-name functions.", "limitations": ["not C# overload resolution"], "evidenceRefs": ["ev.el-d"] }
+      ],
+      "notApplicableLanguages": ["verse"]
+    },
+    {
+      "id": "callable.extension",
+      "name": "Callable extension",
+      "definition": "Receiver-style extensions for navigation.",
+      "origin": "language-feature-matrix",
+      "limitations": ["member spelling alone is insufficient", "no receiver-role property"],
+      "cells": [
+        { "languageId": "csharp", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St", "R"], "qualification": "fixture-verified", "extent": "Resolved extension-method calls to definitions.", "limitations": ["no receiver mapping"], "evidenceRefs": ["ev.cs-r"] },
+        { "languageId": "verse", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Receiver-form headers detected and the affected region omitted (CV22).", "limitations": ["no stable function symbol or binding"], "evidenceRefs": ["ev.verse-qual-02"], "improvementRefs": ["li-vrs-03"] }
+      ],
+      "notApplicableLanguages": ["typescript", "javascript", "elixir"]
+    },
+    {
+      "id": "kotlin.companion-object",
+      "name": "Kotlin companion object",
+      "definition": "Companion ownership and factory/static-like access.",
+      "origin": "language-feature-matrix",
+      "limitations": ["Kotlin-specific feature scope"],
+      "cells": [],
+      "notApplicableLanguages": ["csharp", "typescript", "javascript", "elixir", "verse"]
+    },
+    {
+      "id": "type.sealed",
+      "name": "Sealed type",
+      "definition": "Restricted hierarchies for impact and exhaustive-case context.",
+      "origin": "language-feature-matrix",
+      "limitations": ["permitted-subtype relationships undecided"],
+      "cells": [
+        { "languageId": "csharp", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "sealed modifier on declarations.", "limitations": ["no permitted-subtype model"], "evidenceRefs": ["ev.cs-d"] },
+        { "languageId": "verse", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "No restricted-hierarchy facts in the admitted grammar." }
+      ],
+      "notApplicableLanguages": ["typescript", "javascript", "elixir"]
+    },
+    {
+      "id": "typescript.interface-binding",
+      "name": "TypeScript interface binding (EC-6D)",
+      "definition": "Which classes implement a TypeScript interface and which files import its name, within one publication, via a deterministic bounded join.",
+      "origin": "language-feature-matrix",
+      "limitations": [
+        "one-hop import routes and same-file heritage only",
+        "re-export barriers, shadowing and ambient forms surface as classified unknowns",
+        "never a call or type-use conclusion",
+        "published-fact trust boundary: self-consistent malicious alteration of stored facts is not detected"
+      ],
+      "evidenceRefs": ["ev.ec6d-impl", "ev.ec6d-qual-02", "ev.ec6d-owner-02"],
+      "cells": [
+        {
+          "languageId": "typescript",
+          "support": "S",
+          "applicability": "applicable",
+          "coverage": "verified",
+          "evidence": ["St"],
+          "qualification": "accepted-with-qualifications",
+          "extent": "GetInterfaceImpactV1Async over the p10 EC-6D fact inventory: confirmed bindings with witnesses, importing consumers with occurrence spans, classified unknowns and coverage counts.",
+          "limitations": [
+            "requires a publication indexed by the corrected p10 provider; older publications refuse",
+            "authority 40/0, lifecycle 12/0, independent adversarial probe 66 checks with 0 failures (as recorded)"
+          ],
+          "evidenceRefs": ["ev.ec6d-impl", "ev.ec6d-qual-02", "ev.ec6d-owner-02"],
+          "improvementRefs": ["li-ecm-06"]
+        }
+      ],
+      "notApplicableLanguages": ["csharp", "javascript", "elixir", "verse"]
+    }
+  ],
+  "languageCapabilities": [
+    {
+      "id": "csharp.roslyn-semantic-binding",
+      "name": "Roslyn semantic binding",
+      "definition": "Semantic binding of symbols, calls and references through a Roslyn compilation per discovered project.",
+      "languageId": "csharp",
+      "relatedFeatures": ["relationship.calls", "relationship.references", "relationship.inherits", "relationship.implements"],
+      "limitations": ["bounded by the constructed compilation context", "no transitive closure or runtime dispatch"],
+      "cells": [
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["R"], "qualification": "independently-qualified", "extent": "Per-project compilations with host platform references and lightweight project model.", "evidenceRefs": ["ev.cs-r", "ev.stage2-acceptance"], "improvementRefs": ["li-cs-01"] }
+      ]
+    },
+    {
+      "id": "csharp.assembly-intelligence",
+      "name": "Assembly intelligence",
+      "definition": "Use of referenced assemblies as an analysis context for binding.",
+      "languageId": "csharp",
+      "relatedFeatures": ["relationship.depends-on"],
+      "limitations": ["host platform references are context, not published metadata", "externals and package assemblies are not published as facts"],
+      "cells": [
+        { "languageId": "csharp", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "inspected", "extent": "Verified host platform reference evidence enables binding only.", "evidenceRefs": ["ev.cs-r"], "improvementRefs": ["li-cs-03"] }
+      ]
+    },
+    {
+      "id": "csharp.external-dependency-intelligence",
+      "name": "External dependency intelligence",
+      "definition": "Declared NuGet package dependencies as graph facts.",
+      "languageId": "csharp",
+      "relatedFeatures": ["relationship.depends-on"],
+      "limitations": ["syntax-derived only", "no evaluated restore, transitive closure or effective version context"],
+      "cells": [
+        { "languageId": "csharp", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "PackageReference nodes with version and unevaluated condition metadata.", "evidenceRefs": ["ev.cs-p"], "improvementRefs": ["li-cs-02"] }
+      ]
+    },
+    {
+      "id": "csharp.semantic-find-usages",
+      "name": "Semantic Find Usages",
+      "definition": "Occurrence-level usage discovery for a symbol.",
+      "languageId": "csharp",
+      "relatedFeatures": ["relationship.references"],
+      "limitations": [
+        "public reference traversal is not occurrence-level",
+        "the occurrence reader is internal and bounded, not a public Find Usages API"
+      ],
+      "cells": [
+        { "languageId": "csharp", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["R"], "qualification": "fixture-verified", "extent": "FindReferencesAsync over resolved references; internal occurrence index with continuation and examined accounting.", "evidenceRefs": ["ev.cs-r", "ev.stage2-acceptance"], "improvementRefs": ["li-cs-01"] }
+      ]
+    },
+    {
+      "id": "csharp.call-hierarchy",
+      "name": "Call hierarchy",
+      "definition": "Incoming and outgoing resolved call traversal for a callable.",
+      "languageId": "csharp",
+      "relatedFeatures": ["relationship.calls"],
+      "limitations": ["bounded depth/nodes/edges", "not a complete dispatch hierarchy"],
+      "cells": [
+        { "languageId": "csharp", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["R"], "qualification": "fixture-verified", "extent": "FindCallersAsync/FindCalleesAsync over resolved calls.", "evidenceRefs": ["ev.cs-r"], "improvementRefs": ["li-cs-01"] }
+      ]
+    },
+    {
+      "id": "csharp.test-identification",
+      "name": "Test identification",
+      "definition": "Relations from test methods to exercised production targets.",
+      "languageId": "csharp",
+      "relatedFeatures": ["relationship.depends-on"],
+      "limitations": ["allowlisted test frameworks only", "not exhaustive test-impact coverage"],
+      "cells": [
+        { "languageId": "csharp", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["D"], "qualification": "fixture-verified", "extent": "test-project allowlist plus exercised-by derived from resolved calls; GetAffectedTestsAsync.", "limitations": ["the allowlisted subset is fixture-verified; the capability is partial by scope"], "evidenceRefs": ["ev.cs-p"], "improvementRefs": ["li-cs-06"] }
+      ]
+    },
+    {
+      "id": "elixir.typespecs",
+      "name": "Typespecs and type definitions",
+      "definition": "@spec, @type, @opaque and @callback declarations.",
+      "languageId": "elixir",
+      "relatedFeatures": ["declaration.type-alias", "type.reference"],
+      "limitations": ["not extracted"],
+      "cells": [
+        { "languageId": "elixir", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Module attributes are skipped.", "improvementRefs": ["li-elx-02"] }
+      ]
+    },
+    {
+      "id": "elixir.behaviours",
+      "name": "Behaviour declarations",
+      "definition": "@behaviour module wiring facts.",
+      "languageId": "elixir",
+      "relatedFeatures": ["language.annotation"],
+      "limitations": ["not extracted"],
+      "cells": [
+        { "languageId": "elixir", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Attributes are skipped.", "improvementRefs": ["li-elx-04"] }
+      ]
+    },
+    {
+      "id": "elixir.protocol-implementation",
+      "name": "Protocol implementation",
+      "definition": "defimpl blocks and protocol-to-implementation association.",
+      "languageId": "elixir",
+      "relatedFeatures": ["relationship.implements", "declaration.interface"],
+      "limitations": ["not mapped"],
+      "cells": [
+        { "languageId": "elixir", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "defimpl is not mapped; protocol equivalence not established.", "improvementRefs": ["li-elx-03"] }
+      ]
+    },
+    {
+      "id": "elixir.pipeline-invocations",
+      "name": "Pipeline invocation intelligence",
+      "definition": "Pipeline operator chains as invocation observations.",
+      "languageId": "elixir",
+      "relatedFeatures": ["relationship.invokes-name"],
+      "limitations": ["not interpreted"],
+      "cells": [
+        { "languageId": "elixir", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Pipeline operators are not interpreted.", "improvementRefs": ["li-elx-07"] }
+      ]
+    },
+    {
+      "id": "elixir.mix-projects",
+      "name": "Mix project intelligence",
+      "definition": "mix.exs project and dependency facts.",
+      "languageId": "elixir",
+      "relatedFeatures": ["relationship.depends-on"],
+      "limitations": ["mix.exs not analyzed"],
+      "cells": [
+        { "languageId": "elixir", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Not analyzed.", "improvementRefs": ["li-elx-06"] }
+      ]
+    },
+    {
+      "id": "elixir.otp-intelligence",
+      "name": "OTP architectural intelligence",
+      "definition": "Supervision-tree and application-structure facts.",
+      "languageId": "elixir",
+      "relatedFeatures": [],
+      "limitations": ["not implemented"],
+      "cells": [
+        { "languageId": "elixir", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Not implemented.", "improvementRefs": ["li-elx-08"] }
+      ]
+    },
+    {
+      "id": "elixir.phoenix-ecto",
+      "name": "Phoenix and Ecto intelligence",
+      "definition": "Framework pattern recognition for Phoenix and Ecto.",
+      "languageId": "elixir",
+      "relatedFeatures": [],
+      "limitations": ["no framework knowledge"],
+      "cells": [
+        { "languageId": "elixir", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Not implemented.", "improvementRefs": ["li-elx-08"] }
+      ]
+    },
+    {
+      "id": "verse.attributes",
+      "name": "Verse attributes and future syntax",
+      "definition": "Recognition and withholding of attribute and unknown future syntax regions (CV26).",
+      "languageId": "verse",
+      "relatedFeatures": ["language.annotation"],
+      "limitations": ["no grammar-validity claim for other Verse versions"],
+      "cells": [
+        { "languageId": "verse", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Recognized and withheld; recovery at verified siblings.", "evidenceRefs": ["ev.verse-qual-02"] }
+      ]
+    },
+    {
+      "id": "verse.complex-annotations",
+      "name": "Aliases, complex annotations and parametric types",
+      "definition": "Safely delimited recognized source sites for complex annotation forms (CV14).",
+      "languageId": "verse",
+      "relatedFeatures": ["declaration.type-alias", "declaration.generic-parameter"],
+      "limitations": ["no stable parametric identity or underlying type graph"],
+      "cells": [
+        { "languageId": "verse", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Recorded where boundaries are proven.", "evidenceRefs": ["ev.verse-qual-02"] }
+      ]
+    },
+    {
+      "id": "verse.interpolation",
+      "name": "String interpolation",
+      "definition": "Literal boundary handling with opaque interpolation content (CV03).",
+      "languageId": "verse",
+      "relatedFeatures": [],
+      "limitations": ["no extraction within interpolation", "untrusted boundaries omit dependent facts"],
+      "cells": [
+        { "languageId": "verse", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Whole literal boundary when established.", "evidenceRefs": ["ev.verse-qual-02"] }
+      ]
+    },
+    {
+      "id": "verse.bracket-and-failure",
+      "name": "Bracket expressions and failure contexts",
+      "definition": "Recognized but not extracted bracket and failure regions (CV19).",
+      "languageId": "verse",
+      "relatedFeatures": [],
+      "limitations": ["no bracket-call classification", "no failure-context or rollback graph"],
+      "cells": [
+        { "languageId": "verse", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Opaque region or omission status where boundaries are proven.", "evidenceRefs": ["ev.verse-qual-02"] }
+      ]
+    },
+    {
+      "id": "verse.concurrency",
+      "name": "Concurrency and async control",
+      "definition": "Recognized boundary starters for sync/race/rush/branch/spawn (CV20).",
+      "languageId": "verse",
+      "relatedFeatures": [],
+      "limitations": ["no semantic scheduling or operator edges"],
+      "cells": [
+        { "languageId": "verse", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Reported omitted regions when reliably tokenized.", "evidenceRefs": ["ev.verse-qual-02"] }
+      ]
+    },
+    {
+      "id": "verse.subscription",
+      "name": "Subscription spelling",
+      "definition": "Ordinary admitted Subscribe spelling as an invocation site (CV21).",
+      "languageId": "verse",
+      "relatedFeatures": ["relationship.invokes-name"],
+      "limitations": ["no event edge or callback identity"],
+      "cells": [
+        { "languageId": "verse", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "qualification": "fixture-verified", "extent": "Admitted Subscribe spelling can be an InvokesName site.", "evidenceRefs": ["ev.verse-qual-02"] }
+      ]
+    },
+    {
+      "id": "verse.external-declarations",
+      "name": "External declarations",
+      "definition": "Authored external import forms (CV23).",
+      "languageId": "verse",
+      "relatedFeatures": ["module.import"],
+      "limitations": ["no external symbol index or generated declarations", "deferred pending semantic enrichment"],
+      "cells": [
+        { "languageId": "verse", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "An authored import remains a written path; explicit external forms may be reported opaque.", "improvementRefs": ["li-vrs-01"] }
+      ]
+    },
+    {
+      "id": "verse.tabs-mixed-indentation",
+      "name": "Tabs and mixed indentation",
+      "definition": "Support boundary for tabs and mixed indentation (CV04 exclusions).",
+      "languageId": "verse",
+      "relatedFeatures": [],
+      "limitations": ["outside the profile"],
+      "cells": [
+        { "languageId": "verse", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Unsupported; consistent spaces with supported header continuation and brace balance are admitted." }
+      ]
+    },
+    {
+      "id": "verse.anonymous-and-local-scopes",
+      "name": "Anonymous and local scope identities",
+      "definition": "Closure or local reference identity (CV25).",
+      "languageId": "verse",
+      "relatedFeatures": ["declaration.anonymous-function"],
+      "limitations": ["an opaque scope cannot create a stable symbol"],
+      "cells": [
+        { "languageId": "verse", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "Unsupported." }
+      ]
+    }
+  ],"evidence": [
+    { "id": "ev.cs-d", "type": "fixture-assertion", "capabilityRefs": ["declaration-discovery", "containment", "diagnostics"], "reference": "tests/Andirit.CSharp.Tests/CSharpCodeGraphPluginTests.cs", "symbolOrTestId": "ExtractAsync_ModelsPartialTypesMembersParametersAndContainment", "revision": "9f64fe7", "provenance": "Catalogue anchor CS-D: symbol selector and graph builder declarations.", "limitations": ["generic/enum/struct declarations are not independently fully asserted"], "lastVerified": "2026-12-11" },
+    { "id": "ev.cs-r", "type": "fixture-assertion", "capabilityRefs": ["resolved-calls", "reference-resolution", "import-discovery", "csharp.roslyn-semantic-binding"], "reference": "tests/Andirit.CSharp.Tests/CSharpCodeGraphPluginTests.cs", "symbolOrTestId": "ExtractAsync_EmitsInheritanceImplementsAndCallsEdges; ExtractAsync_ClassifiesExplicitInterfaceRelationshipsWithoutTransitiveEdges; ExtractAsync_ResolvesGenericMethodCallsToTheirDefinition; ExtractAsync_ResolvesExtensionMethodCallsToTheirDefinition; ExtractAsync_ReferencesUseTheSmallestIndexedOwner", "revision": "9f64fe7", "provenance": "Catalogue anchor CS-R: relationship handlers and session coverage.", "limitations": ["semantic claims are bounded by the constructed compilation context"], "lastVerified": "2026-12-11" },
+    { "id": "ev.cs-p", "type": "fixture-assertion", "capabilityRefs": ["dependency-relationships", "project-analysis", "csharp.external-dependency-intelligence", "csharp.test-identification"], "reference": "tests/Andirit.CSharp.Tests/CSharpCodeGraphPluginTests.cs", "symbolOrTestId": "ExtractAsync_EmitsPackageReferenceNodesWithSyntaxEvidence; ExtractAsync_EmitsExercisedByEdgesFromAllowlistedTestMethods; ExtractAsync_EmitsReferencesImportsAndCoverage", "revision": "9f64fe7", "provenance": "Catalogue anchor CS-P: property factory, project discovery and graph builder.", "limitations": ["asserts a constant field, not enum members"], "lastVerified": "2026-12-11" },
+    { "id": "ev.ec-d", "type": "fixture-assertion", "capabilityRefs": ["declaration-discovery", "containment"], "reference": "tests/Andirit.TreeSitter.Tests/TreeSitterTypeScriptPluginTests.cs; tests/Andirit.TreeSitter.Tests/TreeSitterJavaScriptPluginTests.cs", "symbolOrTestId": "ExtractAsync_ModelsClassesInterfacesAndContainment; ExtractAsync_TreatsArrowAndFunctionExpressionsAsCallables; ExtractAsync_ModelsClassesFunctionsAndContainment", "revision": "9f64fe7", "provenance": "Catalogue anchor EC-D: EcmaScriptExtractionProfile walk/emit.", "lastVerified": "2026-12-11" },
+    { "id": "ev.ec-i", "type": "fixture-assertion", "capabilityRefs": ["invocation-discovery", "import-discovery"], "reference": "tests/Andirit.TreeSitter.Tests/TreeSitterTypeScriptPluginTests.cs; tests/Andirit.TreeSitter.Tests/TreeSitterJavaScriptPluginTests.cs", "symbolOrTestId": "ExtractAsync_EmitsImportsAndStructuralInvocationsOnly; ExtractAsync_TsxTreatsJsxAsStructureNotInvocation; ExtractAsync_TreatsRequireAndImportAsImportsAndOtherCallsAsInvocations", "revision": "9f64fe7", "provenance": "Catalogue anchor EC-I: imports, invocations and export handling.", "lastVerified": "2026-12-11" },
+    { "id": "ev.ec-h", "type": "fixture-assertion", "capabilityRefs": ["relationship.inherits", "javascript.prototype-inheritance"], "reference": "tests/Andirit.TreeSitter.Tests/TreeSitterJavaScriptPluginTests.cs; tests/Andirit.TreeSitter.Tests/TreeSitterTypeScriptPluginTests.cs", "symbolOrTestId": "ExtractAsync_EmitsStructuralHeritage; ExtractAsync_DerivesPrototypeInheritanceAsDerivedEvidence", "revision": "9f64fe7", "provenance": "Catalogue anchor EC-H: heritage and prototype handlers.", "lastVerified": "2026-12-11" },
+    { "id": "ev.ec-3d", "type": "qualification-record", "capabilityRefs": ["relationship.inherits"], "reference": "docs/reviews/ec3-glm-q2-heritage-remediation-preservation-checkpoint.md (preserved on branch preservation/ec3-glm-q2-heritage-remediation-verification @ 9f39eac)", "revision": "1287590ee0c46bd863873d30baea633c3b04ef13", "provenance": "EC-3D heritage target identity correction: closed VERIFIED WITH QUALIFICATIONS.", "lastVerified": "2026-12-11" },
+    { "id": "ev.ec-m", "type": "fixture-assertion", "capabilityRefs": ["declaration-discovery", "declaration.interface"], "reference": "tests/Andirit.TreeSitter.Tests/TreeSitterTypeScriptPluginTests.cs", "symbolOrTestId": "ExtractAsync_ModelsInterfaceMembersWithContainmentAndLocations; ExtractAsync_KeepsEveryInterfaceMethodOverloadSignature; IndexAsync_AnswersExactInterfaceDeclarationAndContainmentQueries", "revision": "9f64fe7", "provenance": "Catalogue anchor EC-M: interface member extraction.", "lastVerified": "2026-12-11" },
+    { "id": "ev.ec-c", "type": "fixture-assertion", "capabilityRefs": ["declaration.class", "symbol-identity"], "reference": "tests/Andirit.TreeSitter.Tests/TreeSitterEcmaClassIdentityTests.cs; tests/Andirit.TreeSitter.Tests/TreeSitterEcmaClassLifecycleTests.cs", "symbolOrTestId": "ExtractAsync_KeepsSameNameClassesAndMethodsDistinctAcrossTypeScriptModules; ExtractAsync_NestedClassDeclarationsRetainTheirOwnerAndIdentity; IndexAsync_KeepsSameNameClassesDistinctThroughQueries", "revision": "9f64fe7", "provenance": "Catalogue anchor EC-C: path-scoped class identity.", "lastVerified": "2026-12-11" },
+    { "id": "ev.ec-f", "type": "fixture-assertion", "capabilityRefs": ["declaration.field", "declaration.property"], "reference": "tests/Andirit.TreeSitter.Tests/TreeSitterEcmaClassMemberTests.cs", "symbolOrTestId": "ExtractAsync_ModelsTypeScriptClassFieldsWithContainmentAndLocations; ExtractAsync_SkipsComputedPrivateAndAccessorFields; IndexAsync_RemovesRenamedAndRemovedClassMembers", "revision": "9f64fe7", "provenance": "Catalogue anchor EC-F: class member extraction.", "lastVerified": "2026-12-11" },
+    { "id": "ev.ec-5", "type": "fixture-assertion", "capabilityRefs": ["declaration.field", "partial-source"], "reference": "tests/Andirit.TreeSitter.Tests/TreeSitterEcmaVariableTests.cs; tests/Andirit.TreeSitter.Tests/TreeSitterEcmaVariableLifecycleTests.cs", "symbolOrTestId": "ExtractAsync_ModelsTypeScriptFileVariablesWithWrittenModifiersAndLocations; IndexAsync_PublishesAndReplacesVariableFactsAcrossIncrementalChanges", "revision": "9f64fe7", "provenance": "Catalogue anchor EC-5: file-level variable declarations; closure recorded in docs/evidence/ec5-closure.md.", "lastVerified": "2026-12-11" },
+    { "id": "ev.ec-6b", "type": "owner-decision", "capabilityRefs": ["module-resolution", "incremental-indexing"], "reference": "docs/decisions/ec6b-owner-acceptance.md", "revision": "b79bfce9820f08348335db7ca0b19f4c65e3a014", "provenance": "EC-6B relative module resolution (policy relative-v1, resolver2): ACCEPTED WITH QUALIFICATIONS after independent EC6B-GLM-Q2.", "limitations": ["escaped specifiers unsupported", "per-plugin inventory", "no export/binding resolution"], "lastVerified": "2026-12-11" },
+    { "id": "ev.ec-6c2", "type": "owner-decision", "capabilityRefs": ["export-intelligence", "module.export"], "reference": "docs/decisions/ec6c-owner-acceptance.md", "revision": "54ca715", "provenance": "EC-6C.2 structural export publication: ACCEPTED WITH QUALIFICATIONS after independent GLM-Q1 qualification.", "limitations": ["positive-only inventory", "no declaration attribution, re-export publication or completeness"], "lastVerified": "2026-12-11" },
+    { "id": "ev.ecma-identity", "type": "implementation-record", "capabilityRefs": ["symbol-identity", "qualified-lookup"], "reference": "docs/ecmascript-symbol-identity.md", "revision": "9f64fe7", "provenance": "Recorded ECMAScript symbol identity policy (path-scoped identities, member derivation, open questions).", "lastVerified": "2026-12-11" },
+    { "id": "ev.el-d", "type": "fixture-assertion", "capabilityRefs": ["declaration-discovery", "containment", "diagnostics"], "reference": "tests/Andirit.TreeSitter.Tests/TreeSitterElixirPluginTests.cs", "symbolOrTestId": "ExtractAsync_ModelsModulesFunctionsAndContainment; ExtractAsync_PreservesValidFactsFromPartialFiles", "revision": "9f64fe7", "provenance": "Catalogue anchor EL-D: ElixirExtractionProfile module/function emission.", "limitations": ["protocol and macro branches lack dedicated output assertions"], "lastVerified": "2026-12-11" },
+    { "id": "ev.el-i", "type": "fixture-assertion", "capabilityRefs": ["import-discovery", "invocation-discovery"], "reference": "tests/Andirit.TreeSitter.Tests/TreeSitterElixirPluginTests.cs", "symbolOrTestId": "ExtractAsync_EmitsImportsAndStructuralInvocationsOnly; ExtractAsync_ScopesScriptInvocationsToTheirFile; ExtractAsync_SkipsUndecodableSourcesButClearsTheirUnits", "revision": "9f64fe7", "provenance": "Catalogue anchor EL-I: import targets, invocation emission and capability reporting.", "lastVerified": "2026-12-11" },
+    { "id": "ev.ec6d-impl", "type": "implementation-record", "capabilityRefs": ["typescript.interface-binding"], "reference": "docs/implementation/ec6d-impl-01/fact-inventory.md", "revision": "9f64fe7", "provenance": "EC-6D stored fact inventory: additive edges, provider set and p10 profile; 89 additive edges on the controlled corpus.", "lastVerified": "2026-12-11" },
+    { "id": "ev.ec6d-qual-02", "type": "qualification-record", "capabilityRefs": ["typescript.interface-binding"], "reference": "docs/reviews/ec6d-qual-02/README.md", "revision": "503b58152f7a3112c153214c44dd592663722150", "provenance": "Independent review EC6D-QUAL-02: SUPPORTED WITH QUALIFICATIONS; authority 40/0, lifecycle 12/0, independent adversarial probe 66 checks with 0 failures.", "lastVerified": "2026-12-11" },
+    { "id": "ev.ec6d-owner-02", "type": "owner-decision", "capabilityRefs": ["typescript.interface-binding"], "reference": "docs/decisions/ec6d-owner-02-acceptance.md", "revision": "9f64fe7", "provenance": "EC6D-OWNER-02: ACCEPT WITH QUALIFICATIONS; F01-F11 corrected and independently verified.", "limitations": ["published-fact trust boundary", "platform qualification via hosted CI records", "operational qualification", "bounded analysis"], "lastVerified": "2026-12-11" },
+    { "id": "ev.verse-qual-02", "type": "qualification-record", "capabilityRefs": ["source-discovery", "declaration-discovery", "containment", "invocation-discovery", "diagnostics", "partial-source", "incremental-indexing", "impact-analysis"], "reference": "CHANGELOG.md", "symbolOrTestId": "ANDIRIT-VERSE-QUAL-02 (disposition A); ANDIRIT-VERSE-PACK-01", "revision": "0.2.0-preview.8", "provenance": "Independent Verse qualification within verse-structural-v1: 1,032 tests on each of local Windows, WSL Ubuntu, hosted Windows and hosted Ubuntu; findings VQ-001..VQ-004 closed.", "lastVerified": "2026-12-11" },
+    { "id": "ev.verse-pack-01", "type": "release-artifact", "capabilityRefs": ["source-discovery"], "reference": "CHANGELOG.md", "symbolOrTestId": "ANDIRIT-VERSE-PACK-01", "revision": "0.2.0-preview.8", "provenance": "Package distribution qualification: seven-package inventory, dependency graph, isolated consumers and PUB-01 negative control.", "lastVerified": "2026-12-11" },
+    { "id": "ev.csharp-correctness-owner-01", "type": "owner-decision", "capabilityRefs": ["resolved-calls", "reference-resolution", "relationship.inherits", "relationship.implements", "csharp.roslyn-semantic-binding"], "reference": "docs/decisions/csharp-correctness-owner-01-acceptance.md", "revision": "9f64fe7", "provenance": "C# correctness owner acceptance; Stage 2 accepted with qualifications.", "lastVerified": "2026-12-11" },
+    { "id": "ev.stage2-acceptance", "type": "owner-decision", "capabilityRefs": ["resolved-calls", "reference-resolution", "csharp.semantic-find-usages"], "reference": "docs/decisions/adr-ci1-01-ci1a-stage2-acceptance-owner-01.md", "revision": "9f64fe7", "provenance": "Stage 2 acceptance with qualifications within its qualified boundary (2026-11-22).", "limitations": ["M5.4 satisfied under an amended contract with a conservative false-negative direction"], "lastVerified": "2026-12-11" },
+    { "id": "ev.capability-correction", "type": "fixture-assertion", "capabilityRefs": ["source-discovery"], "reference": "tests/Andirit.TreeSitter.Tests/TreeSitterCapabilityContractTests.cs", "symbolOrTestId": "TreeSitterCapabilityContractTests", "revision": "9f64fe7", "provenance": "Advertised capability flags bound to produced relationship coverage; the 2026-10-22 correction (TS/JS advertise Inheritance, Elixir does not).", "lastVerified": "2026-12-11" },
+    { "id": "ev.grammar-pins", "type": "implementation-record", "capabilityRefs": ["source-discovery"], "reference": "src/Andirit.TreeSitter/native/grammar-pins.md; src/Andirit.TreeSitter/TreeSitterGrammarRegistry.cs", "revision": "9f64fe7", "provenance": "Exact grammar pins: Elixir v0.3.5/ABI14 commit e2d9e6e; TypeScript/TSX v0.23.2/ABI14 commit 75b3874; JavaScript v0.25.0/ABI15 commit 58404d8.", "lastVerified": "2026-12-11" },
+    { "id": "ev.consumer-guide", "type": "implementation-record", "capabilityRefs": ["qualified-lookup"], "reference": "docs/consumer-guidance-qualified-name-lookup.md", "revision": "9f64fe7", "provenance": "Consumer guidance for exact qualified lookup and candidate handling (EC-4 qualification incorporated).", "lastVerified": "2026-12-11" },
+    { "id": "ev.query-dogfood", "type": "fixture-assertion", "capabilityRefs": ["qualified-lookup"], "reference": "tests/Andirit.TreeSitter.Tests/QueryDogfoodTests.cs", "symbolOrTestId": "QueryDogfoodTests", "revision": "9f64fe7", "provenance": "Symbol discovery dogfood queries incl. Elixir provider-map selection.", "lastVerified": "2026-12-11" },
+    { "id": "ev.release-preview-9", "type": "release-artifact", "capabilityRefs": ["source-discovery"], "reference": "git tag v0.2.0-preview.9", "symbolOrTestId": "git ls-tree v0.2.0-preview.9; git diff v0.2.0-preview.9..HEAD -- src tests (empty)", "revision": "v0.2.0-preview.9", "provenance": "Release availability reference: eight packages at 0.2.0-preview.9; source and test state at 9f64fe7 is byte-identical to the tag.", "lastVerified": "2026-12-11" },
+    { "id": "ev.refresh-qual-01", "type": "qualification-record", "capabilityRefs": ["incremental-indexing"], "reference": "CHANGELOG.md", "symbolOrTestId": "ANDIRIT-REFRESH-QUAL-01 (disposition A)", "revision": "0.2.0-preview.9", "provenance": "Refresh coordinator qualified within refresh-v1: 1,500+ tests on Windows x64 and Linux x64 (WSL2/ext4 and hosted Ubuntu).", "limitations": ["scope limited to the qualified environments"], "lastVerified": "2026-12-11" },
+    { "id": "ev.release-recovery", "type": "qualification-record", "capabilityRefs": ["source-discovery"], "reference": "docs/reviews/ANDIRIT-CI1A-S2.5-RELEASE-RECOVERY-01.md", "revision": "0.2.0-preview.7", "provenance": "Public-feed release recovery and qualification with preserved qualifications Q-L1..Q-L8, MR-1..MR-4, GH-1..GH-4.", "lastVerified": "2026-12-11" }
+  ],
+  "improvements": [
+    { "id": "li-elx-01", "languageId": "elixir", "capabilityRefs": ["declaration.struct"], "currentLimitation": "defstruct has no dedicated mapping; struct fields are invisible.", "objective": "Emit struct declarations with field containment and written enforce_keys metadata.", "priority": "tier-1", "complexity": "low", "qualificationRequired": "Scoped fixtures with exact nodes/locations and lifecycle removal.", "dependencies": [], "feasibilityInvestigation": false, "disposition": "improvement-candidate" },
+    { "id": "li-elx-02", "languageId": "elixir", "capabilityRefs": ["declaration.type-alias", "type.reference", "type.union"], "currentLimitation": "@spec/@type/@opaque are skipped; no type facts.", "objective": "Extract named types and retain specs as structural facts.", "priority": "tier-1", "complexity": "medium", "qualificationRequired": "Positive/negative fixtures per attribute form without fabricated binding.", "dependencies": [], "feasibilityInvestigation": false, "disposition": "improvement-candidate" },
+    { "id": "li-elx-03", "languageId": "elixir", "capabilityRefs": ["declaration.interface", "elixir.protocol-implementation", "relationship.implements"], "currentLimitation": "defimpl is not mapped; protocol implementation is not established.", "objective": "Emit defimpl blocks and declared protocol-to-implementation association.", "priority": "tier-1", "complexity": "medium", "qualificationRequired": "Same-file and cross-file protocol/impl fixtures with ambiguity negatives.", "dependencies": [], "feasibilityInvestigation": false, "disposition": "improvement-candidate" },
+    { "id": "li-elx-04", "languageId": "elixir", "capabilityRefs": ["elixir.behaviours", "language.annotation"], "currentLimitation": "@behaviour attributes are skipped.", "objective": "Record behaviour targets as declared relationships.", "priority": "tier-1", "complexity": "low", "qualificationRequired": "Multiple-behaviour and malformed-attribute fixtures.", "dependencies": [], "feasibilityInvestigation": false, "disposition": "improvement-candidate" },
+    { "id": "li-elx-05", "languageId": "elixir", "capabilityRefs": ["relationship.alias", "module.import", "module-resolution"], "currentLimitation": "Aliases are observed but never expanded.", "objective": "Expand within-file aliases to qualified module spellings as structural facts.", "priority": "tier-1", "complexity": "medium", "qualificationRequired": "Alias, nested-alias and shadowing fixtures without cross-file claims.", "dependencies": [], "feasibilityInvestigation": false, "disposition": "improvement-candidate" },
+    { "id": "li-elx-06", "languageId": "elixir", "capabilityRefs": ["relationship.depends-on", "elixir.mix-projects", "dependency-relationships"], "currentLimitation": "mix.exs is not analyzed.", "objective": "Extract mix.exs project metadata and dependencies as bounded structural facts.", "priority": "tier-1", "complexity": "medium", "qualificationRequired": "Deps/paths fixtures with unparsable negatives and coverage honesty.", "dependencies": [], "feasibilityInvestigation": false, "disposition": "improvement-candidate" },
+    { "id": "li-elx-07", "languageId": "elixir", "capabilityRefs": ["elixir.pipeline-invocations", "relationship.invokes-name"], "currentLimitation": "Pipeline operators are not interpreted.", "objective": "Report pipeline chains as invocation observations joined by position.", "priority": "tier-1", "complexity": "medium", "qualificationRequired": "Multi-hop and interrupt-form fixtures with no resolved-callee claim.", "dependencies": [], "feasibilityInvestigation": true, "disposition": "requires-feasibility-investigation" },
+    { "id": "li-elx-08", "languageId": "elixir", "capabilityRefs": ["elixir.otp-intelligence", "elixir.phoenix-ecto"], "currentLimitation": "No supervision-tree, application or framework intelligence.", "objective": "Bounded OTP architectural facts and a separately scoped Phoenix/Ecto inventory.", "priority": "tier-1", "complexity": "high", "qualificationRequired": "Independently reviewed expected-answer fixtures, not implementation-produced values.", "dependencies": ["li-elx-04"], "feasibilityInvestigation": true, "disposition": "requires-feasibility-investigation" },
+    { "id": "li-ecm-01", "languageId": "typescript", "capabilityRefs": ["declaration.enum", "declaration.enum-member"], "currentLimitation": "Enum bodies are walked but no member handler exists.", "objective": "Emit identifier-named enum members with containment and written values.", "priority": "tier-2", "complexity": "low", "qualificationRequired": "Member fixtures with modifier and computed-name negatives plus lifecycle.", "dependencies": [], "feasibilityInvestigation": false, "disposition": "improvement-candidate" },
+    { "id": "li-ecm-02", "languageId": "typescript", "capabilityRefs": ["declaration.parameter"], "currentLimitation": "Parameters are not emitted.", "objective": "Emit named parameters with position, owner and written defaults.", "priority": "tier-2", "complexity": "low", "qualificationRequired": "Parameter fixtures with destructuring/rest exclusions and exact locations.", "dependencies": [], "feasibilityInvestigation": false, "disposition": "improvement-candidate" },
+    { "id": "li-ecm-03", "languageId": "typescript", "capabilityRefs": ["declaration.generic-parameter"], "currentLimitation": "Generic parameters are not extracted.", "objective": "Emit type parameters with written constraints and no instantiation claims.", "priority": "tier-2", "complexity": "medium", "qualificationRequired": "Constraint, shadowing and negative-specialization fixtures.", "dependencies": ["li-ecm-02"], "feasibilityInvestigation": false, "disposition": "improvement-candidate" },
+    { "id": "li-ecm-04", "languageId": "typescript", "capabilityRefs": ["declaration.merged", "callable.overload", "symbol-identity"], "currentLimitation": "Same-name top-level declarations converge across files; legal merging unverified.", "objective": "Decide module-scoped top-level identities and a verified merging rule.", "priority": "tier-2", "complexity": "high", "qualificationRequired": "Collision matrices and profile-revision invalidation tests.", "dependencies": [], "feasibilityInvestigation": true, "disposition": "requires-feasibility-investigation" },
+    { "id": "li-ecm-05", "languageId": "typescript", "capabilityRefs": ["language.decorator"], "currentLimitation": "Decorator application has no mapping.", "objective": "Bounded decorator observations as Structural facts.", "priority": "tier-2", "complexity": "medium", "qualificationRequired": "Decorator factory, alias and dynamic negatives.", "dependencies": [], "feasibilityInvestigation": false, "disposition": "improvement-candidate" },
+    { "id": "li-ecm-06", "languageId": "typescript", "capabilityRefs": ["typescript.interface-binding", "module.export"], "currentLimitation": "One-hop routes only; bare-import attribution outcomes lack accepted reasons; multi-hop closure excluded.", "objective": "Widen the bounded join with a new fact vocabulary version.", "priority": "tier-2", "complexity": "high", "qualificationRequired": "Extended adversarial corpus and independent qualification gate.", "dependencies": ["li-ecm-04"], "feasibilityInvestigation": true, "disposition": "requires-feasibility-investigation" },
+    { "id": "li-ecm-07", "languageId": "typescript", "capabilityRefs": ["relationship.calls", "relationship.references", "resolved-calls", "reference-resolution"], "currentLimitation": "No resolved calls or references for any tree-sitter provider.", "objective": "A bounded binding contract for named imports/exports and ordinary invocations (CI-2).", "priority": "tier-2", "complexity": "high", "qualificationRequired": "Same-name/alias/shadowing/re-export/dynamic negatives and independent qualification.", "dependencies": [], "feasibilityInvestigation": true, "disposition": "requires-feasibility-investigation" },
+    { "id": "li-ecm-08", "languageId": "typescript", "capabilityRefs": ["relationship.depends-on", "dependency-relationships", "project-analysis"], "currentLimitation": "No package.json/lockfile/workspace intelligence.", "objective": "Separate manifests, lockfile/workspace resolution and module binding per policy (DI-3).", "priority": "tier-2", "complexity": "high", "qualificationRequired": "Per-manager policy tests with stale-lockfile handling and no network calls.", "dependencies": ["li-ecm-07"], "feasibilityInvestigation": true, "disposition": "requires-feasibility-investigation" },
+    { "id": "li-ecm-09", "languageId": "javascript", "capabilityRefs": ["javascript.commonjs", "module.export"], "currentLimitation": "exports.x / module.exports assignment forms are not modelled.", "objective": "Bounded CommonJS export-name observations excluding reassignment semantics.", "priority": "tier-2", "complexity": "medium", "qualificationRequired": "Assignment-form fixtures with dynamic and reassigned negatives.", "dependencies": [], "feasibilityInvestigation": false, "disposition": "improvement-candidate" },
+    { "id": "li-ecm-10", "languageId": "javascript", "capabilityRefs": ["declaration.anonymous-function", "declaration.nested"], "currentLimitation": "Anonymous functions and class expressions keep name-based forms.", "objective": "A stable anonymous identity or an explicit no-identity contract, consistently applied.", "priority": "tier-2", "complexity": "medium", "qualificationRequired": "Repeated-edit determinism and attribution-invariance fixtures.", "dependencies": ["li-ecm-04"], "feasibilityInvestigation": true, "disposition": "requires-feasibility-investigation" },
+    { "id": "li-cs-01", "languageId": "csharp", "capabilityRefs": ["csharp.semantic-find-usages", "relationship.references", "csharp.call-hierarchy"], "currentLimitation": "References consolidate; the occurrence reader is internal and bounded.", "objective": "A public, bounded, occurrence-level Find Usages (CI-1).", "priority": "tier-3", "complexity": "medium", "qualificationRequired": "Occurrence exact-answer fixtures, dedup behavior and continuation bounds.", "dependencies": [], "feasibilityInvestigation": false, "disposition": "planned-improvement" },
+    { "id": "li-cs-02", "languageId": "csharp", "capabilityRefs": ["relationship.depends-on", "dependency-relationships"], "currentLimitation": "Package facts are written syntax only.", "objective": "Consume local project.assets.json/lockfiles as distinct restore evidence (DI-1).", "priority": "tier-3", "complexity": "high", "qualificationRequired": "Per-TFM/RID fixtures; missing/stale assets yield unknown-not-evaluated.", "dependencies": [], "feasibilityInvestigation": false, "disposition": "planned-improvement" },
+    { "id": "li-cs-03", "languageId": "csharp", "capabilityRefs": ["csharp.assembly-intelligence", "relationship.depends-on"], "currentLimitation": "Host references are analysis context only.", "objective": "Read local assembly public metadata and connect source references to package identity (DI-2).", "priority": "tier-3", "complexity": "high", "qualificationRequired": "Ambiguity fixtures; no decompilation by default; cache by artifact identity.", "dependencies": ["li-cs-02"], "feasibilityInvestigation": false, "disposition": "planned-improvement" },
+    { "id": "li-cs-04", "languageId": "csharp", "capabilityRefs": ["declaration.enum", "declaration.enum-member"], "currentLimitation": "EnumMemberDeclarationSyntax is omitted by the selector.", "objective": "Emit enum members with written constant values.", "priority": "tier-3", "complexity": "low", "qualificationRequired": "Member fixtures with computed-value negatives.", "dependencies": [], "feasibilityInvestigation": false, "disposition": "improvement-candidate" },
+    { "id": "li-cs-05", "languageId": "csharp", "capabilityRefs": ["declaration.generic-parameter", "type.reference"], "currentLimitation": "No type-parameter nodes; returns/accepts unproduced.", "objective": "Decide cross-language signature roles, then emit them for C# first.", "priority": "tier-3", "complexity": "medium", "qualificationRequired": "Role fixtures with var/generic negatives.", "dependencies": [], "feasibilityInvestigation": true, "disposition": "requires-feasibility-investigation" },
+    { "id": "li-cs-06", "languageId": "csharp", "capabilityRefs": ["csharp.test-identification"], "currentLimitation": "exercised-by derives from a resolved call plus an allowlisted test package.", "objective": "Candidate test discovery beyond the allowlist, separated from proven relations (TI-1).", "priority": "tier-3", "complexity": "medium", "qualificationRequired": "Candidate/proven separation tests.", "dependencies": ["li-cs-01"], "feasibilityInvestigation": false, "disposition": "planned-improvement" },
+    { "id": "li-vrs-01", "languageId": "verse", "capabilityRefs": ["verse.external-declarations", "module.import", "module-resolution"], "currentLimitation": "External declarations deferred; authored imports remain unresolved spellings.", "objective": "Decide a written-external-declaration observation, never a guessed target.", "priority": "tier-4", "complexity": "medium", "qualificationRequired": "Deferred-form fixtures with diagnostics; no invented symbols.", "dependencies": [], "feasibilityInvestigation": true, "disposition": "deferred-pending-prerequisites" },
+    { "id": "li-vrs-02", "languageId": "verse", "capabilityRefs": ["declaration.enum", "declaration.enum-member", "declaration.struct"], "currentLimitation": "Enumerator binding and graph facts deferred.", "objective": "Emit admitted enumerator declarations with containment.", "priority": "tier-4", "complexity": "low", "qualificationRequired": "Enum fixtures with admission-boundary negatives.", "dependencies": [], "feasibilityInvestigation": false, "disposition": "improvement-candidate" },
+    { "id": "li-vrs-03", "languageId": "verse", "capabilityRefs": ["callable.extension", "declaration.generic-parameter"], "currentLimitation": "Receiver-form headers are detected but the region is omitted.", "objective": "Emit an identity-bearing observation for extension forms where boundaries are proven.", "priority": "tier-4", "complexity": "low", "qualificationRequired": "Boundary-hard fixtures with no binding claim.", "dependencies": ["li-vrs-01"], "feasibilityInvestigation": false, "disposition": "improvement-candidate" },
+    { "id": "li-all-01", "languageId": "all", "capabilityRefs": [], "currentLimitation": "Capability documentation is hand-maintained across README, profiles and catalogue.", "objective": "A versioned machine-readable registry binding capability claims to plugin/grammar/publication identity (this registry), then generated matrices.", "priority": "tier-5", "complexity": "high", "qualificationRequired": "Round-trip agreement between generated and hand-written baselines before adoption.", "dependencies": [], "feasibilityInvestigation": true, "disposition": "planned-improvement" },
+    { "id": "li-all-02", "languageId": "all", "capabilityRefs": [], "currentLimitation": "Runtime coverage does not bind a feature-inventory version.", "objective": "Bind published coverage to the registry version and publication identity.", "priority": "tier-5", "complexity": "medium", "qualificationRequired": "Migration fixtures refusing pre-binding publications without schema break.", "dependencies": ["li-all-01"], "feasibilityInvestigation": true, "disposition": "requires-feasibility-investigation" }
+  ],
+  "competitiveAssessments": [
+    { "id": "comp-01", "question": "For a fixed repository corpus, how do Andirit's C# resolved-answer precision/recall and honest-omission reporting compare with an independently authored expected-answer oracle?", "capabilityRefs": ["resolved-calls", "reference-resolution", "csharp.semantic-find-usages"], "methodConstraints": "Independently reviewable expected answers; never implementation-produced values as ground truth.", "evidenceRequirements": "Oracle-bound comparison report with false-confirmed and false-omitted counts.", "status": "not-started", "knownQualifications": [] },
+    { "id": "comp-02", "question": "How does the EC-6D interface-impact answer shape compare with type-server tools' find-implementations answers on the same pinned TypeScript repository?", "capabilityRefs": ["typescript.interface-binding"], "comparatorId": "pinned-typescript-type-server", "methodConstraints": "Pinned commit; recorded answer classes; no speed claims.", "evidenceRequirements": "Answer-class comparison with witness availability per answer.", "status": "not-started", "knownQualifications": [] },
+    { "id": "comp-03", "question": "What is Andirit's measured indexing/query cost on representative corpora versus local alternatives?", "capabilityRefs": ["incremental-indexing"], "methodConstraints": "Establish real baselines before thresholds; no fabricated targets.", "evidenceRequirements": "Baseline measurements with pinned environments.", "status": "not-started", "knownQualifications": ["agent roadmap forbids fabricated performance targets"] },
+    { "id": "comp-04", "question": "Does the evidence-quality contract map onto concepts users of comparable tools already rely on?", "capabilityRefs": ["resolved-calls", "invocation-discovery"], "methodConstraints": "User study or documentation analysis; no marketing conclusions.", "evidenceRequirements": "Mapping study with terminology reconciliation.", "status": "not-started", "knownQualifications": [] },
+    { "id": "comp-05", "question": "How does Verse structural coverage compare with Epic-side tooling availability for local .verse files?", "capabilityRefs": ["declaration-discovery", "invocation-discovery"], "methodConstraints": "Compare only against publicly documented, locally runnable facts.", "evidenceRequirements": "Coverage comparison with explicit non-affiliation statement.", "status": "not-started", "knownQualifications": ["no affiliation with or endorsement by Epic Games"] },
+    { "id": "comp-06", "question": "What minimal MCP surface would an agent host need from Andirit, and what does it cost to keep Andirit an embeddable library?", "capabilityRefs": ["mcp-query"], "methodConstraints": "Design-only; MCP exposure stays behind its ROADMAP gate.", "evidenceRequirements": "Surface proposal with bounds, freshness and refusal semantics.", "status": "not-started", "knownQualifications": [] }
+  ]
+}

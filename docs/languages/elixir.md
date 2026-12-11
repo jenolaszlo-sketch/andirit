@@ -57,34 +57,78 @@ unsupported runtimes report `ProviderUnavailable`.
 Legend — **S**upported · **P**artial · **N**ot implemented · **C**ontext-dependent ·
 **NA** · **U**. Evidence: **St**, **R**, **D**, **I**.
 
-| Capability | Status | Evidence | Notes |
-| --- | --- | --- | --- |
-| Module declarations | S | St | `defmodule`/`defprotocol` map to `type` nodes with containment. |
-| Function names and arities | S | St | Written name and arity on `callable` declarations. |
-| Multiple function clauses | P | St | Each `def` clause is its own written occurrence; same name/arity clauses converge on one symbol (catalogue `declaration.merged`, Partial, EL-D). Per-clause guard/pattern semantics are not extracted. |
-| Guards | P | St | `defguard`/`defguardp` are callables; guard *expressions* are not analysed. |
-| Public and private functions | P | St | `defp` is declared like `def`; no accessibility modelling or public-surface analysis. |
-| Macros | P | St | `defmacro`/`defmacrop` are callables; expansion is not modelled (macro boundary remains an open design). |
-| Protocols | P | St | `defprotocol` maps to a `type` node; `defimpl` is not mapped; protocol implementation is not established. |
-| Behaviours | N | — | `@behaviour` attributes are skipped. |
-| Structs | N | — | `defstruct` has no dedicated mapping. |
-| Typespecs | N | — | `@spec`/`@type` are skipped; no type facts. |
-| Alias and import resolution | P | St | Written targets observed; no expansion or binding. |
-| Pipeline invocation intelligence | N | — | Pipeline operators are not interpreted. |
-| Mix projects | N | — | `mix.exs` is not analysed; no project or dependency graph. |
-| OTP architectural intelligence | N | — | No supervision-tree or application-structure facts. |
-| Phoenix and Ecto intelligence | N | — | No framework knowledge; plain syntax only. |
-| Containment / declarations | S | St | Modules contain functions with exact spans. |
-| Import discovery | S | St | `alias`/`import`/`require`/`use` as `imports` edges. |
-| Invocation discovery | S | St | `invokes-name` to declaration-less callables. |
-| Resolved calls / references / inheritance | N | — | Never emitted; negative assertions pin this. |
-| Diagnostics | S | — | `elixir.parse-error` with partial coverage. |
-| Partial-source handling | S | St | Partial files retain valid facts; undecodable units clear. |
-| Incremental indexing | S | — | File-unit replacement; plugin-version bumps invalidate units. |
-| Impact analysis | P | — | Structural traversals only (imports/contains); no resolved impact. |
-| MCP query applicability | N | — | No MCP surface exists. |
+This table is generated from the canonical capability registry (capability-registry.json, schema 1.0.0) by dotnet run --project tools/Andirit.LanguageRegistry -- generate. Do not hand-edit it; edit the registry and regenerate. Legend — support: **S**upported within documented scope · **P**artially supported · **N**ot implemented · **C**ontext-dependent · **NA** not applicable · **U**nassessed. Evidence: **St**ructural, **R**esolved, **D**erived, **I**nferred, recorded independently of support.
+<!-- registry:begin feature-matrix -->
 
-## 6. Language-specific capabilities
+**Common capabilities** (full legend and cross-language matrix: [README section B](../../README.md#b-common-language-capability-matrix)):
+
+| Capability | Support | Evidence | Extent and limitations |
+| --- | --- | --- | --- |
+| Source discovery (`source-discovery`) | S (supported within documented scope) | St | .ex/.exs with pinned ABI validation at load. |
+| Declaration discovery (`declaration-discovery`) | P (partial) | St | Modules (defmodule/defprotocol) and named callables incl. macro/guard/delegate forms with written arity. Limitations: structs, typespecs, parameters and defimpl not mapped. |
+| Symbol identity (`symbol-identity`) | P (partial) | St | Name-derived module/function identity with written arity metadata. |
+| Qualified symbol lookup (`qualified-lookup`) | S (supported within documented scope) | St | Exact lookup over module/function names; Elixir symbols carry the language property for discovery filters. |
+| Containment (`containment`) | S (supported within documented scope) | St | Module containment of function declarations; declarations cover whole definitions. |
+| Invocation discovery (`invocation-discovery`) | S (supported within documented scope) | St | invokes-name excluding definition heads, attributes and control forms; .exs invocations scoped to their file. Limitations: never resolves to a callee. |
+| Resolved calls (`resolved-calls`) | N (not implemented) | — | Not implemented. |
+| Reference discovery and resolution (`reference-resolution`) | N (not implemented) | — | No resolved references. |
+| Import discovery (`import-discovery`) | S (supported within documented scope) | St | alias/import/require/use observe written module targets. Limitations: aliases are not expanded into bound references. |
+| Module resolution (`module-resolution`) | N (not implemented) | — | Module targets observed but never resolved. |
+| Export intelligence (`export-intelligence`) | N (not implemented) | — | Not implemented. |
+| Type intelligence (`type-intelligence`) | N (not implemented) | — | Typespecs and type definitions are skipped. |
+| Dependency relationships (`dependency-relationships`) | N (not implemented) | — | mix.exs is not analyzed. |
+| Project-level analysis (`project-analysis`) | N (not implemented) | — | Mix projects are not analyzed. |
+| Diagnostics (`diagnostics`) | S (supported within documented scope) | St | elixir.parse-error; undecodable files warn and clear their units. |
+| Partial-source handling (`partial-source`) | S (supported within documented scope) | St | Valid sibling facts retained; undecodable units clear with a warning. |
+| Incremental indexing (`incremental-indexing`) | S (supported within documented scope) | St | Per-file units; undecodable units cleared. |
+| Impact analysis (`impact-analysis`) | P (partial) | St | Structural traversals (imports/contains) only. |
+| MCP query applicability (`mcp-query`) | N (not implemented) | — | No MCP surface in this release. |
+
+**Catalogue features**:
+
+| Feature | Support | Evidence | Extent and limitations |
+| --- | --- | --- | --- |
+| Module declaration (`declaration.module`) | S (supported within documented scope) | St | defmodule/defprotocol map to type nodes. |
+| Struct declaration (`declaration.struct`) | N (not implemented) | — | defstruct has no dedicated mapping. |
+| Interface declaration (`declaration.interface`) | P (partial) | St | defprotocol maps to a type node. Limitations: defimpl not mapped; protocol implementation not established. |
+| Type alias declaration (`declaration.type-alias`) | N (not implemented) | — | @type/@opaque skipped. |
+| Callable declaration (`declaration.callable`) | S (supported within documented scope) | St | def/defp/defmacro/defguard/defdelegate forms with written arity. |
+| Field declaration (`declaration.field`) | N (not implemented) | — | No field mapping. |
+| Parameter declaration (`declaration.parameter`) | N (not implemented) | — | Parameters not emitted. |
+| Nested declaration (`declaration.nested`) | P (partial) | St | Declarations cover whole definitions (enclosing-symbol support). Limitations: anonymous functions have no independent identity. |
+| Anonymous function declaration (`declaration.anonymous-function`) | N (not implemented) | — | Anonymous functions have no identity (stoplist). |
+| Merged declaration (`declaration.merged`) | P (partial) | St | Same name/arity function clauses are separate written occurrences. Limitations: clause-level semantics not extracted. |
+| Containment relationship (`relationship.contains`) | S (supported within documented scope) | St | Module containment of functions. |
+| Declares relationship (`relationship.declares`) | S (supported within documented scope) | St | Whole-definition spans. |
+| Implements relationship (`relationship.implements`) | N (not implemented) | — | defimpl not mapped. |
+| Module import (`module.import`) | S (supported within documented scope) | St | alias/import/require/use written module targets. |
+| Module export (`module.export`) | N (not implemented) | — | Not implemented. |
+| Depends-on relationship (`relationship.depends-on`) | N (not implemented) | — | mix.exs not analyzed. |
+| Calls relationship (`relationship.calls`) | N (not implemented) | — | Never emitted. |
+| Invokes-name relationship (`relationship.invokes-name`) | S (supported within documented scope) | St | Definition heads, attributes and control forms skipped; .exs scoping. |
+| References relationship (`relationship.references`) | N (not implemented) | — | Never emitted. |
+| Type reference (`type.reference`) | N (not implemented) | — | Typespecs skipped. |
+| Alias relationship (`relationship.alias`) | P (partial) | St | alias/import/require/use written targets. Limitations: aliases not expanded. |
+| Union type (`type.union`) | N (not implemented) | — | Specs skipped. |
+| Macro declaration boundary (`language.macro-boundary`) | P (partial) | St | defmacro/defmacrop are callables; expansion is not modelled. |
+| Annotation (`language.annotation`) | C (context-dependent) | — | Module attributes are skipped (dialect-dependent). |
+| Callable overload (`callable.overload`) | P (partial) | St | Written arity distinguishes same-name functions. Limitations: not C# overload resolution. |
+
+**Language-specific capabilities**:
+
+| Capability | Support | Evidence | Extent and limitations |
+| --- | --- | --- | --- |
+| Typespecs and type definitions (`elixir.typespecs`) | N (not implemented) | — | Module attributes are skipped. |
+| Behaviour declarations (`elixir.behaviours`) | N (not implemented) | — | Attributes are skipped. |
+| Protocol implementation (`elixir.protocol-implementation`) | N (not implemented) | — | defimpl is not mapped; protocol equivalence not established. |
+| Pipeline invocation intelligence (`elixir.pipeline-invocations`) | N (not implemented) | — | Pipeline operators are not interpreted. |
+| Mix project intelligence (`elixir.mix-projects`) | N (not implemented) | — | Not analyzed. |
+| OTP architectural intelligence (`elixir.otp-intelligence`) | N (not implemented) | — | Not implemented. |
+| Phoenix and Ecto intelligence (`elixir.phoenix-ecto`) | N (not implemented) | — | Not implemented. |
+
+Not applicable to Elixir: Namespace declaration (`declaration.namespace`); Class declaration (`declaration.class`); Trait declaration (`declaration.trait`); Enum declaration (`declaration.enum`); Enum member declaration (`declaration.enum-member`); Constructor declaration (`declaration.constructor`); Property declaration (`declaration.property`); Generic parameter declaration (`declaration.generic-parameter`); Inheritance relationship (`relationship.inherits`); Trait implementation relationship (`relationship.trait-implementation`); JavaScript prototype inheritance (`javascript.prototype-inheritance`); JavaScript CommonJS (`javascript.commonjs`); Intersection type (`type.intersection`); Mapped type (`type.mapped`); Conditional type (`type.conditional`); Decorator (`language.decorator`); Go embedding (`go.embedding`); Go implicit interface satisfaction (`go.implicit-interface`); Callable extension (`callable.extension`); Kotlin companion object (`kotlin.companion-object`); Sealed type (`type.sealed`); TypeScript interface binding (EC-6D) (`typescript.interface-binding`).
+<!-- registry:hash sha256:9ad9d2e32fc729ff31e1d7ee839453b09f5f9e56bde985cdd5c5d13f928d4922 -->
+<!-- registry:end feature-matrix -->
 
 Particularly useful: module/function navigation with written arities is exactly
 the shape of cross-module orientation questions an agent asks about an unfamiliar
