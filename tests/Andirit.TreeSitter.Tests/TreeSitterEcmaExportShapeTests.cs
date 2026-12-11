@@ -388,8 +388,8 @@ public sealed class TreeSitterEcmaExportShapeTests
             javascript.Declarations.Count,
             javascript.Edges.Count(edge => edge.Kind != CodeEdgeKinds.Exports),
             javascript.Edges.Count));
-        Assert.Equal("bfc70ecbb5e8e422028a91b4a15f4e7f1743da2db5c08a1b818f47cb816dd19e", PreExportGraphFingerprint(typescript));
-        Assert.Equal("3751993bf0414be128d9de30da76e02c601cb7fcdbe0d1771f5e87bc0b3108ed", PreExportGraphFingerprint(javascript));
+        Assert.Equal("6d859edba37b06aaad8b7835327c0eac4b538d3f235d015c03973eff246a4aa1", PreExportGraphFingerprint(typescript));
+        Assert.Equal("e9d24303466b395ff1d227b6cfcd02164f7cf25197381fd48b41ce75ebf8ab7b", PreExportGraphFingerprint(javascript));
         Assert.Contains(typescript.Edges, edge => edge.Kind == CodeEdgeKinds.ResolvesTo);
         Assert.Contains(javascript.Edges, edge => edge.Kind == CodeEdgeKinds.ResolvesTo);
         Assert.Equal(5, typescript.Nodes.Count(node => node.Kind == CodeNodeKinds.Export));
