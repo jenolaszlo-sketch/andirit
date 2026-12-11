@@ -1,0 +1,34 @@
+{
+  "stryker-config": {
+    "mutate": [
+      "**/*.cs",
+      "!**/obj/**",
+      "!**/bin/**"
+    ],
+    "test-runner": "vstest",
+    "reporters": [
+      "progress",
+      "json",
+      "html"
+    ],
+    "concurrency": 4,
+    "coverage-analysis": "off",
+    "thresholds": {
+      "high": 80,
+      "low": 60,
+      "break": 50
+    },
+    "mutation-level": "standard",
+    "ignore-mutations": [
+      "String",
+      "Regex"
+    ],
+    "ignore-methods": [
+      "GetHashCode",
+      "Equals",
+      "ToString",
+      "GetEnumerator"
+    ],
+    "verbosity": "info"
+  }
+}

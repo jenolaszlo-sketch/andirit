@@ -1,0 +1,33 @@
+{
+  "stryker-config": {
+    "mutate": [
+      "src/Andirit.Mcp.Tools/**/*.cs"
+    ],
+    "test-runner": "vstest",
+    "project": "tests/Andirit.Mcp.Protocol.Tests/Andirit.Mcp.Protocol.Tests.csproj",
+    "reporters": [
+      "progress",
+      "dots",
+      "json",
+      "html"
+    ],
+    "concurrency": 2,
+    "thresholds": {
+      "high": 80,
+      "low": 60,
+      "break": 50
+    },
+    "mutation-level": "standard",
+    "ignore-mutations": [
+      "String",
+      "Regex"
+    ],
+    "ignore-methods": [
+      "GetHashCode",
+      "Equals",
+      "ToString",
+      "GetEnumerator"
+    ],
+    "verbosity": "info"
+  }
+}

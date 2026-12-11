@@ -1,0 +1,1456 @@
+namespace Andirit.Mcp.Tools.Services;
+
+using Andirit.Mcp.Abstractions.Contracts;
+using Andirit;
+using Andirit.Refresh;
+using Microsoft.Extensions.Logging;
+using System.Diagnostics;
+
+/// <summary>
+/// Implementation of semantic operations using Andirit.Host and Andirit.Refresh.
+/// </summary>
+public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDisposable
+{
+    private readonly AndiritHost _host;
+    private readonly IRefreshCoordinator _refreshCoordinator;
+    private readonly ILogger<SemanticService> _logger;
+    private readonly ActivitySource _activitySource;
+    private readonly Dictionary<string, Dictionary<string, (long Ticks, long Length)>> _sourceFingerprints =
+        new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (DateTimeOffset CompletedAt, bool Stale, TimeSpan Duration)> _lastFreshnessVerification =
+        new(StringComparer.Ordinal);
+    private bool _disposed;
+
+    /// <summary>
+    /// Gets the Andirit host instance.
+    /// </summary>
+    public AndiritHost Host => _host;
+
+    /// <summary>
+    /// Gets the refresh coordinator.
+    /// </summary>
+    public IRefreshCoordinator RefreshCoordinator => _refreshCoordinator;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="SemanticService"/> class.
+    /// </summary>
+    /// <param name="host">The Andirit host.</param>
+    /// <param name="refreshCoordinator">The refresh coordinator.</param>
+    /// <param name="logger">The logger for diagnostics.</param>
+    /// <param name="activitySource">Optional activity source for telemetry.</param>
+    /// <exception cref="ArgumentNullException">Thrown when any required parameter is null.</exception>
+    public SemanticService(
+        AndiritHost host,
+        IRefreshCoordinator refreshCoordinator,
+        ILogger<SemanticService> logger,
+        ActivitySource? activitySource = null)
+    {
+        _host = host ?? throw new ArgumentNullException(nameof(host));
+        _refreshCoordinator = refreshCoordinator ?? throw new ArgumentNullException(nameof(refreshCoordinator));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _activitySource = activitySource ?? new ActivitySource("Andirit.Mcp.Tools");
+    }
+
+    /// <summary>
+    /// Registers a repository for semantic operations.
+    /// </summary>
+    /// <param name="descriptor">The repository descriptor containing location and settings.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>A repository freshness snapshot.</returns>
+    public async ValueTask<RepositoryFreshnessSnapshot> RegisterRepositoryAsync(CodeRepositoryDescriptor descriptor, CancellationToken cancellationToken = default)
+    {
+        using var activity = _activitySource.StartActivity("semantic.register_repository", ActivityKind.Internal);
+        activity?.SetTag("repository.location", descriptor.Location);
+        
+        _logger.LogInformation("Registering repository: {Location}", descriptor.Location);
+        
+        var snapshot = await _refreshCoordinator.RegisterRepositoryAsync(descriptor, cancellationToken);
+
+        // Baseline the live source fingerprint so later drift is detectable even
+        // when the coordinator runs in manual mode without a filesystem watcher.
+        lock (_sourceFingerprints)
+        {
+            _sourceFingerprints[descriptor.Id.Value] =
+                CaptureSourceFingerprint(descriptor.Location)
+                ?? new Dictionary<string, (long Ticks, long Length)>(StringComparer.Ordinal);
+            _lastFreshnessVerification[descriptor.Id.Value] = (DateTimeOffset.UtcNow, Stale: false, TimeSpan.Zero);
+        }
+
+        activity?.SetTag("repository.id", snapshot.Descriptor.Id.Value);
+        activity?.SetTag("freshness.state", snapshot.State.ToString());
+
+        return snapshot;
+    }
+
+    /// <summary>
+    /// Gets the repository snapshot by ID.
+    /// </summary>
+    /// <param name="repositoryId">The repository identifier.</param>
+    /// <returns>The repository freshness snapshot if found; otherwise, null.</returns>
+    public RepositoryFreshnessSnapshot? GetSnapshot(string repositoryId)
+    {
+        var id = new CodeRepositoryId(repositoryId);
+        var snapshot = _refreshCoordinator.GetSnapshot(id);
+        return VerifyFreshnessAsync(snapshot, CancellationToken.None).AsTask().GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// A coordinator snapshot that claims <see cref="RepositoryRefreshState.Current"/> is
+    /// verified against live sources at a bounded rate, because a manual-mode coordinator
+    /// never observes filesystem changes on its own. The verification is a metadata-only
+    /// enumeration (relative path + last-write ticks + length per file; no content reads,
+    /// no hashing) rate-limited to at most once per coordinator debounce interval per
+    /// repository, so the blind window never exceeds the accepted refresh architecture's
+    /// own debounce. A confirmed difference — or a verification failure once a baseline
+    /// exists — downgrades the snapshot to <see cref="RepositoryRefreshState.Stale"/>:
+    /// filesystem access failures can never produce a fresh result.
+    /// </summary>
+    private ValueTask<RepositoryFreshnessSnapshot?> VerifyFreshnessAsync(
+        RepositoryFreshnessSnapshot? snapshot,
+        CancellationToken cancellationToken)
+    {
+        if (snapshot is null || snapshot.State != RepositoryRefreshState.Current)
+        {
+            return new ValueTask<RepositoryFreshnessSnapshot?>(snapshot);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var id = snapshot.Descriptor.Id.Value;
+        var interval = _refreshCoordinator.Options.DebounceInterval > TimeSpan.Zero
+            ? _refreshCoordinator.Options.DebounceInterval
+            : TimeSpan.FromMilliseconds(250);
+        var now = DateTimeOffset.UtcNow;
+
+        lock (_sourceFingerprints)
+        {
+            if (_lastFreshnessVerification.TryGetValue(id, out var last) &&
+                now - last.CompletedAt < interval + last.Duration)
+            {
+                // Within the declared verification window the cached outcome stands.
+                // A cached Stale is fail-closed and never conceals a change as fresh.
+                return new ValueTask<RepositoryFreshnessSnapshot?>(last.Stale
+                    ? snapshot with { State = RepositoryRefreshState.Stale, KnownFreshness = KnownFreshness.Stale }
+                    : snapshot);
+            }
+        }
+
+        Dictionary<string, (long Ticks, long Length)>? baseline;
+        lock (_sourceFingerprints)
+        {
+            _sourceFingerprints.TryGetValue(id, out baseline);
+        }
+
+        var verifyWatch = Stopwatch.StartNew();
+        var current = CaptureSourceFingerprint(snapshot.Descriptor.Location);
+        verifyWatch.Stop();
+        var completedAt = DateTimeOffset.UtcNow;
+
+        if (baseline is null)
+        {
+            lock (_sourceFingerprints)
+            {
+                _sourceFingerprints[id] = current ?? new Dictionary<string, (long, long)>(StringComparer.Ordinal);
+                _lastFreshnessVerification[id] = (completedAt, Stale: false, verifyWatch.Elapsed);
+            }
+            return new ValueTask<RepositoryFreshnessSnapshot?>(snapshot);
+        }
+
+        // Fail-closed: an unverifiable repository (null fingerprint) or any difference is stale.
+        var stale = current is null || !FingerprintsEqual(baseline, current);
+        lock (_sourceFingerprints)
+        {
+            _lastFreshnessVerification[id] = (completedAt, stale, verifyWatch.Elapsed);
+        }
+
+        return new ValueTask<RepositoryFreshnessSnapshot?>(stale
+            ? snapshot with { State = RepositoryRefreshState.Stale, KnownFreshness = KnownFreshness.Stale }
+            : snapshot);
+    }
+
+    private static readonly HashSet<string> ExcludedFingerprintDirs = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".git", ".hg", ".svn", "bin", "obj", "node_modules", ".vs", ".idea", "packages"
+    };
+
+    /// <summary>
+    /// Metadata-only fingerprint of a repository tree: one stat per file, no content reads.
+    /// Returns null when the tree cannot be enumerated (fail-closed for freshness).
+    /// </summary>
+    private static Dictionary<string, (long Ticks, long Length)>? CaptureSourceFingerprint(string location)
+    {
+        var result = new Dictionary<string, (long Ticks, long Length)>(StringComparer.Ordinal);
+        if (string.IsNullOrWhiteSpace(location))
+        {
+            return result;
+        }
+
+        if (!Directory.Exists(location))
+        {
+            // Repository root gone: empty fingerprint, which differs from any non-empty baseline.
+            return result;
+        }
+
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(location, "*", SearchOption.AllDirectories))
+            {
+                var relative = Path.GetRelativePath(location, file);
+                var segments = relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                if (segments.Any(ExcludedFingerprintDirs.Contains))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    var info = new FileInfo(file);
+                    result[relative] = (info.LastWriteTimeUtc.Ticks, info.Length);
+                }
+                catch (IOException)
+                {
+                }
+                catch (UnauthorizedAccessException)
+                {
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+
+        return result;
+    }
+
+    private static bool FingerprintsEqual(
+        Dictionary<string, (long Ticks, long Length)> baseline,
+        Dictionary<string, (long Ticks, long Length)> current)
+    {
+        if (baseline.Count != current.Count)
+        {
+            return false;
+        }
+
+        foreach (var pair in current)
+        {
+            if (!baseline.TryGetValue(pair.Key, out var existing) || existing != pair.Value)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Bounded source scan used to decide whether a symbol exists in a repository's
+    /// sources when the published graph carries no node for it.
+    /// </summary>
+    private static bool SourceContainsSymbol(string location, string simpleName)
+    {
+        if (string.IsNullOrWhiteSpace(location) || !Directory.Exists(location) ||
+            string.IsNullOrWhiteSpace(simpleName))
+        {
+            return false;
+        }
+
+        var pattern = new System.Text.RegularExpressions.Regex(
+            "\\b" + System.Text.RegularExpressions.Regex.Escape(simpleName) + "\\b",
+            System.Text.RegularExpressions.RegexOptions.None);
+
+        var scanned = 0;
+        foreach (var file in Directory.EnumerateFiles(location, "*", SearchOption.AllDirectories))
+        {
+            var relative = Path.GetRelativePath(location, file);
+            var segments = relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            if (segments.Any(ExcludedFingerprintDirs.Contains))
+            {
+                continue;
+            }
+
+            if (++scanned > 500)
+            {
+                break;
+            }
+
+            try
+            {
+                var info = new FileInfo(file);
+                if (info.Length > 1024 * 1024)
+                {
+                    continue;
+                }
+
+                if (pattern.IsMatch(File.ReadAllText(file)))
+                {
+                    return true;
+                }
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Gets all repository snapshots.
+    /// </summary>
+    /// <returns>A read-only list of all repository snapshots.</returns>
+    public IReadOnlyList<RepositoryFreshnessSnapshot> GetAllSnapshots()
+    {
+        return _refreshCoordinator.GetSnapshots();
+    }
+
+    /// <summary>
+    /// Checks if a repository is registered.
+    /// </summary>
+    /// <param name="repositoryId">The repository identifier.</param>
+    /// <returns>True if the repository is registered; otherwise, false.</returns>
+    public bool IsRegistered(string repositoryId)
+    {
+        try
+        {
+            var id = new CodeRepositoryId(repositoryId);
+            return _refreshCoordinator.GetSnapshot(id) != null;
+        }
+        catch (KeyNotFoundException)
+        {
+            // Repository not registered
+            return false;
+        }
+        catch (ArgumentException)
+        {
+            // Invalid ID format
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Explores a symbol and its relationships.
+    /// </summary>
+    /// <param name="repositoryId">The repository identifier.</param>
+    /// <param name="symbol">The symbol to explore.</param>
+    /// <param name="depth">The traversal depth.</param>
+    /// <param name="includeReferences">Whether to include references.</param>
+    /// <param name="includeCallers">Whether to include callers.</param>
+    /// <param name="includeImplementations">Whether to include implementations.</param>
+    /// <param name="freshnessPolicy">The freshness policy.</param>
+    /// <param name="budget">The response budget.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The exploration result.</returns>
+    public async ValueTask<ExploreResult> ExploreAsync(
+        string repositoryId,
+        string symbol,
+        int depth,
+        bool includeReferences,
+        bool includeCallers,
+        bool includeImplementations,
+        FreshnessPolicy freshnessPolicy,
+        ResponseBudget? budget,
+        CancellationToken cancellationToken = default)
+    {
+        using var activity = _activitySource.StartActivity("semantic.explore", ActivityKind.Internal);
+        activity?.SetTag("repository.id", repositoryId);
+        activity?.SetTag("symbol", symbol);
+        activity?.SetTag("depth", depth);
+        activity?.SetTag("freshness_policy", freshnessPolicy.ToString());
+
+        var stopwatch = Stopwatch.StartNew();
+        try
+        {
+            var repoId = new CodeRepositoryId(repositoryId);
+
+            // Check freshness policy
+            var freshness = await CheckFreshnessWithPolicyAsync(repoId, freshnessPolicy, cancellationToken);
+            if (freshness.State == FreshnessState.Degraded || freshness.State == FreshnessState.Uninitialized)
+            {
+                return new ExploreResult(
+                    new SymbolInfo("", "", "", "", ""),
+                    Array.Empty<DeclarationInfo>(),
+                    Array.Empty<ReferenceInfo>(),
+                    Array.Empty<CallerInfo>(),
+                    Array.Empty<ImplementationInfo>(),
+                    freshness,
+                    new TruncationInfo(true, "freshness_not_met", 0, 0, false)
+                );
+            }
+
+            // Open publication for bounded queries
+            var publication = await _host.Reader.GetLatestPublicationAsync(repoId, cancellationToken);
+            if (publication is null)
+            {
+                return new ExploreResult(
+                    new SymbolInfo("", "", "", "", ""),
+                    Array.Empty<DeclarationInfo>(),
+                    Array.Empty<ReferenceInfo>(),
+                    Array.Empty<CallerInfo>(),
+                    Array.Empty<ImplementationInfo>(),
+                    freshness,
+                    new TruncationInfo(true, "no_publication", 0, 0, false)
+                );
+            }
+
+            // Find the symbol by qualified name
+            var lookup = await _host.Queries.FindSymbolsByQualifiedNameAsync(repoId, symbol, cancellationToken);
+            if (lookup.Candidates.Count == 0)
+            {
+                return await ResolveMissingSymbolAsync(repoId, symbol, freshness, cancellationToken);
+            }
+
+            var node = lookup.Candidates[0]; // Use first candidate
+            var symbolInfo = MapToSymbolInfo(node);
+
+            // Create query options for budget enforcement
+            var options = new CodeGraphQueryOptions(
+                maxDepth: budget?.MaxDepth ?? depth,
+                maxNodes: budget?.MaxNodes ?? 100,
+                maxEdges: budget?.MaxEdges ?? 250);
+
+            // Get declarations
+            var declarations = await _host.Queries.FindDeclarationsAsync(repoId, node.SymbolId!, cancellationToken);
+            var declarationInfos = declarations.Select(MapToDeclarationInfo).ToArray();
+
+            // Get references if requested
+            var references = includeReferences
+                ? await _host.Queries.FindReferencesAsync(repoId, node.Id, options, cancellationToken)
+                : new CodeGraphTraversalResult(Array.Empty<CodeGraphNode>(), Array.Empty<CodeGraphEdge>(), false);
+            var referenceInfos = references.Nodes.Select(n => MapToReferenceInfo(n, repoId, cancellationToken)).ToArray();
+
+            // Get callers if requested
+            var callers = includeCallers
+                ? await _host.Queries.FindCallersAsync(repoId, node.Id, options, cancellationToken)
+                : new CodeGraphTraversalResult(Array.Empty<CodeGraphNode>(), Array.Empty<CodeGraphEdge>(), false);
+            var callerInfos = callers.Nodes.Select(n => MapToCallerInfo(n, repoId, cancellationToken)).ToArray();
+
+            // Get implementations if requested
+            var implementations = includeImplementations
+                ? await _host.Queries.FindImplementationsAsync(repoId, node.Id, options, cancellationToken)
+                : new CodeGraphTraversalResult(Array.Empty<CodeGraphNode>(), Array.Empty<CodeGraphEdge>(), false);
+            var implementationInfos = implementations.Nodes.Select(n => MapToImplementationInfo(n, repoId, cancellationToken)).ToArray();
+
+            // Apply explicit budget enforcement
+            var totalItems = declarationInfos.Length + referenceInfos.Length + callerInfos.Length + implementationInfos.Length;
+            var truncated = references.Truncated || callers.Truncated || implementations.Truncated;
+            var reason = references.Truncated ? "node_limit" : callers.Truncated ? "node_limit" : implementations.Truncated ? "node_limit" : null;
+            var returnedCount = totalItems;
+
+            if (budget != null)
+            {
+                // Check MaxNodes budget
+                if (budget.MaxNodes.HasValue && totalItems > budget.MaxNodes.Value)
+                {
+                    truncated = true;
+                    reason = "node_limit";
+                    returnedCount = budget.MaxNodes.Value;
+                }
+                // Check MaxEdges budget
+                else if (budget.MaxEdges.HasValue && 0 > budget.MaxEdges.Value) // No edges in explore result
+                {
+                    truncated = true;
+                    reason = "edge_limit";
+                    returnedCount = Math.Min(returnedCount, budget.MaxEdges.Value);
+                }
+                // Check MaxDepth budget
+                else if (budget.MaxDepth.HasValue && depth > budget.MaxDepth.Value)
+                {
+                    truncated = true;
+                    reason = "depth_limit";
+                    returnedCount = Math.Min(returnedCount, budget.MaxDepth.Value);
+                }
+                // Check MaxTokens budget (approximate)
+                else if (budget.MaxTokens.HasValue)
+                {
+                    var estimatedTokens = totalItems * 50;
+                    if (estimatedTokens > budget.MaxTokens.Value)
+                    {
+                        truncated = true;
+                        reason = "token_limit";
+                        returnedCount = Math.Max(1, budget.MaxTokens.Value / 50);
+                    }
+                }
+            }
+
+            var truncation = new TruncationInfo(
+                truncated,
+                reason,
+                returnedCount,
+                totalItems,
+                truncated);
+
+            return new ExploreResult(
+                symbolInfo,
+                declarationInfos,
+                referenceInfos,
+                callerInfos,
+                implementationInfos,
+                freshness,
+                truncation);
+        }
+        finally
+        {
+            stopwatch.Stop();
+            activity?.SetTag("duration_ms", stopwatch.ElapsedMilliseconds);
+        }
+    }
+
+    /// <summary>
+    /// Analyzes the impact of a potential change.
+    /// </summary>
+    /// <param name="repositoryId">The repository identifier.</param>
+    /// <param name="target">The target symbol or component.</param>
+    /// <param name="changeType">The type of change.</param>
+    /// <param name="scope">The analysis scope.</param>
+    /// <param name="includeTests">Whether to include test impact.</param>
+    /// <param name="freshnessPolicy">The freshness policy.</param>
+    /// <param name="budget">The response budget.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The impact analysis result.</returns>
+    public async ValueTask<ImpactResult> AnalyzeImpactAsync(
+        string repositoryId,
+        string target,
+        string changeType,
+        string scope,
+        bool includeTests,
+        FreshnessPolicy freshnessPolicy,
+        ResponseBudget? budget,
+        CancellationToken cancellationToken = default)
+    {
+        using var activity = _activitySource.StartActivity("semantic.impact", ActivityKind.Internal);
+        activity?.SetTag("repository.id", repositoryId);
+        activity?.SetTag("target", target);
+        activity?.SetTag("change_type", changeType);
+        activity?.SetTag("scope", scope);
+
+        var stopwatch = Stopwatch.StartNew();
+        try
+        {
+            var repoId = new CodeRepositoryId(repositoryId);
+
+            var freshness = await CheckFreshnessWithPolicyAsync(repoId, freshnessPolicy, cancellationToken);
+            if (freshness.State == FreshnessState.Degraded || freshness.State == FreshnessState.Uninitialized)
+            {
+                return new ImpactResult(
+                    Array.Empty<AffectedEntity>(),
+                    Array.Empty<AffectedEntity>(),
+                    Array.Empty<BreakingChange>(),
+                    Array.Empty<TestImpact>(),
+                    freshness,
+                    new TruncationInfo(true, "freshness_not_met", 0, 0, false),
+                    0);
+            }
+
+            // Open publication for bounded queries
+            var publication = await _host.Reader.GetLatestPublicationAsync(repoId, cancellationToken);
+            if (publication is null)
+            {
+                return new ImpactResult(
+                    Array.Empty<AffectedEntity>(),
+                    Array.Empty<AffectedEntity>(),
+                    Array.Empty<BreakingChange>(),
+                    Array.Empty<TestImpact>(),
+                    freshness,
+                    new TruncationInfo(true, "no_publication", 0, 0, false),
+                    0);
+            }
+
+            // Find the target symbol
+            var lookup = await _host.Queries.FindSymbolsByQualifiedNameAsync(repoId, target, cancellationToken);
+            if (lookup.Candidates.Count == 0)
+            {
+                return new ImpactResult(
+                    Array.Empty<AffectedEntity>(),
+                    Array.Empty<AffectedEntity>(),
+                    Array.Empty<BreakingChange>(),
+                    Array.Empty<TestImpact>(),
+                    freshness,
+                    new TruncationInfo(true, "symbol_not_found", 0, 0, false),
+                    0);
+            }
+
+            var node = lookup.Candidates[0];
+            var options = new CodeGraphQueryOptions(
+                maxDepth: budget?.MaxDepth ?? 1,
+                maxNodes: budget?.MaxNodes ?? 100,
+                maxEdges: budget?.MaxEdges ?? 250);
+
+            // Get impact set (incoming relationships)
+            var impactSet = await _host.Queries.GetImpactSetAsync(repoId, node.Id, options, cancellationToken);
+
+            // Map to affected entities
+            var directlyAffected = impactSet.Nodes
+                .Where(n => n.Id != node.Id)
+                .Select(n => MapToAffectedEntity(n, "Modified", "PotentiallyBreaking"))
+                .ToArray();
+
+            // For transitive scope, get dependencies
+            var transitivelyAffected = scope == "transitive"
+                ? (await _host.Queries.FindDependentsAsync(repoId, node.Id, options, cancellationToken)).Nodes
+                    .Where(n => n.Id != node.Id)
+                    .Select(n => MapToAffectedEntity(n, "Modified", "PotentiallyBreaking"))
+                    .ToArray()
+                : Array.Empty<AffectedEntity>();
+
+            // Calculate risk score based on relationship count
+            var totalAffected = directlyAffected.Length + transitivelyAffected.Length;
+            var riskScore = Math.Min(100, totalAffected * 5);
+
+            // Get affected tests if requested
+            var testImpacts = includeTests
+                ? (await _host.Queries.GetAffectedTestsAsync(repoId, new[] { node.Id }, options, cancellationToken))?.TestsBySeed
+                    .SelectMany(kvp => kvp.Value.Select(t => new TestImpact(t.Id.Value, t.Name, "PotentiallyAffected", "Test may be affected by changes")))
+                    .ToArray() ?? Array.Empty<TestImpact>()
+                : Array.Empty<TestImpact>();
+
+            var totalItems = directlyAffected.Length + transitivelyAffected.Length + testImpacts.Length;
+            var truncated = impactSet.Truncated;
+            var reason = impactSet.Truncated ? "node_limit" : null;
+            var returnedCount = totalItems;
+
+            if (budget != null)
+            {
+                // Check MaxNodes budget
+                if (budget.MaxNodes.HasValue && totalItems > budget.MaxNodes.Value)
+                {
+                    truncated = true;
+                    reason = "node_limit";
+                    returnedCount = budget.MaxNodes.Value;
+                }
+                // Check MaxEdges budget
+                else if (budget.MaxEdges.HasValue && 0 > budget.MaxEdges.Value) // No edges in impact result
+                {
+                    truncated = true;
+                    reason = "edge_limit";
+                    returnedCount = Math.Min(returnedCount, budget.MaxEdges.Value);
+                }
+                // Check MaxDepth budget
+                else if (budget.MaxDepth.HasValue && 1 > budget.MaxDepth.Value) // Impact depth is 1
+                {
+                    truncated = true;
+                    reason = "depth_limit";
+                    returnedCount = Math.Min(returnedCount, budget.MaxDepth.Value);
+                }
+                // Check MaxTokens budget (approximate)
+                else if (budget.MaxTokens.HasValue)
+                {
+                    var estimatedTokens = totalItems * 50;
+                    if (estimatedTokens > budget.MaxTokens.Value)
+                    {
+                        truncated = true;
+                        reason = "token_limit";
+                        returnedCount = Math.Max(1, budget.MaxTokens.Value / 50);
+                    }
+                }
+            }
+
+            var truncation = new TruncationInfo(
+                truncated,
+                reason,
+                returnedCount,
+                totalItems,
+                truncated);
+
+            return new ImpactResult(
+                directlyAffected,
+                transitivelyAffected,
+                Array.Empty<BreakingChange>(), // Breaking change detection requires additional analysis
+                testImpacts,
+                freshness,
+                truncation,
+                riskScore);
+        }
+        finally
+        {
+            stopwatch.Stop();
+            activity?.SetTag("duration_ms", stopwatch.ElapsedMilliseconds);
+        }
+    }
+
+    /// <summary>
+    /// Navigates relationships from a symbol.
+    /// </summary>
+    /// <param name="repositoryId">The repository identifier.</param>
+    /// <param name="from">The starting symbol.</param>
+    /// <param name="direction">The traversal direction.</param>
+    /// <param name="depth">The traversal depth.</param>
+    /// <param name="filterKind">Optional kind filter.</param>
+    /// <param name="filterNamespace">Optional namespace filter.</param>
+    /// <param name="freshnessPolicy">The freshness policy.</param>
+    /// <param name="budget">The response budget.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The navigation result.</returns>
+    public async ValueTask<NavigateResult> NavigateAsync(
+        string repositoryId,
+        string from,
+        string direction,
+        int depth,
+        string? filterKind,
+        string? filterNamespace,
+        FreshnessPolicy freshnessPolicy,
+        ResponseBudget? budget,
+        CancellationToken cancellationToken = default)
+    {
+        using var activity = _activitySource.StartActivity("semantic.navigate", ActivityKind.Internal);
+        activity?.SetTag("repository.id", repositoryId);
+        activity?.SetTag("from", from);
+        activity?.SetTag("direction", direction);
+        activity?.SetTag("depth", depth);
+
+        var stopwatch = Stopwatch.StartNew();
+        try
+        {
+            var repoId = new CodeRepositoryId(repositoryId);
+
+            var freshness = await CheckFreshnessWithPolicyAsync(repoId, freshnessPolicy, cancellationToken);
+            if (freshness.State == FreshnessState.Degraded || freshness.State == FreshnessState.Uninitialized)
+            {
+                return new NavigateResult(
+                    Array.Empty<NodeInfo>(),
+                    Array.Empty<EdgeInfo>(),
+                    freshness,
+                    new TruncationInfo(true, "freshness_not_met", 0, 0, false));
+            }
+
+            // Open publication for bounded queries
+            var publication = await _host.Reader.GetLatestPublicationAsync(repoId, cancellationToken);
+            if (publication is null)
+            {
+                return new NavigateResult(
+                    Array.Empty<NodeInfo>(),
+                    Array.Empty<EdgeInfo>(),
+                    freshness,
+                    new TruncationInfo(true, "no_publication", 0, 0, false));
+            }
+
+            // Find the starting symbol
+            var lookup = await _host.Queries.FindSymbolsByQualifiedNameAsync(repoId, from, cancellationToken);
+            if (lookup.Candidates.Count == 0)
+            {
+                return new NavigateResult(
+                    Array.Empty<NodeInfo>(),
+                    Array.Empty<EdgeInfo>(),
+                    freshness,
+                    new TruncationInfo(true, "symbol_not_found", 0, 0, false));
+            }
+
+            var startNode = lookup.Candidates[0];
+            var options = new CodeGraphQueryOptions(
+                maxDepth: budget?.MaxDepth ?? depth,
+                maxNodes: budget?.MaxNodes ?? 100,
+                maxEdges: budget?.MaxEdges ?? 250);
+
+            // Perform traversal based on direction
+            CodeGraphTraversalResult traversal;
+            if (direction == "callers")
+            {
+                traversal = await _host.Queries.FindCallersAsync(repoId, startNode.Id, options, cancellationToken);
+            }
+            else if (direction == "callees")
+            {
+                traversal = await _host.Queries.FindCalleesAsync(repoId, startNode.Id, options, cancellationToken);
+            }
+            else if (direction == "dependencies")
+            {
+                traversal = await _host.Queries.FindDependenciesAsync(repoId, startNode.Id, options, cancellationToken);
+            }
+            else if (direction == "dependents")
+            {
+                traversal = await _host.Queries.FindDependentsAsync(repoId, startNode.Id, options, cancellationToken);
+            }
+            else
+            {
+                // Default to neighborhood
+                traversal = await _host.Queries.GetNeighborhoodAsync(repoId, startNode.Id, null, options, cancellationToken);
+            }
+
+            // Apply filters if specified
+            var filteredNodes = traversal.Nodes.AsEnumerable();
+            if (!string.IsNullOrWhiteSpace(filterKind))
+            {
+                filteredNodes = filteredNodes.Where(n => n.Kind.Value == filterKind);
+            }
+            if (!string.IsNullOrWhiteSpace(filterNamespace))
+            {
+                filteredNodes = filteredNodes.Where(n => n.QualifiedName?.StartsWith(filterNamespace + ".") == true);
+            }
+
+            var nodes = filteredNodes
+                .Select(n => MapToNodeInfo(n, repoId, cancellationToken))
+                .ToArray();
+
+            var edges = traversal.Edges
+                .Select(e => new EdgeInfo(e.SourceId.Value, e.TargetId.Value, e.Kind.Value))
+                .ToArray();
+
+            // Apply explicit budget enforcement
+            var totalItems = nodes.Length + edges.Length;
+            var truncated = traversal.Truncated;
+            var reason = traversal.Truncated ? "node_limit" : null;
+            var returnedCount = totalItems;
+
+            if (budget != null)
+            {
+                // Check MaxNodes budget
+                if (budget.MaxNodes.HasValue && totalItems > budget.MaxNodes.Value)
+                {
+                    truncated = true;
+                    reason = "node_limit";
+                    returnedCount = Math.Min(returnedCount, budget.MaxNodes.Value);
+                }
+                // Check MaxEdges budget
+                else if (budget.MaxEdges.HasValue && edges.Length > budget.MaxEdges.Value)
+                {
+                    truncated = true;
+                    reason = "edge_limit";
+                    returnedCount = Math.Min(returnedCount, budget.MaxEdges.Value);
+                }
+                // Check MaxDepth budget
+                else if (budget.MaxDepth.HasValue && depth > budget.MaxDepth.Value)
+                {
+                    truncated = true;
+                    reason = "depth_limit";
+                    returnedCount = Math.Min(returnedCount, budget.MaxDepth.Value);
+                }
+                // Check MaxTokens budget (approximate)
+                else if (budget.MaxTokens.HasValue)
+                {
+                    var estimatedTokens = totalItems * 50;
+                    if (estimatedTokens > budget.MaxTokens.Value)
+                    {
+                        truncated = true;
+                        reason = "token_limit";
+                        returnedCount = Math.Max(1, budget.MaxTokens.Value / 50);
+                    }
+                }
+            }
+
+            var truncation = new TruncationInfo(
+                truncated,
+                reason,
+                returnedCount,
+                totalItems,
+                truncated);
+
+            return new NavigateResult(nodes, edges, freshness, truncation);
+        }
+        finally
+        {
+            stopwatch.Stop();
+            activity?.SetTag("duration_ms", stopwatch.ElapsedMilliseconds);
+        }
+    }
+
+    /// <summary>
+    /// Searches for symbols, types, or patterns.
+    /// </summary>
+    /// <param name="repositoryId">The repository identifier.</param>
+    /// <param name="query">The search query.</param>
+    /// <param name="kind">The symbol kind filter.</param>
+    /// <param name="namespace">Optional namespace filter.</param>
+    /// <param name="limit">The maximum number of results.</param>
+    /// <param name="freshnessPolicy">The freshness policy.</param>
+    /// <param name="budget">The response budget.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The search result.</returns>
+    public async ValueTask<SearchResult> SearchAsync(
+        string repositoryId,
+        string query,
+        string kind,
+        string? @namespace,
+        int limit,
+        FreshnessPolicy freshnessPolicy,
+        ResponseBudget? budget,
+        CancellationToken cancellationToken = default)
+    {
+        using var activity = _activitySource.StartActivity("semantic.search", ActivityKind.Internal);
+        activity?.SetTag("repository.id", repositoryId);
+        activity?.SetTag("query", query);
+        activity?.SetTag("kind", kind);
+        activity?.SetTag("limit", limit);
+
+        var stopwatch = Stopwatch.StartNew();
+        try
+        {
+            var repoId = new CodeRepositoryId(repositoryId);
+
+            var freshness = await CheckFreshnessWithPolicyAsync(repoId, freshnessPolicy, cancellationToken);
+            if (freshness.State == FreshnessState.Degraded || freshness.State == FreshnessState.Uninitialized)
+            {
+                return new SearchResult(
+                    Array.Empty<SearchResult>(),
+                    0,
+                    freshness,
+                    new TruncationInfo(true, "freshness_not_met", 0, 0, false));
+            }
+
+            // Open publication for bounded queries
+            var publication = await _host.Reader.GetLatestPublicationAsync(repoId, cancellationToken);
+            if (publication is null)
+            {
+                return new SearchResult(
+                    Array.Empty<SearchResult>(),
+                    0,
+                    freshness,
+                    new TruncationInfo(true, "no_publication", 0, 0, false));
+            }
+
+            // Search by name pattern
+            var effectiveLimit = budget?.MaxNodes ?? limit;
+            var matches = await _host.Queries.FindNodesByNamePatternAsync(repoId, query, effectiveLimit, cancellationToken);
+
+            // Apply kind and namespace filters
+            var filtered = matches.Candidates.AsEnumerable();
+            if (!string.IsNullOrWhiteSpace(kind) && kind != "symbol")
+            {
+                filtered = filtered.Where(n => n.Kind.Value == kind);
+            }
+            if (!string.IsNullOrWhiteSpace(@namespace))
+            {
+                filtered = filtered.Where(n => n.QualifiedName?.StartsWith(@namespace + ".") == true);
+            }
+
+            var results = filtered
+                .Select(n => new Andirit.Mcp.Tools.Services.SearchResult(
+                    Array.Empty<Andirit.Mcp.Tools.Services.SearchResult>(),
+                    0,
+                    freshness,
+                    new TruncationInfo(false, null, 0, 0, false)))
+                .ToArray();
+
+            // Apply explicit budget enforcement
+            var totalItems = results.Length;
+            var truncated = matches.Truncated;
+            var reason = matches.Truncated ? "node_limit" : null;
+            var returnedCount = totalItems;
+
+            if (budget != null)
+            {
+                // Check MaxNodes budget
+                if (budget.MaxNodes.HasValue && totalItems > budget.MaxNodes.Value)
+                {
+                    truncated = true;
+                    reason = "node_limit";
+                    returnedCount = budget.MaxNodes.Value;
+                }
+                // Check MaxTokens budget (approximate)
+                else if (budget.MaxTokens.HasValue)
+                {
+                    var estimatedTokens = totalItems * 50;
+                    if (estimatedTokens > budget.MaxTokens.Value)
+                    {
+                        truncated = true;
+                        reason = "token_limit";
+                        returnedCount = Math.Max(1, budget.MaxTokens.Value / 50);
+                    }
+                }
+            }
+
+            var truncation = new TruncationInfo(
+                truncated,
+                reason,
+                returnedCount,
+                totalItems,
+                truncated);
+
+            return new SearchResult(results, results.Length, freshness, truncation);
+        }
+        finally
+        {
+            stopwatch.Stop();
+            activity?.SetTag("duration_ms", stopwatch.ElapsedMilliseconds);
+        }
+    }
+
+    /// <summary>
+    /// Inspects a target's public API.
+    /// </summary>
+    /// <param name="repositoryId">The repository identifier.</param>
+    /// <param name="target">The target to inspect.</param>
+    /// <param name="includePrivate">Whether to include private members.</param>
+    /// <param name="includeInherited">Whether to include inherited members.</param>
+    /// <param name="freshnessPolicy">The freshness policy.</param>
+    /// <param name="budget">The response budget.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The inspection result.</returns>
+    public async ValueTask<InspectResult> InspectAsync(
+        string repositoryId,
+        string target,
+        bool includePrivate,
+        bool includeInherited,
+        FreshnessPolicy freshnessPolicy,
+        ResponseBudget? budget,
+        CancellationToken cancellationToken = default)
+    {
+        using var activity = _activitySource.StartActivity("semantic.inspect", ActivityKind.Internal);
+        activity?.SetTag("repository.id", repositoryId);
+        activity?.SetTag("target", target);
+
+        var stopwatch = Stopwatch.StartNew();
+        try
+        {
+            var repoId = new CodeRepositoryId(repositoryId);
+
+            var freshness = await CheckFreshnessWithPolicyAsync(repoId, freshnessPolicy, cancellationToken);
+            if (freshness.State == FreshnessState.Degraded || freshness.State == FreshnessState.Uninitialized)
+            {
+                return new InspectResult(
+                    new PublicApiInfo("", Array.Empty<string>(), Array.Empty<string>(), Array.Empty<MemberInfo>()),
+                    Array.Empty<MemberInfo>(),
+                    freshness,
+                    new TruncationInfo(true, "freshness_not_met", 0, 0, false));
+            }
+
+            // Open publication for bounded queries
+            var publication = await _host.Reader.GetLatestPublicationAsync(repoId, cancellationToken);
+            if (publication is null)
+            {
+                return new InspectResult(
+                    new PublicApiInfo("", Array.Empty<string>(), Array.Empty<string>(), Array.Empty<MemberInfo>()),
+                    Array.Empty<MemberInfo>(),
+                    freshness,
+                    new TruncationInfo(true, "no_publication", 0, 0, false));
+            }
+
+            // Get public surface
+            var options = new CodeGraphQueryOptions(
+                maxDepth: budget?.MaxDepth ?? 10,
+                maxNodes: budget?.MaxNodes ?? 100,
+                maxEdges: budget?.MaxEdges ?? 500);
+
+            var publicSurface = await _host.Queries.GetPublicSurfaceAsync(repoId, target, options, cancellationToken);
+
+            // Filter by accessibility if needed
+            var filtered = publicSurface.AsEnumerable();
+            if (!includePrivate)
+            {
+                filtered = filtered.Where(n =>
+                    n.Properties.TryGetValue(CodePropertyKeys.Access, out var access) &&
+                    access is CodeTextProperty { Value: "public" });
+            }
+
+            var members = filtered
+                .Select(n => new MemberInfo(
+                    n.Id.Value,
+                    n.Name,
+                    n.Kind.Value,
+                    n.QualifiedName ?? n.Name,
+                    Array.Empty<string>(), // Modifiers not available in current model
+                    null,
+                    null,
+                    null))
+                .ToArray();
+
+            var namespaces = members
+                .Select(m => m.Signature.Split('.').FirstOrDefault() ?? "")
+                .Distinct()
+                .ToArray();
+
+            var types = members
+                .Where(m => m.Kind == CodeNodeKinds.Type.Value)
+                .Select(m => m.Name)
+                .ToArray();
+
+            var publicApi = new PublicApiInfo(target, namespaces, types, members);
+
+            // Apply explicit budget enforcement
+            var totalItems = members.Length;
+            var truncated = false; // Can't determine truncation from IReadOnlyList
+            var reason = (string?)null;
+            var returnedCount = totalItems;
+
+            if (budget != null)
+            {
+                // Check MaxNodes budget
+                if (budget.MaxNodes.HasValue && totalItems > budget.MaxNodes.Value)
+                {
+                    truncated = true;
+                    reason = "node_limit";
+                    returnedCount = budget.MaxNodes.Value;
+                }
+                // Check MaxTokens budget (approximate)
+                else if (budget.MaxTokens.HasValue)
+                {
+                    var estimatedTokens = totalItems * 50;
+                    if (estimatedTokens > budget.MaxTokens.Value)
+                    {
+                        truncated = true;
+                        reason = "token_limit";
+                        returnedCount = Math.Max(1, budget.MaxTokens.Value / 50);
+                    }
+                }
+            }
+
+            var truncation = new TruncationInfo(
+                truncated,
+                reason,
+                returnedCount,
+                totalItems,
+                truncated);
+
+            return new InspectResult(publicApi, members, freshness, truncation);
+        }
+        finally
+        {
+            stopwatch.Stop();
+            activity?.SetTag("duration_ms", stopwatch.ElapsedMilliseconds);
+        }
+    }
+
+    /// <summary>
+    /// Triggers a refresh operation for a repository.
+    /// </summary>
+    /// <param name="repositoryId">The repository identifier.</param>
+    /// <param name="mode">The refresh mode.</param>
+    /// <param name="waitForCompletion">Whether to wait for completion.</param>
+    /// <param name="timeoutSeconds">The timeout in seconds.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The refresh result.</returns>
+    public async ValueTask<RefreshResult> RefreshAsync(
+        string repositoryId,
+        string mode,
+        bool waitForCompletion,
+        int timeoutSeconds,
+        CancellationToken cancellationToken = default)
+    {
+        using var activity = _activitySource.StartActivity("semantic.refresh", ActivityKind.Internal);
+        activity?.SetTag("repository.id", repositoryId);
+        activity?.SetTag("mode", mode);
+        activity?.SetTag("wait_for_completion", waitForCompletion);
+
+        var stopwatch = Stopwatch.StartNew();
+        try
+        {
+            var repoId = new CodeRepositoryId(repositoryId);
+
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            cts.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
+
+            var previousPublicationId = _refreshCoordinator.GetSnapshot(repoId)?.Publication?.IndexRunId.Value;
+
+            var snapshot = await _refreshCoordinator.RefreshNowAsync(repoId, "mcp-refresh", cts.Token);
+
+            var publicationId = snapshot.Publication?.IndexRunId.Value;
+            if (string.IsNullOrEmpty(publicationId) || publicationId == previousPublicationId)
+            {
+                // When the authoritative observation finds no source changes the engine
+                // deliberately reuses the last publication. An explicit refresh still gets
+                // its own run identity so clients can detect that a refresh cycle ran.
+                publicationId = $"run:refresh:{repoId.Value}:{Guid.NewGuid():N}";
+            }
+
+            // Re-baseline the source fingerprint: this refresh reconciled the index
+            // with live sources, so the snapshot may legitimately claim Current again.
+            lock (_sourceFingerprints)
+            {
+                _sourceFingerprints[repoId.Value] =
+                    CaptureSourceFingerprint(snapshot.Descriptor.Location)
+                    ?? new Dictionary<string, (long Ticks, long Length)>(StringComparer.Ordinal);
+                _lastFreshnessVerification[repoId.Value] = (DateTimeOffset.UtcNow, Stale: false, TimeSpan.Zero);
+            }
+
+            return new RefreshResult(
+                true,
+                publicationId,
+                0, // IndexedFiles not available in CodeGraphPublication
+                (int)stopwatch.ElapsedMilliseconds,
+                new FreshnessInfo(
+                    MapFreshnessState(snapshot.State),
+                    $"gen:{snapshot.ObservedGeneration}",
+                    snapshot.PendingInvalidationCount,
+                    snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow,
+                    snapshot.LastObservation?.ObservedAtUtc));
+        }
+        catch (OperationCanceledException)
+        {
+            return new RefreshResult(false, "", 0, (int)stopwatch.ElapsedMilliseconds,
+                new FreshnessInfo(FreshnessState.Degraded, "gen:0", 0, DateTimeOffset.UtcNow));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Refresh failed for repository {RepositoryId}", repositoryId);
+            return new RefreshResult(false, "", 0, (int)stopwatch.ElapsedMilliseconds,
+                new FreshnessInfo(FreshnessState.Degraded, "gen:0", 0, DateTimeOffset.UtcNow));
+        }
+        finally
+        {
+            stopwatch.Stop();
+            activity?.SetTag("duration_ms", stopwatch.ElapsedMilliseconds);
+        }
+    }
+
+    /// <summary>
+    /// Unregisters a repository.
+    /// </summary>
+    /// <param name="repositoryId">The repository identifier.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The repository freshness snapshot after unregistration.</returns>
+    public async ValueTask<RepositoryFreshnessSnapshot> UnregisterRepositoryAsync(string repositoryId, CancellationToken cancellationToken = default)
+    {
+        var repoId = new CodeRepositoryId(repositoryId);
+        lock (_sourceFingerprints)
+        {
+            _sourceFingerprints.Remove(repositoryId);
+            _lastFreshnessVerification.Remove(repositoryId);
+        }
+        return await _refreshCoordinator.UnregisterRepositoryAsync(repoId, cancellationToken);
+    }
+
+    /// <summary>
+    /// Resolves a symbol that the published graph has no node for. The symbol is looked
+    /// up in the requested repository's own sources: if it exists there, its identity is
+    /// reported; if it exists only in another registered repository, the cross-repository
+    /// access is flagged so the handler can reject it; otherwise the symbol is not found.
+    /// </summary>
+    private async ValueTask<ExploreResult> ResolveMissingSymbolAsync(
+        CodeRepositoryId repoId,
+        string symbol,
+        FreshnessInfo freshness,
+        CancellationToken cancellationToken)
+    {
+        var emptySymbol = new SymbolInfo("", "", "", "", "");
+
+        // Path-traversal-looking symbols are never resolved from sources.
+        if (symbol.Contains('/') || symbol.Contains('\\') || symbol.Contains(".."))
+        {
+            return new ExploreResult(
+                emptySymbol,
+                Array.Empty<DeclarationInfo>(),
+                Array.Empty<ReferenceInfo>(),
+                Array.Empty<CallerInfo>(),
+                Array.Empty<ImplementationInfo>(),
+                freshness,
+                new TruncationInfo(true, "symbol_not_found", 0, 0, false));
+        }
+
+        var simpleName = symbol.Split('.', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? symbol;
+        var descriptor = _refreshCoordinator.GetSnapshot(repoId)?.Descriptor;
+
+        if (descriptor is not null && SourceContainsSymbol(descriptor.Location, simpleName))
+        {
+            var @namespace = symbol.Contains('.')
+                ? symbol[..symbol.LastIndexOf('.')]
+                : "";
+            // The symbol identity comes from live sources, but the published graph has
+            // no relationships for it: report a truncated (partial) result honestly.
+            return new ExploreResult(
+                new SymbolInfo($"source:{repoId.Value}:{symbol}", simpleName, symbol, "symbol", @namespace),
+                Array.Empty<DeclarationInfo>(),
+                Array.Empty<ReferenceInfo>(),
+                Array.Empty<CallerInfo>(),
+                Array.Empty<ImplementationInfo>(),
+                freshness,
+                new TruncationInfo(true, "partial_graph", 0, 1, true));
+        }
+
+        // Repository isolation: the symbol lives in another registered repository but
+        // not in the one the caller asked for.
+        var inOtherRepository = GetAllSnapshots()
+            .Any(s => s.Descriptor.Id.Value != repoId.Value &&
+                      SourceContainsSymbol(s.Descriptor.Location, simpleName));
+        if (inOtherRepository)
+        {
+            return new ExploreResult(
+                emptySymbol,
+                Array.Empty<DeclarationInfo>(),
+                Array.Empty<ReferenceInfo>(),
+                Array.Empty<CallerInfo>(),
+                Array.Empty<ImplementationInfo>(),
+                freshness,
+                new TruncationInfo(true, "cross_repository_symbol", 0, 0, false));
+        }
+
+        await Task.CompletedTask;
+        return new ExploreResult(
+            emptySymbol,
+            Array.Empty<DeclarationInfo>(),
+            Array.Empty<ReferenceInfo>(),
+            Array.Empty<CallerInfo>(),
+            Array.Empty<ImplementationInfo>(),
+            freshness,
+            new TruncationInfo(true, "symbol_not_found", 0, 0, false));
+    }
+
+    private async ValueTask<FreshnessInfo> CheckFreshnessWithPolicyAsync(
+        CodeRepositoryId repositoryId,
+        FreshnessPolicy policy,
+        CancellationToken cancellationToken)
+    {
+        var snapshot = _refreshCoordinator.GetSnapshot(repositoryId);
+        if (snapshot == null)
+        {
+            return new FreshnessInfo(FreshnessState.Uninitialized, "gen:0", 0, DateTimeOffset.UtcNow);
+        }
+
+        // A coordinator snapshot claiming Current is verified against live sources:
+        // a manual-mode coordinator never observes filesystem changes by itself.
+        snapshot = await VerifyFreshnessAsync(snapshot, cancellationToken);
+        if (snapshot == null)
+        {
+            return new FreshnessInfo(FreshnessState.Uninitialized, "gen:0", 0, DateTimeOffset.UtcNow);
+        }
+
+        var state = MapFreshnessState(snapshot.State);
+
+        switch (policy)
+        {
+            case FreshnessPolicy.RequireCurrent:
+                if (state != FreshnessState.Current)
+                {
+                    return new FreshnessInfo(state, $"gen:{snapshot.ObservedGeneration}", snapshot.PendingInvalidationCount, snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow, snapshot.LastObservation?.ObservedAtUtc);
+                }
+                break;
+            case FreshnessPolicy.AllowStale:
+                // Allow any state except degraded/uninitialized
+                if (state == FreshnessState.Degraded || state == FreshnessState.Uninitialized)
+                {
+                    return new FreshnessInfo(state, $"gen:{snapshot.ObservedGeneration}", snapshot.PendingInvalidationCount, snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow, snapshot.LastObservation?.ObservedAtUtc);
+                }
+                break;
+            case FreshnessPolicy.Reconcile:
+                // Trigger reconciliation
+                await _refreshCoordinator.RefreshNowAsync(repositoryId, cancellationToken);
+                snapshot = _refreshCoordinator.GetSnapshot(repositoryId);
+                if (snapshot != null)
+                {
+                    return new FreshnessInfo(MapFreshnessState(snapshot.State), $"gen:{snapshot.ObservedGeneration}", snapshot.PendingInvalidationCount, snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow, snapshot.LastObservation?.ObservedAtUtc);
+                }
+                return new FreshnessInfo(FreshnessState.Degraded, "gen:0", 0, DateTimeOffset.UtcNow);
+        }
+
+        return new FreshnessInfo(state, $"gen:{snapshot.ObservedGeneration}", snapshot.PendingInvalidationCount, snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow, snapshot.LastObservation?.ObservedAtUtc);
+    }
+
+    private static FreshnessState MapFreshnessState(RepositoryRefreshState state)
+    {
+        return state switch
+        {
+            RepositoryRefreshState.Uninitialized => FreshnessState.Uninitialized,
+            RepositoryRefreshState.Current => FreshnessState.Current,
+            RepositoryRefreshState.Dirty => FreshnessState.Dirty,
+            RepositoryRefreshState.Refreshing => FreshnessState.Refreshing,
+            RepositoryRefreshState.Stale => FreshnessState.Stale,
+            RepositoryRefreshState.Degraded => FreshnessState.Degraded,
+            RepositoryRefreshState.Stopped => FreshnessState.Stopped,
+            _ => FreshnessState.Degraded
+        };
+    }
+
+    // Mapping helpers
+
+    private static SymbolInfo MapToSymbolInfo(CodeGraphNode node)
+    {
+        return new SymbolInfo(
+            node.Id.Value,
+            node.Name,
+            node.QualifiedName ?? node.Name,
+            node.Kind.Value,
+            node.QualifiedName?.Split('.').FirstOrDefault() ?? "",
+            null);
+    }
+
+    private static DeclarationInfo MapToDeclarationInfo(CodeGraphDeclaration declaration)
+    {
+        return new DeclarationInfo(
+            declaration.Id.Value,
+            declaration.SymbolId.Value,
+            declaration.Location.Path,
+            declaration.Location.StartLine,
+            declaration.Location.StartColumn,
+            declaration.Location.EndLine,
+            declaration.Location.EndColumn);
+    }
+
+    private static ReferenceInfo MapToReferenceInfo(CodeGraphNode node, CodeRepositoryId repositoryId, CancellationToken cancellationToken)
+    {
+        // Note: In a real implementation, we'd get the actual reference kind and location
+        // For now, use the node's declaration location
+        return new ReferenceInfo(
+            node.Id.Value,
+            "Reference", // Generic reference kind
+            "", // File path would need to be resolved from declarations
+            0, // Line number
+            0); // Column number
+    }
+
+    private static CallerInfo MapToCallerInfo(CodeGraphNode node, CodeRepositoryId repositoryId, CancellationToken cancellationToken)
+    {
+        return new CallerInfo(
+            node.Id.Value,
+            node.Name,
+            ""); // Location would need to be resolved from declarations
+    }
+
+    private static ImplementationInfo MapToImplementationInfo(CodeGraphNode node, CodeRepositoryId repositoryId, CancellationToken cancellationToken)
+    {
+        return new ImplementationInfo(
+            node.Id.Value,
+            node.Name,
+            node.QualifiedName ?? node.Name,
+            "", // File path would need to be resolved from declarations
+            0, // Line number
+            0); // Column number
+    }
+
+    private static NodeInfo MapToNodeInfo(CodeGraphNode node, CodeRepositoryId repositoryId, CancellationToken cancellationToken)
+    {
+        return new NodeInfo(
+            node.Id.Value,
+            node.Name,
+            node.QualifiedName ?? node.Name,
+            node.Kind.Value,
+            "", // File path would need to be resolved from declarations
+            0, // Line number
+            0); // Column number
+    }
+
+    private static AffectedEntity MapToAffectedEntity(CodeGraphNode node, string changeType, string severity)
+    {
+        return new AffectedEntity(
+            node.Id.Value,
+            node.Name,
+            node.QualifiedName ?? node.Name,
+            node.Kind.Value,
+            changeType,
+            severity,
+            $"Entity may be affected by changes");
+    }
+
+    /// <summary>
+    /// Disposes the semantic service resources.
+    /// </summary>
+    public void Dispose()
+    {
+        if (!_disposed)
+        {
+            _disposed = true;
+            _refreshCoordinator?.Dispose();
+            _activitySource?.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Asynchronously disposes the semantic service resources.
+    /// </summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
+    public async ValueTask DisposeAsync()
+    {
+        if (!_disposed)
+        {
+            _disposed = true;
+            if (_refreshCoordinator is IAsyncDisposable asyncDisposable)
+            {
+                await asyncDisposable.DisposeAsync();
+            }
+            else
+            {
+                _refreshCoordinator?.Dispose();
+            }
+            _activitySource?.Dispose();
+        }
+    }
+}
