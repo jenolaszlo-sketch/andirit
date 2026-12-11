@@ -120,7 +120,7 @@ This table is generated from the canonical capability registry (capability-regis
 | Callable overload (`callable.overload`) | NA (not applicable) | — | JavaScript has no overload declaration construct. |
 
 Not applicable to JavaScript: Namespace declaration (`declaration.namespace`); Struct declaration (`declaration.struct`); Interface declaration (`declaration.interface`); Trait declaration (`declaration.trait`); Enum declaration (`declaration.enum`); Enum member declaration (`declaration.enum-member`); Type alias declaration (`declaration.type-alias`); Implements relationship (`relationship.implements`); Trait implementation relationship (`relationship.trait-implementation`); Mapped type (`type.mapped`); Conditional type (`type.conditional`); Go embedding (`go.embedding`); Go implicit interface satisfaction (`go.implicit-interface`); Macro declaration boundary (`language.macro-boundary`); Annotation (`language.annotation`); Callable extension (`callable.extension`); Kotlin companion object (`kotlin.companion-object`); Sealed type (`type.sealed`); TypeScript interface binding (EC-6D) (`typescript.interface-binding`).
-<!-- registry:hash sha256:881ac0c0d90cd59974bfc838e3f9dd292340bb62e3dc6a5471a1267e507e9f26 -->
+<!-- registry:hash sha256:854dc479e449a65ebff0cbaa849ea8b86fc0a25c7ea5fecb41c55e60b79392ae -->
 <!-- registry:end feature-matrix -->
 
 Particularly useful: the Derived prototype-inheritance observations — a

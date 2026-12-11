@@ -145,7 +145,7 @@ This table is generated from the canonical capability registry (capability-regis
 | Test identification (`csharp.test-identification`) | P (partial) | D | test-project allowlist plus exercised-by derived from resolved calls; GetAffectedTestsAsync. Limitations: the allowlisted subset is fixture-verified; the capability is partial by scope. |
 
 Not applicable to C#: Trait declaration (`declaration.trait`); Trait implementation relationship (`relationship.trait-implementation`); Module export (`module.export`); JavaScript prototype inheritance (`javascript.prototype-inheritance`); JavaScript CommonJS (`javascript.commonjs`); Union type (`type.union`); Intersection type (`type.intersection`); Mapped type (`type.mapped`); Conditional type (`type.conditional`); Decorator (`language.decorator`); Go embedding (`go.embedding`); Go implicit interface satisfaction (`go.implicit-interface`); Macro declaration boundary (`language.macro-boundary`); Kotlin companion object (`kotlin.companion-object`); TypeScript interface binding (EC-6D) (`typescript.interface-binding`).
-<!-- registry:hash sha256:43db0d3d19a6081f6f1d713704fca92bc7841b14b43e6e22e1390abb3bb5aa82 -->
+<!-- registry:hash sha256:9a16499e531526ed6f5eb3cb83d69f719da9d7f8ab63bcf9a7fda6ea6ebc62e7 -->
 <!-- registry:end feature-matrix -->
 
 Particularly useful: resolved cross-project calls and references with a

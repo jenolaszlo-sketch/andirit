@@ -91,7 +91,7 @@ Legend — support: **S** supported within documented scope · **P** partially s
 | Incremental indexing | S · St | S · St | S · St | S · St | S · St |
 | Impact analysis | S · R+D | P · St | P · St | P · St | P · St |
 | MCP query applicability | N | N | N | N | N |
-<!-- registry:hash sha256:9df41bb67f043fc62638de0d935a81917c11119d07f42d216198fc25ee194ac3 -->
+<!-- registry:hash sha256:a86ec771fe423e002558169b06b4dcfeb3014132a7edb2ef138d1a4299e286f7 -->
 <!-- registry:end common-matrix -->
 
 Reading notes:

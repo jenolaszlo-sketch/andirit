@@ -147,7 +147,7 @@ This table is generated from the canonical capability registry (capability-regis
 | Anonymous and local scope identities (`verse.anonymous-and-local-scopes`) | N (not implemented) | — | Unsupported. |
 
 Not applicable to Verse: Namespace declaration (`declaration.namespace`); Trait declaration (`declaration.trait`); Constructor declaration (`declaration.constructor`); Trait implementation relationship (`relationship.trait-implementation`); Module export (`module.export`); JavaScript prototype inheritance (`javascript.prototype-inheritance`); JavaScript CommonJS (`javascript.commonjs`); Union type (`type.union`); Intersection type (`type.intersection`); Mapped type (`type.mapped`); Conditional type (`type.conditional`); Decorator (`language.decorator`); Go embedding (`go.embedding`); Go implicit interface satisfaction (`go.implicit-interface`); Macro declaration boundary (`language.macro-boundary`); Callable overload (`callable.overload`); Kotlin companion object (`kotlin.companion-object`); TypeScript interface binding (EC-6D) (`typescript.interface-binding`).
-<!-- registry:hash sha256:34b26da881f5030826f30ca4ba4cd940d24cc62432bdcc8e3b64235a6789147c -->
+<!-- registry:hash sha256:c4f18b15b78152652671275ac6bc17619368c5815f64268db74fcb3e1cbad851 -->
 <!-- registry:end feature-matrix -->
 
 Particularly useful: (1) an accountably bounded frontend for a language whose

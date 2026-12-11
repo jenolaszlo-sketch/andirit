@@ -146,7 +146,7 @@ This table is generated from the canonical capability registry (capability-regis
 | TypeScript interface binding (EC-6D) (`typescript.interface-binding`) | S (supported within documented scope) | St | GetInterfaceImpactV1Async over the p10 EC-6D fact inventory: confirmed bindings with witnesses, importing consumers with occurrence spans, classified unknowns and coverage counts. Limitations: requires a publication indexed by the corrected p10 provider; older publications refuse; authority 40/0, lifecycle 12/0, independent adversarial probe 66 checks with 0 failures (as recorded). |
 
 Not applicable to TypeScript: Struct declaration (`declaration.struct`); Trait declaration (`declaration.trait`); Trait implementation relationship (`relationship.trait-implementation`); Go embedding (`go.embedding`); Go implicit interface satisfaction (`go.implicit-interface`); Macro declaration boundary (`language.macro-boundary`); Annotation (`language.annotation`); Callable extension (`callable.extension`); Kotlin companion object (`kotlin.companion-object`); Sealed type (`type.sealed`).
-<!-- registry:hash sha256:664b11f4a6d7ce615dd61aa77b02a3afefe6e638616c3ab6639be4e661b8af8c -->
+<!-- registry:hash sha256:bb583771c7ac4a93212a6c4d3d4de4e66ce25062826c926a88453c308fe2cb5a -->
 <!-- registry:end feature-matrix -->
 
 Particularly useful: (1) the EC-6D interface impact query — a deterministic,

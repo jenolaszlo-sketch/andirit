@@ -127,7 +127,7 @@ This table is generated from the canonical capability registry (capability-regis
 | Phoenix and Ecto intelligence (`elixir.phoenix-ecto`) | N (not implemented) | — | Not implemented. |
 
 Not applicable to Elixir: Namespace declaration (`declaration.namespace`); Class declaration (`declaration.class`); Trait declaration (`declaration.trait`); Enum declaration (`declaration.enum`); Enum member declaration (`declaration.enum-member`); Constructor declaration (`declaration.constructor`); Property declaration (`declaration.property`); Generic parameter declaration (`declaration.generic-parameter`); Inheritance relationship (`relationship.inherits`); Trait implementation relationship (`relationship.trait-implementation`); JavaScript prototype inheritance (`javascript.prototype-inheritance`); JavaScript CommonJS (`javascript.commonjs`); Intersection type (`type.intersection`); Mapped type (`type.mapped`); Conditional type (`type.conditional`); Decorator (`language.decorator`); Go embedding (`go.embedding`); Go implicit interface satisfaction (`go.implicit-interface`); Callable extension (`callable.extension`); Kotlin companion object (`kotlin.companion-object`); Sealed type (`type.sealed`); TypeScript interface binding (EC-6D) (`typescript.interface-binding`).
-<!-- registry:hash sha256:9ad9d2e32fc729ff31e1d7ee839453b09f5f9e56bde985cdd5c5d13f928d4922 -->
+<!-- registry:hash sha256:e901f48bff1be8aa4f6474b74112bb75b0739f2857e627428d2ea531bd40b537 -->
 <!-- registry:end feature-matrix -->
 
 Particularly useful: module/function navigation with written arities is exactly
