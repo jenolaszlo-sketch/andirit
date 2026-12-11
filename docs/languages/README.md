@@ -88,6 +88,12 @@ Proposed, not yet adopted:
    gap is the motivating example).
 5. **Link validation in CI.** Markdown link checks over `docs/` and the root
    README (a future CI gate; the manual check in D-LI015 is the interim form).
+6. **Re-record version-coupled pins at every release.** Assertions that embed the
+   package version (for example the ECMAScript export-shape graph fingerprints)
+   must be re-recorded when the package version changes. A failing pin with
+   unchanged fact counts is version drift, not a graph change — investigate
+   before editing the value, and record the independent witness for the change.
+   ANDIRIT-CANONICAL-BASELINE-01 established this obligation.
 
 ## 4. Machine-readable registry: evaluation (not implemented)
 
