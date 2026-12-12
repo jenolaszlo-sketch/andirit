@@ -128,7 +128,10 @@ with the alternative that was rejected.
 | --- | --- |
 | Canonical repository | `D:/projects/Andirit`, remote `https://github.com/jenolaszlo-sketch/andirit.git` |
 | Branch | `commission/mcp-operational-adoption-01` |
-| HEAD at handoff | `34cb6b2` (plus the final evidence commit produced after this report's data snapshot) |
+| HEAD at handoff | `dfd9233` (remediation `04fd1ec`, evidence `34cb6b2`, sealed manifest), plus the final manifest re-seal commit - the last commit on the branch |
+| Remote preservation verified | `git ls-remote` returned the exact local head for `commission/mcp-operational-adoption-01`; 0 unpushed commits |
+| Required checks on the handoff head | all green: `registry-assurance` (windows, ubuntu), `test` (windows, ubuntu, macos), `pack` |
+| PR #15 | OPEN, MERGEABLE - awaits owner disposition; not merged by this agent |
 | `origin/main` | `403fed9` (unchanged by this commission after the integration merge) |
 | Commission branch on remote | `34cb6b2` - verified via `git ls-remote` after push |
 | Working tree | evidence and guidance files only; `fixtures/` untracked and gitignored |
