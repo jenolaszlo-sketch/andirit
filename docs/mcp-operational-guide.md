@@ -1,0 +1,163 @@
+# Andirit MCP - operational guide
+
+**Commission:** ANDIRIT-MCP-OPERATIONAL-ADOPTION-01 (D-OA09)
+**Baseline:** commit at commission candidate  -  `.NET 10`  -  repository-local build (no package release required)
+
+This guide is sufficient for an engineer to build, launch, configure and
+troubleshoot the Andirit MCP server against a local repository.
+
+## 1. Quick start
+
+```powershell
+# from the repository root (D:\projects\Andirit)
+dotnet build src/Andirit.Mcp.Server/Andirit.Mcp.Server.csproj -c Release
+```
+
+Launch the server over stdio (config via environment variables shown for
+PowerShell; the server reads stdout as the protocol stream and writes logs to
+stderr only):
+
+```powershell
+$env:ANDIRIT_MCP_McpServer__Repositories__0__Location = "D:\projects\Andirit\src"
+$env:ANDIRIT_MCP_McpServer__Repositories__0__RepositoryId = "andirit-src"
+dotnet src/Andirit.Mcp.Server/bin/Release/net10.0/Andirit.Mcp.Server.dll
+```
+
+Recommended scoping for this repository: register `src` and `tests` as two
+repositories rather than the repository root (see section 11 Limitations).
+
+## 2. Client configuration
+
+### Codex
+
+Codex reads MCP servers from `~/.codex/config.toml`. Create or edit that file -
+do not overwrite an existing one; merge the `[mcp_servers.andirit]` table into
+it:
+
+```toml
+[mcp_servers.andirit]
+command = "dotnet"
+args = ["D:\\projects\\Andirit\\src\\Andirit.Mcp.Server\\bin\\Release\\net10.0\\Andirit.Mcp.Server.dll"]
+
+[mcp_servers.andirit.env]
+ANDIRIT_MCP_McpServer__Repositories__0__Location = "D:\\projects\\Andirit\\src"
+ANDIRIT_MCP_McpServer__Repositories__0__RepositoryId = "andirit-src"
+ANDIRIT_MCP_McpServer__Repositories__1__Location = "D:\\projects\\Andirit\\tests"
+ANDIRIT_MCP_McpServer__Repositories__1__RepositoryId = "andirit-tests"
+```
+
+The configuration is stdio-only and reaches no network interface. Repository
+paths are absolute because the server resolves configured locations against its
+working directory (`Path.GetFullPath`).
+
+### Other agents
+
+Any MCP client that can spawn a process over stdio works: set the command to
+`dotnet` with the server DLL as the argument and provide the same
+`ANDIRIT_MCP_*` environment variables. Prefer the client's project-scoped or
+workspace-scoped configuration file over a machine-global one; keep the
+configuration reversible.
+
+## 3. Configuration reference
+
+| Setting | Meaning | Default |
+| --- | --- | --- |
+| `McpServer:Repositories` | List of `{Location, RepositoryId?, RefreshMode?, Settings?}` | **empty** |
+| `McpServer:DefaultRefreshMode` | `Manual` / `Notifications` / `Scheduled` / `Hybrid` | `Manual` |
+| `McpServer:Transport` | `Stdio` or `Http` | `Stdio` |
+| `McpServer:MaxConcurrentRequests` | Concurrent tool-call bound | 10 |
+| `McpServer:RequestTimeout` | Per-request timeout | 00:05:00 |
+| `Logging:LogLevel:*` | Console logs go to stderr only | Information / Debug for `Andirit` and `Andirit.Mcp` |
+
+Environment variables use the `ANDIRIT_MCP_` prefix; a `__` separates
+configuration levels (`ANDIRIT_MCP_McpServer__Repositories__0__Location`).
+Command-line arguments are also accepted.
+
+## 4. Graph storage
+
+The default store is in-memory. For persistence across server restarts, add
+`.UseLatticeStore("path.ltdb")` in a host that embeds `AndiritHost`; the
+stdio server's shipped configuration uses the in-memory store, so a restart
+re-indexes. Operational deployments that want durable restart should host the
+same plugin set in-process with `Andirit.LatticeDb` - see
+[docs/runtime-guide.md](runtime-guide.md).
+
+## 5. Tool reference
+
+Seven tools are exposed (`Andirit.Mcp.Abstractions/Tools/ToolDefinitions.cs`):
+
+| Tool | Input | Returns |
+| --- | --- | --- |
+| `explore` | `Symbol`, optional `RepositoryId`, `Depth`, `IncludeReferences/Callers/Implementations`, `FreshnessPolicy`, `ResponseBudget`, `Detail` | Symbol, declarations, references, callers, implementations, freshness, truncation |
+| `impact` | `Target`, `ChangeType`, `Scope`, `IncludeTests`, `FreshnessPolicy`, `ResponseBudget`, `Detail` | Directly/transitively affected entities, breaking changes, test impact, risk score |
+| `navigate` | `From`, `Direction` (callers/callees/both), `Depth`, `FilterKind`, `FilterNamespace` | Nodes and edges of the traversal |
+| `search` | `Query`, `Kind`, `Namespace`, `Limit` | Matching results plus total count and truncation |
+| `inspect` | `Target`, `IncludePrivate`, `IncludeInherited` | Public API surface and members |
+| `status` | optional `RepositoryId`, `IncludeFreshness`, `IncludeIndexStats` | Per-repository freshness state |
+| `refresh` | `RepositoryId`, `Mode` (incremental/full), `WaitForCompletion`, `TimeoutSeconds` | Success, publication id, indexed files, duration, freshness |
+
+Every response carries freshness and truncation information. Results are bounded
+by the response budget; excessive limits are clamped rather than rejected.
+
+## 6. Graph freshness model
+
+- `Manual` mode never observes filesystem changes on its own; the semantic
+  service adds a bounded, rate-limited source-fingerprint verification that
+  fails closed to `Stale` when the live tree differs.
+- `Notifications`/`Scheduled`/`Hybrid` add a watcher and/or authoritative
+  reconciliation backstop.
+- A refresh reports `Current` only when the index fully represents the sources;
+  a provider publishing partial coverage (for example a Verse file that could
+  not be fully parsed) must never be presented as authoritative.
+- Check `status` before trusting graph answers after any source change, or set
+  the refresh mode to `Hybrid`.
+
+## 7. Storage and retention
+
+- Keep graph databases, logs and scratch output out of source control; the
+  repository's `.gitignore` already covers `bin/`, `obj/`, `StrykerOutput/` and
+  `scratch/`.
+- Delete disposable graph databases and fixture directories created during
+  qualification; the tests clean their own temporary directories.
+
+## 8. Troubleshooting
+
+| Symptom | Cause and fix |
+| --- | --- |
+| No repositories reported by `status` | No `McpServer:Repositories` configured. Set the location or the environment variables. |
+| Empty results for every tool | The host registered no language plugins (DEF-OA01, fixed) or the repository location is wrong. Verify with `status` that the repository is `Current`, then `search` for a known symbol. |
+| Server exits immediately when launched from a directory with no configuration | Pre-fix behaviour (DEF-OA02); the current build warns and serves `status` with zero repositories instead. |
+| Server ignores the configured repository | Environment variables and command-line arguments override `appsettings.json`; check for a stale `appsettings.json` in the launch directory. |
+| Refresh takes a long time and never reaches `Current` | Repository scope is too large (see section 11). Register `src` and `tests` instead of the root. |
+| `dotnet build` / `dotnet test` fails with `MSB3027: file locked by ".NET Host (PID)"` | A running MCP server holds its own build outputs, so the project cannot rewrite them. Disconnect the server first - in OpenCode set `"disabled": true` under `mcp.servers.andirit`, or disconnect it in `/mcps` - wait for the process to exit, then rebuild. Verified during this commission: the locks were released immediately and the full suite then passed 1,324/1,324. |
+
+## 9. Upgrade
+
+1. Stop the client (or remove the MCP server table from its configuration).
+2. `git pull` and rebuild the server project.
+3. Restart the client; the first query re-indexes unless a durable store is
+   configured.
+
+## 10. Removal
+
+1. Remove the `[mcp_servers.andirit]` table from the client configuration.
+2. Delete any graph database files created by the deployment.
+
+## 11. Known limitations
+
+- **Repository-root scale.** Indexing the complete Andirit repository root did
+  not reach `Current` within the tested window during qualification, while the
+  `src/` and `tests/` subtrees reconciled in roughly 46 s total. Scope
+  repositories to source directories until whole-repository indexing is
+  qualified.
+- The shipped stdio server uses the in-memory store; durable restart requires
+  an in-process host with `Andirit.LatticeDb`.
+- **A running server blocks its own rebuild.** While an agent is connected, the
+  server process holds the files under
+  `src/Andirit.Mcp.Server/bin/Release/net10.0/`, and rebuilding fails with a
+  file-lock error. Disconnect the server, then rebuild (see section 8).
+- The MCP `shutdown` request is not implemented by the server transport; the
+  server exits on stdin EOF, which is the normal stdio shutdown path.
+- Code intelligence follows the language capability profiles: TypeScript and
+  JavaScript are structural (no resolved calls/references), Elixir is
+  structural, Verse is bounded and experimental.

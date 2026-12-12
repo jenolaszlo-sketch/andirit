@@ -40,13 +40,10 @@ public static class Program
         builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
         builder.Logging.SetMinimumLevel(LogLevel.Information);
 
-        // Andirit Host
-        builder.Services.AddSingleton<AndiritHost>(sp =>
-        {
-            var logger = sp.GetRequiredService<ILogger<AndiritHostBuilder>>();
-            var hostBuilder = new AndiritHostBuilder();
-            return hostBuilder.Build();
-        });
+        // Andirit Host. All supported language plugins are registered by
+        // AndiritHostFactory; an unconfigured host builder registers none, which
+        // indexes zero files and silently answers every query with "no matches".
+        builder.Services.AddSingleton<AndiritHost>(_ => AndiritHostFactory.Create());
 
         // Refresh Coordinator
         builder.Services.AddSingleton<IRefreshCoordinator>(sp =>
