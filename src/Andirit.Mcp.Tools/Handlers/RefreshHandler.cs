@@ -54,8 +54,19 @@ public sealed class RefreshHandler : IToolHandler
             var waitForCompletion = arguments.GetPropertyOrDefault("waitForCompletion", true);
             var timeout = arguments.GetPropertyOrDefault("timeout", 300);
 
-            // CodeRepositoryId constructor validates the ID
-            var repoId = new CodeRepositoryId(repositoryId);
+            // CodeRepositoryId constructor validates the ID. An id that violates the
+            // identity contract is not a registered repository: report the same
+            // not_registered envelope as every other tool instead of leaking an
+            // argument-validation exception as execution_error (DEV-05).
+            CodeRepositoryId repoId;
+            try
+            {
+                repoId = new CodeRepositoryId(repositoryId);
+            }
+            catch (ArgumentException)
+            {
+                return CreateErrorResult($"Repository not registered: {repositoryId}", "not_registered");
+            }
 
             // Check if repository is registered
             var isRegistered = _semanticService.IsRegistered(repositoryId);

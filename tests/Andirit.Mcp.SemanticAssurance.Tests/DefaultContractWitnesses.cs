@@ -190,11 +190,12 @@ public sealed class DefaultContractWitnesses : IAsyncDisposable
             {
                 var (statusBody, statusError) = Call(_tools, "status", new { repositoryId = bad });
                 Assert.True(statusError, $"an invalid-format repository id must be an error: {statusBody}");
-                Assert.True(statusBody.TryGetProperty("error", out _));
+                Assert.Equal("not_registered", statusBody.GetProperty("error").GetProperty("code").GetString());
 
                 var (refreshBody, refreshError) = Call(_tools, "refresh", new { repositoryId = bad, mode = "incremental", waitForCompletion = false, timeout = 30 });
                 Assert.True(refreshError, $"refresh for an invalid-format id must be an error: {refreshBody}");
-                Assert.True(refreshBody.TryGetProperty("error", out _));
+                // DEV-05 correction: consistent envelope with every other tool.
+                Assert.Equal("not_registered", refreshBody.GetProperty("error").GetProperty("code").GetString());
             }
         }
         finally { await _semantic.UnregisterRepositoryAsync(_id, CancellationToken.None); Directory.Delete(_dir, true); }

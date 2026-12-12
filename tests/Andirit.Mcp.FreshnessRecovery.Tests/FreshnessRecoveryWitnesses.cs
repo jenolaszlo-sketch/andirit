@@ -147,7 +147,9 @@ public sealed class FreshnessRecoveryWitnesses : IAsyncDisposable
             File.AppendAllText(Path.Combine(_dir, "arena.verse"), UnparseableAppend);
             await Task.Delay(700);
             await _semantic.RefreshAsync(_id, "full", true, 120, CancellationToken.None);
-            Assert.Equal(FreshnessState.Stale, _semantic.GetSnapshot(_id) is var s1 ? MapReported(s1) : FreshnessState.Stale);
+            var afterInvalid = _semantic.GetSnapshot(_id);
+            Assert.NotNull(afterInvalid);
+            Assert.Equal(FreshnessState.Stale, MapReported(afterInvalid!));
 
             // repair: a valid in-place edit (rename an existing member)
             File.WriteAllText(Path.Combine(_dir, "arena.verse"),

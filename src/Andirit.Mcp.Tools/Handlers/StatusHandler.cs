@@ -52,11 +52,11 @@ public sealed class StatusHandler : IToolHandler
 
             if (!string.IsNullOrWhiteSpace(repositoryId))
             {
-                var id = new CodeRepositoryId(repositoryId);
+                // Registration is checked before any identity construction:
+                // an id that violates the identity contract is not registered
+                // (not_registered, consistent with every other tool) — DEV-05.
                 if (!_semanticService.IsRegistered(repositoryId))
                 {
-                    // Consistent with every other tool: an unregistered repository
-                    // is a not_registered condition, not an execution error.
                     return CreateErrorResult($"Repository not registered: {repositoryId}", "not_registered");
                 }
 
