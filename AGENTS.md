@@ -45,17 +45,17 @@ grepping.
    and returns a zero result that looks exactly like "does not exist". DEF-OA04
    made the parameter discoverable; it did not remove the default, so the
    discipline stands.
-5. **`indexedFiles` is unavailable.** `status` reports `null` for it by design;
+6. **`indexedFiles` is unavailable.** `status` reports `null` for it by design;
    it is not a fault. Use `search` to judge whether an index has content.
-6. **Do not spam equivalent queries.** Repeated identical `status`/`search`
+7. **Do not spam equivalent queries.** Repeated identical `status`/`search`
    calls in one session are unnecessary; reuse the answer.
-7. **Fail open on absence.** If the graph is unavailable or stale and a refresh
+8. **Fail open on absence.** If the graph is unavailable or stale and a refresh
    is impractical, fall back to source inspection. Andirit being unavailable
    must never block the task.
-8. **Never weaken the graph.** Do not edit source, tests or configuration to
+9. **Never weaken the graph.** Do not edit source, tests or configuration to
    make a graph answer look correct. Correct the code or record the defect.
-9. **Disconnect the server before rebuilding.** While it is connected it holds
-   its own build outputs and the rebuild fails with a file-lock error.
+10. **Disconnect the server before rebuilding.** While it is connected it holds
+    its own build outputs and the rebuild fails with a file-lock error.
 
 ## 3. Known limitations of the self-hosted graph
 
