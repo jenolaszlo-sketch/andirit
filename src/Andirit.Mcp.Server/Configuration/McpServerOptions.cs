@@ -1,0 +1,119 @@
+namespace Andirit.Mcp.Server.Configuration;
+
+using Andirit;
+using Andirit.Refresh;
+using Andirit.Mcp.Abstractions.Contracts;
+using AndiritMcpRefreshMode = Andirit.Refresh.RefreshMode;
+
+/// <summary>
+/// Configuration options for the MCP server.
+/// </summary>
+public sealed record McpServerOptions
+{
+    /// <summary>
+    /// Repositories to register on startup.
+    /// </summary>
+    public required IEnumerable<RepositoryRegistration> Repositories { get; init; }
+
+    /// <summary>
+    /// Default refresh mode for repositories. Production default is
+    /// <see cref="AndiritMcpRefreshMode.Hybrid"/>: filesystem notifications drive
+    /// refresh with a scheduled authoritative reconciliation backstop, so freshness
+    /// transitions happen without consumer polling. The MCP semantic service adds a
+    /// bounded, rate-limited source-fingerprint verification as a fail-closed safety
+    /// net for coordinators running without a watcher.
+    /// </summary>
+    public AndiritMcpRefreshMode DefaultRefreshMode { get; init; } = AndiritMcpRefreshMode.Hybrid;
+
+    /// <summary>
+    /// Refresh coordinator options.
+    /// </summary>
+    public RefreshCoordinatorOptions RefreshOptions { get; init; } = new();
+
+    /// <summary>
+    /// Transport mode.
+    /// </summary>
+    public TransportMode Transport { get; init; } = TransportMode.Stdio;
+
+    /// <summary>
+    /// HTTP endpoint (if using HTTP transport).
+    /// </summary>
+    public string? HttpEndpoint { get; init; }
+
+    /// <summary>
+    /// Enabled tools (empty means all).
+    /// </summary>
+    public IReadOnlyList<string> EnabledTools { get; init; } = Array.Empty<string>();
+
+    /// <summary>
+    /// Default response budget.
+    /// </summary>
+    public ResponseBudget DefaultBudget { get; init; } = new();
+
+    /// <summary>
+    /// Enable diagnostics.
+    /// </summary>
+    public bool EnableDiagnostics { get; init; } = true;
+
+    /// <summary>
+    /// Include paths in diagnostics.
+    /// </summary>
+    public bool IncludePathsInDiagnostics { get; init; } = false;
+
+    /// <summary>
+    /// Maximum concurrent requests.
+    /// </summary>
+    public int MaxConcurrentRequests { get; init; } = 10;
+
+    /// <summary>
+    /// Maximum concurrent refreshes.
+    /// </summary>
+    public int MaxConcurrentRefreshes { get; init; } = 2;
+
+    /// <summary>
+    /// Request timeout.
+    /// </summary>
+    public TimeSpan RequestTimeout { get; init; } = TimeSpan.FromMinutes(5);
+}
+
+/// <summary>
+/// Repository registration configuration.
+/// </summary>
+public sealed record RepositoryRegistration
+{
+    /// <summary>
+    /// Repository location (absolute path or file:// URI).
+    /// </summary>
+    public required string Location { get; init; }
+
+    /// <summary>
+    /// Optional repository ID (generated from location if not provided).
+    /// </summary>
+    public string? RepositoryId { get; init; }
+
+    /// <summary>
+    /// Refresh mode for this repository.
+    /// </summary>
+    public AndiritMcpRefreshMode? RefreshMode { get; init; }
+
+    /// <summary>
+    /// Optional settings.
+    /// </summary>
+    public Dictionary<string, string>? Settings { get; init; }
+}
+
+/// <summary>
+/// Transport mode.
+/// </summary>
+public enum TransportMode
+{
+    /// <summary>
+    /// Standard input/output transport (stdio).
+    /// </summary>
+    Stdio,
+
+    /// <summary>
+    /// HTTP transport.
+    /// </summary>
+    Http
+}

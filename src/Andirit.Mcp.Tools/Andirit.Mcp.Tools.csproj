@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PackageId>Andirit.Mcp.Tools</PackageId>
+    <Version>0.2.0-preview.9</Version>
+    <Authors>Andirit Contributors</Authors>
+    <Description>MCP tool implementations for Andirit semantic code intelligence</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/jenolaszlo-sketch/Andirit</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/jenolaszlo-sketch/Andirit</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Andirit.Mcp.Abstractions\Andirit.Mcp.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Andirit\Andirit.csproj" />
+    <ProjectReference Include="..\..\src\Andirit.Refresh\Andirit.Refresh.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol" Version="0.1.0-preview.5" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="9.0.0" />
+  </ItemGroup>
+
+</Project>
