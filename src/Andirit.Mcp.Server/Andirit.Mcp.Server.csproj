@@ -24,6 +24,9 @@
     <ProjectReference Include="..\Andirit.Mcp.Tools\Andirit.Mcp.Tools.csproj" />
     <ProjectReference Include="..\..\src\Andirit\Andirit.csproj" />
     <ProjectReference Include="..\..\src\Andirit.Refresh\Andirit.Refresh.csproj" />
+    <ProjectReference Include="..\..\src\Andirit.CSharp\Andirit.CSharp.csproj" />
+    <ProjectReference Include="..\..\src\Andirit.TreeSitter\Andirit.TreeSitter.csproj" />
+    <ProjectReference Include="..\..\src\Andirit.Verse\Andirit.Verse.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -33,6 +36,14 @@
     <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="9.0.0" />
     <PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="9.0.0" />
     <PackageReference Include="Microsoft.Extensions.Configuration.CommandLine" Version="9.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The server reads its configuration from appsettings.json at startup.
+         Without this copy the published build has no configuration, the
+         repository list binds to null, and startup fails with a
+         NullReferenceException instead of a diagnostic. -->
+    <Content Include="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
