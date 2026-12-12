@@ -1,4 +1,4 @@
-# Agent guidance — using Andirit
+# Agent guidance - using Andirit
 
 **Commission:** ANDIRIT-MCP-OPERATIONAL-ADOPTION-01 (D-OA18, D-OA19)
 **Scope:** repository guidance for coding agents working in this repository.
@@ -47,7 +47,7 @@ boundaries exclude.
 When a graph answer materially assists an investigation, note the tool and the
 result in the commission evidence (see
 `docs/evidence/ANDIRIT-MCP-OPERATIONAL-ADOPTION-01/`). When it misleads, record
-the exact tool response alongside the source that contradicts it — those cases
+the exact tool response alongside the source that contradicts it - those cases
 are the improvement backlog's input.
 
 ## 4. Progressive adoption proposal
@@ -59,7 +59,7 @@ on this workstation on 2026-12-12.
 | Order | Repository | Verified remote / location | Rationale | Prerequisites |
 | --- | --- | --- | --- | --- |
 | 1 | **Andirit** | `jenolaszlo-sketch/andirit` at `D:\projects\Andirit` | Already indexed and dogfooded by this commission; the dogfooding ledger is the adoption template. | None beyond keeping the graph fresh. |
-| 2 | **LatticeDBSharp** | `jenolaszlo-sketch/lattice-db-sharp` at `C:\Users\Laszlos\source\repos\LatticeDBSharp` | Small, dependency-adjacent, and the natural second consumer of Andirit's storage layer — failures there are high-signal. | A clean checkout and a registered repository; no Andirit package release is required. |
+| 2 | **LatticeDBSharp** | `jenolaszlo-sketch/lattice-db-sharp` at `C:\Users\Laszlos\source\repos\LatticeDBSharp` | Small, dependency-adjacent, and the natural second consumer of Andirit's storage layer - failures there are high-signal. | A clean checkout and a registered repository; no Andirit package release is required. |
 | 3 | **Penghou** | `jenolaszlo-sketch/penghou` at `C:\Users\Laszlos\source\repos\Penghou` | Larger mixed codebase; exercises multi-language extraction at scale. | Staged rollout; monitor the repository-root scale limitation. |
 | 4 | **policy-store-sharp** | `jenolaszlo-sketch/policy-store-sharp` at `D:\projects\policy-store-sharp` | Independent service; validates adoption outside the Andirit dependency chain. | Confirm build works from a clean clone. |
 | 5 | **pilandok** | `D:\projects\pilandok` (no git remote configured) | Local-only repository; adoption is a workstation-local experiment. | Decide whether a remote exists before proposing wider use. |

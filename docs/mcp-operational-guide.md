@@ -1,7 +1,7 @@
-# Andirit MCP — operational guide
+# Andirit MCP - operational guide
 
 **Commission:** ANDIRIT-MCP-OPERATIONAL-ADOPTION-01 (D-OA09)
-**Baseline:** commit at commission candidate · `.NET 10` · repository-local build (no package release required)
+**Baseline:** commit at commission candidate  -  `.NET 10`  -  repository-local build (no package release required)
 
 This guide is sufficient for an engineer to build, launch, configure and
 troubleshoot the Andirit MCP server against a local repository.
@@ -24,13 +24,13 @@ dotnet src/Andirit.Mcp.Server/bin/Release/net10.0/Andirit.Mcp.Server.dll
 ```
 
 Recommended scoping for this repository: register `src` and `tests` as two
-repositories rather than the repository root (see §11 Limitations).
+repositories rather than the repository root (see section 11 Limitations).
 
 ## 2. Client configuration
 
 ### Codex
 
-Codex reads MCP servers from `~/.codex/config.toml`. Create or edit that file —
+Codex reads MCP servers from `~/.codex/config.toml`. Create or edit that file -
 do not overwrite an existing one; merge the `[mcp_servers.andirit]` table into
 it:
 
@@ -79,7 +79,7 @@ The default store is in-memory. For persistence across server restarts, add
 `.UseLatticeStore("path.ltdb")` in a host that embeds `AndiritHost`; the
 stdio server's shipped configuration uses the in-memory store, so a restart
 re-indexes. Operational deployments that want durable restart should host the
-same plugin set in-process with `Andirit.LatticeDb` — see
+same plugin set in-process with `Andirit.LatticeDb` - see
 [docs/runtime-guide.md](runtime-guide.md).
 
 ## 5. Tool reference
@@ -128,7 +128,8 @@ by the response budget; excessive limits are clamped rather than rejected.
 | Empty results for every tool | The host registered no language plugins (DEF-OA01, fixed) or the repository location is wrong. Verify with `status` that the repository is `Current`, then `search` for a known symbol. |
 | Server exits immediately when launched from a directory with no configuration | Pre-fix behaviour (DEF-OA02); the current build warns and serves `status` with zero repositories instead. |
 | Server ignores the configured repository | Environment variables and command-line arguments override `appsettings.json`; check for a stale `appsettings.json` in the launch directory. |
-| Refresh takes a long time and never reaches `Current` | Repository scope is too large (see §11). Register `src` and `tests` instead of the root. |
+| Refresh takes a long time and never reaches `Current` | Repository scope is too large (see section 11). Register `src` and `tests` instead of the root. |
+| `dotnet build` / `dotnet test` fails with `MSB3027: file locked by ".NET Host (PID)"` | A running MCP server holds its own build outputs, so the project cannot rewrite them. Disconnect the server first - in OpenCode set `"disabled": true` under `mcp.servers.andirit`, or disconnect it in `/mcps` - wait for the process to exit, then rebuild. Verified during this commission: the locks were released immediately and the full suite then passed 1,324/1,324. |
 
 ## 9. Upgrade
 
@@ -151,6 +152,10 @@ by the response budget; excessive limits are clamped rather than rejected.
   qualified.
 - The shipped stdio server uses the in-memory store; durable restart requires
   an in-process host with `Andirit.LatticeDb`.
+- **A running server blocks its own rebuild.** While an agent is connected, the
+  server process holds the files under
+  `src/Andirit.Mcp.Server/bin/Release/net10.0/`, and rebuilding fails with a
+  file-lock error. Disconnect the server, then rebuild (see section 8).
 - The MCP `shutdown` request is not implemented by the server transport; the
   server exits on stdin EOF, which is the normal stdio shutdown path.
 - Code intelligence follows the language capability profiles: TypeScript and
