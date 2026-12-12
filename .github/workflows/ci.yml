@@ -99,6 +99,34 @@ jobs:
           -c Release --no-restore
           --results-directory test-results/verse
           --logger "trx;LogFileName=tests.trx"
+      # MCP operational surface: protocol, security, transport, freshness,
+      # isolation, semantic assurance and handler suites. One step per project
+      # would duplicate the S6.3 binding contract, so the loop binds one TRX per
+      # project into the same executed-projects record the evidence script reads.
+      - name: Test (MCP server surface)
+        shell: pwsh
+        run: |
+          $projects = @(
+            @{ Name = 'Andirit.Mcp.Protocol.Tests'; Key = 'mcp-protocol' },
+            @{ Name = 'Andirit.Mcp.Security.Tests'; Key = 'mcp-security' },
+            @{ Name = 'Andirit.Mcp.Integration.Tests'; Key = 'mcp-integration' },
+            @{ Name = 'Andirit.Mcp.Transport.Tests'; Key = 'mcp-transport' },
+            @{ Name = 'Andirit.Mcp.Telemetry.Tests'; Key = 'mcp-telemetry' },
+            @{ Name = 'Andirit.Mcp.NegativeControls'; Key = 'mcp-negative-controls' },
+            @{ Name = 'Andirit.Mcp.SemanticAssurance.Tests'; Key = 'mcp-semantic-assurance' },
+            @{ Name = 'Andirit.Mcp.SemanticWitness.Tests'; Key = 'mcp-semantic-witness' },
+            @{ Name = 'Andirit.Mcp.FreshnessAdversarial.Tests'; Key = 'mcp-freshness-adversarial' },
+            @{ Name = 'Andirit.Mcp.FreshnessRecovery.Tests'; Key = 'mcp-freshness-recovery' },
+            @{ Name = 'Andirit.Mcp.IsolationAdversarial.Tests'; Key = 'mcp-isolation-adversarial' },
+            @{ Name = 'Andirit.Mcp.MutationHarness.Tests'; Key = 'mcp-mutation-harness' },
+            @{ Name = 'Andirit.Mcp.ToolsMutation.Tests'; Key = 'mcp-tools-mutation' })
+          $failed = $false
+          foreach ($project in $projects) {
+            dotnet test "tests/$($project.Name)/$($project.Name).csproj" -c Release --no-restore `
+              --results-directory "test-results/$($project.Key)" --logger "trx;LogFileName=tests.trx"
+            if ($LASTEXITCODE -ne 0) { $failed = $true }
+          }
+          if ($failed) { exit 1 }
       # The single authoritative list of executed regression projects. The S6.3
       # evidence script derives its expected TRX set from this file, so adding a
       # test project here cannot silently diverge from the evidence contract
@@ -114,7 +142,20 @@ jobs:
             'latticedb',
             'refresh',
             'refresh-native',
-            'verse')
+            'verse',
+            'mcp-protocol',
+            'mcp-security',
+            'mcp-integration',
+            'mcp-transport',
+            'mcp-telemetry',
+            'mcp-negative-controls',
+            'mcp-semantic-assurance',
+            'mcp-semantic-witness',
+            'mcp-freshness-adversarial',
+            'mcp-freshness-recovery',
+            'mcp-isolation-adversarial',
+            'mcp-mutation-harness',
+            'mcp-tools-mutation')
           $projects | Set-Content -LiteralPath test-results/executed-projects.txt -Encoding ascii
       - name: Bind test receipts to checkout and runner
         if: always()
