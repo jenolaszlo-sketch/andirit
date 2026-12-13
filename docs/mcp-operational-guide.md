@@ -26,6 +26,25 @@ dotnet src/Andirit.Mcp.Server/bin/Release/net10.0/Andirit.Mcp.Server.dll
 Recommended scoping for this repository: register `src` and `tests` as two
 repositories rather than the repository root (see section 11 Limitations).
 
+### Tool-package route (canonical, unpublished)
+
+The server also ships as a .NET tool package, `Andirit.Mcp.Server`, which installs the
+command `andirit-mcp`. The package is **not published on any public feed** (verified absent
+from nuget.org at canonical integration, `fbd9e0676ae3b08fbed6c2b43d513c0d84b38614`).
+Operators with the canonical checkout can install it into an isolated tool directory from a
+local feed built from the same source:
+
+```powershell
+dotnet pack src/Andirit.Mcp.Server/Andirit.Mcp.Server.csproj -c Release -o <local-feed>
+dotnet tool install --tool-path <isolated-tool-dir> --add-source <local-feed> --version 0.2.0-preview.9 Andirit.Mcp.Server
+<isolated-tool-dir>\andirit-mcp
+```
+
+Point client `command` entries at the installed `andirit-mcp` executable instead of the
+build-output DLL when the tool route is used. The installed payload was qualified on this
+revision on Windows x64 and on Linux (WSL2 x64). Public publication, release tagging and
+GitHub releases are **not** established and remain an owner decision.
+
 ## 2. Client configuration
 
 ### Codex

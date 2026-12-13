@@ -14,10 +14,11 @@ grepping.
 
 - **How to enable it:** add the `mcp.servers.andirit` entry from
   `docs/mcp-operational-guide.md` to `opencode.json` (or your agent's
-  equivalent), pointing at the locally built
-  `src/Andirit.Mcp.Server/bin/Release/net10.0/Andirit.Mcp.Server.dll`. The
-  committed project configuration is stdio-only and reaches no network
-  interface.
+  equivalent). Two routes exist: the locally built
+  `src/Andirit.Mcp.Server/bin/Release/net10.0/Andirit.Mcp.Server.dll`, and the
+  qualified-but-unpublished .NET tool package (`dotnet tool install` →
+  `andirit-mcp`, see the guide's tool-package route; it is not on any public
+  feed). Both are stdio-only and reach no network interface.
 - **What to index:** register `src` and `tests` as two repositories. Do not
   register the repository root - whole-root indexing does not converge in a
   usable window (see the limitation below).
