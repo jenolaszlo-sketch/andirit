@@ -1310,9 +1310,13 @@ public sealed class RefreshCoordinator : IRefreshCoordinator
                     SnapshotState(),
                     "analysis-incomplete");
 
+                // The cycle itself completed: the publication is retained and the
+                // invariant held. Re-running the cycle on unchanged sources would
+                // deterministically produce the same incomplete analysis, so the
+                // outcome is terminal (no retry, no operational degradation).
                 return new CycleResult(
-                    false,
-                    Retryable: true,
+                    true,
+                    Retryable: false,
                     "post-refresh-analysis-incomplete");
             }
 

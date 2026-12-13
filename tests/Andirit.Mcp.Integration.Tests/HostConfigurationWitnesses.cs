@@ -56,11 +56,18 @@ public sealed class HostConfigurationWitnesses : IAsyncDisposable
             end
             """);
         File.WriteAllText(Path.Combine(tempDir, "actor.verse"), """
-            module Demo { }
-            class MyActor {
-                Greet(Name:str):str { return "hello {Name}" }
-            }
+            Demo<public> := module:
+                Counter := class:
+                    var Total:int = 0
+
+                ScoreView := interface:
+                    Read<public>(Value:int):int
             """);
+        // DEF-H03-E: the previous fixture content was curly-brace C-like syntax
+        // outside the Verse provider's supported grammar; after the freshness
+        // correction such a publication is correctly never certified as current
+        // (see CC-W01..CC-W10). The witness's language-coverage assertions are
+        // unchanged.
 
         var descriptor = new CodeRepositoryDescriptor(
             new CodeRepositoryId("witness:host-languages"), tempDir, null);

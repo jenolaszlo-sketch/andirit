@@ -77,6 +77,68 @@ public sealed class LatticeCodeGraphStoreTests
         }
     }
 
+    /// <summary>
+    /// DEF-H03-E durability witness (extends the in-memory restoration witness
+    /// CC-W07 to the durable store): an index state whose provider analysis was
+    /// incomplete must restore with its completeness flag and warning codes
+    /// intact, so a restarted host cannot certify a pre-correction state as
+    /// current.
+    /// </summary>
+    [Fact]
+    public async Task Store_RestoresAnalysisCompletenessAcrossReopen()
+    {
+        var path = TemporaryDatabasePath();
+        var repositoryId = new CodeRepositoryId("repo:completeness");
+        var runId = new CodeIndexRunId("run:completeness");
+        var pluginId = new CodePluginId("plugin:completeness");
+        var started = DateTimeOffset.UtcNow;
+        try
+        {
+            using (var first = new LatticeCodeGraphStore(path))
+            {
+                await first.UpsertRepositoryAsync(new(repositoryId));
+                await first.StoreIndexRunAsync(new(repositoryId, runId, started, plugins: [pluginId]));
+                await first.CompleteIndexRunAsync(
+                    new(repositoryId, runId, started, CodeIndexRunStatus.Completed, started.AddSeconds(1), [pluginId]),
+                    new(
+                        repositoryId,
+                        runId,
+                        [new CodeSourceManifest(pluginId, "1.0.0", "src/Partial.cs", "sha256:partial")],
+                        analysisComplete: false,
+                        analysisWarningCodes: ["csharp.provenance.incomplete"]));
+            }
+
+            using var reopened = new LatticeCodeGraphStore(path);
+            var restored = await reopened.GetLatestIndexStateAsync(repositoryId);
+
+            Assert.NotNull(restored);
+            Assert.Equal(runId, restored!.IndexRunId);
+            Assert.False(restored.AnalysisComplete);
+            Assert.Equal(
+                ["csharp.provenance.incomplete"],
+                restored.AnalysisWarningCodes);
+
+            // A complete state round-trips too (the default must not be
+            // silently substituted on restore).
+            var completeRunId = new CodeIndexRunId("run:completeness-2");
+            await reopened.StoreIndexRunAsync(new(repositoryId, completeRunId, started, plugins: [pluginId]));
+            await reopened.CompleteIndexRunAsync(
+                new(repositoryId, completeRunId, started, CodeIndexRunStatus.Completed, started.AddSeconds(2), [pluginId]),
+                new(
+                    repositoryId,
+                    completeRunId,
+                    [new CodeSourceManifest(pluginId, "1.0.0", "src/Whole.cs", "sha256:whole")]));
+            var complete = await reopened.GetLatestIndexStateAsync(repositoryId);
+            Assert.NotNull(complete);
+            Assert.True(complete!.AnalysisComplete);
+            Assert.Empty(complete.AnalysisWarningCodes);
+        }
+        finally
+        {
+            DeleteDatabase(path);
+        }
+    }
+
     [Fact]
     public async Task Store_ReopensCompletedRunIndexStateAndGraphFacts()
     {

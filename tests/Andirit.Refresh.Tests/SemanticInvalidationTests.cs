@@ -283,7 +283,17 @@ public sealed class SemanticInvalidationTests
     {
         using var repository = new TemporaryRepository("mixed-language");
         repository.CreateSimpleProject();
-        repository.Write("Fixture.App/script.verse", "func main() -> int { return 1; }");
+        // DEF-H03-E: the previous fixture content ("func main() -> int { return 1; }")
+        // is outside the Verse provider's supported syntax; after the freshness
+        // correction such a publication is reported as incomplete and is never
+        // certified as current (qualified by CC-W01..CC-W10). This scenario's
+        // purpose is mixed-language currency, so it uses a module the provider
+        // fully supports.
+        repository.Write("Fixture.App/script.verse", """
+            Main<public> := module:
+                Counter := class:
+                    var Total:int = 0
+            """);
         await using var host = new AndiritHostBuilder()
             .AddPlugin(new CSharpCodeGraphPlugin())
             .AddPlugin(new VerseCodeGraphPlugin())
@@ -305,7 +315,11 @@ public sealed class SemanticInvalidationTests
                 public int Value() => 7;
             }
             """);
-        repository.Write("Fixture.App/script.verse", "func main() -> int { return 2; }");
+        repository.Write("Fixture.App/script.verse", """
+            Main<public> := module:
+                Counter := class:
+                    var Total:int = 2
+            """);
 
         var refreshed = await coordinator.RefreshNowAsync(descriptor.Id);
         Assert.True(refreshed.IsCurrent);
