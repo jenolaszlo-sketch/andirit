@@ -1,4 +1,4 @@
-{
+﻿{
   "schemaVersion": "1.0.0",
   "registryVersion": "1.0.0",
   "title": "Andirit language capability registry",
@@ -460,17 +460,17 @@
       "id": "mcp-query",
       "name": "MCP query applicability",
       "definition": "Whether the provider surface is directly applicable to a Model Context Protocol host.",
-      "scope": "Andirit ships no MCP surface in this release; it is a library a host may embed. MCP exposure is a documented future gate, not current functionality.",
+      "scope": "Andirit ships an MCP server in canonical source (src/Andirit.Mcp.Server): seven tools over raw JSON-RPC stdio, executably qualified by the in-repository suites. Local framework-dependent distribution is qualified; public NuGet distribution is not established.",
       "applicabilityCriteria": "Applies to every language through the shared library surface.",
       "terminology": ["not-implemented"],
       "relatedFeatures": [],
       "runtimeLevel": true,
       "cells": [
-        { "languageId": "csharp", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "No MCP surface in this release." },
-        { "languageId": "typescript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "No MCP surface in this release." },
-        { "languageId": "javascript", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "No MCP surface in this release." },
-        { "languageId": "elixir", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "No MCP surface in this release." },
-        { "languageId": "verse", "support": "N", "applicability": "applicable", "coverage": "not-implemented", "evidence": [], "qualification": "not-assessed", "extent": "No MCP surface in this release; external MCP transport is not independently qualified." }
+        { "languageId": "csharp", "support": "S", "applicability": "applicable", "coverage": "verified", "evidence": ["St"], "evidenceRefs": ["ev.mcp-qual-01"], "qualification": "fixture-verified", "extent": "Resolved call, reference and type-use relationships over the MCP surface." },
+        { "languageId": "typescript", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "evidenceRefs": ["ev.mcp-qual-01"], "qualification": "fixture-verified", "extent": "Structural nodes and declarations over the MCP surface; no resolved call/reference relationships." },
+        { "languageId": "javascript", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "evidenceRefs": ["ev.mcp-qual-01"], "qualification": "fixture-verified", "extent": "Structural nodes and declarations over the MCP surface; no resolved call/reference relationships." },
+        { "languageId": "elixir", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "evidenceRefs": ["ev.mcp-qual-01"], "qualification": "fixture-verified", "extent": "Structural nodes and declarations over the MCP surface; no resolved call/reference relationships." },
+        { "languageId": "verse", "support": "P", "applicability": "applicable", "coverage": "partial", "evidence": ["St"], "evidenceRefs": ["ev.mcp-qual-01"], "qualification": "fixture-verified", "extent": "Bounded structural frontend over the MCP surface; coverage is provider-reported and experimental." }
       ]
     }
   ],"features": [
@@ -1389,7 +1389,18 @@
     { "id": "ev.query-dogfood", "type": "fixture-assertion", "capabilityRefs": ["qualified-lookup"], "reference": "tests/Andirit.TreeSitter.Tests/QueryDogfoodTests.cs", "symbolOrTestId": "QueryDogfoodTests", "revision": "9f64fe7", "provenance": "Symbol discovery dogfood queries incl. Elixir provider-map selection.", "lastVerified": "2026-12-11" },
     { "id": "ev.release-preview-9", "type": "release-artifact", "capabilityRefs": ["source-discovery"], "reference": "git tag v0.2.0-preview.9", "symbolOrTestId": "git ls-tree v0.2.0-preview.9; git diff v0.2.0-preview.9..HEAD -- src tests (empty)", "revision": "v0.2.0-preview.9", "provenance": "Release availability reference: eight packages at 0.2.0-preview.9; source and test state at 9f64fe7 is byte-identical to the tag.", "lastVerified": "2026-12-11" },
     { "id": "ev.refresh-qual-01", "type": "qualification-record", "capabilityRefs": ["incremental-indexing"], "reference": "CHANGELOG.md", "symbolOrTestId": "ANDIRIT-REFRESH-QUAL-01 (disposition A)", "revision": "0.2.0-preview.9", "provenance": "Refresh coordinator qualified within refresh-v1: 1,500+ tests on Windows x64 and Linux x64 (WSL2/ext4 and hosted Ubuntu).", "limitations": ["scope limited to the qualified environments"], "lastVerified": "2026-12-11" },
-    { "id": "ev.release-recovery", "type": "qualification-record", "capabilityRefs": ["source-discovery"], "reference": "docs/reviews/ANDIRIT-CI1A-S2.5-RELEASE-RECOVERY-01.md", "revision": "0.2.0-preview.7", "provenance": "Public-feed release recovery and qualification with preserved qualifications Q-L1..Q-L8, MR-1..MR-4, GH-1..GH-4.", "lastVerified": "2026-12-11" }
+    { "id": "ev.release-recovery", "type": "qualification-record", "capabilityRefs": ["source-discovery"], "reference": "docs/reviews/ANDIRIT-CI1A-S2.5-RELEASE-RECOVERY-01.md", "revision": "0.2.0-preview.7", "provenance": "Public-feed release recovery and qualification with preserved qualifications Q-L1..Q-L8, MR-1..MR-4, GH-1..GH-4.", "lastVerified": "2026-12-11" },
+{
+      "id": "ev.mcp-qual-01",
+      "type": "fixture-assertion",
+      "capabilityRefs": ["mcp-query"],
+      "reference": "tests/Andirit.Mcp.SemanticAssurance.Tests/SemanticAssuranceTests.cs",
+      "symbolOrTestId": "MCP surface qualification (protocol, isolation, freshness, semantic assurance suites)",
+      "revision": "12900a5",
+      "provenance": "Canonical MCP implementation with executably qualified suites; distribution is local-only.",
+      "limitations": ["public package distribution is not established", "non-C# languages are structural only over MCP"],
+      "lastVerified": "2026-12-12"
+    }
   ],
   "improvements": [
     { "id": "li-elx-01", "languageId": "elixir", "capabilityRefs": ["declaration.struct"], "currentLimitation": "defstruct has no dedicated mapping; struct fields are invisible.", "objective": "Emit struct declarations with field containment and written enforce_keys metadata.", "priority": "tier-1", "complexity": "low", "qualificationRequired": "Scoped fixtures with exact nodes/locations and lifecycle removal.", "dependencies": [], "feasibilityInvestigation": false, "disposition": "improvement-candidate" },

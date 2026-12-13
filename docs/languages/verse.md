@@ -96,7 +96,7 @@ This table is generated from the canonical capability registry (capability-regis
 | Partial-source handling (`partial-source`) | S (supported within documented scope) | St | Only independently bounded declarations and uses are kept; unsupported regions are diagnosed. |
 | Incremental indexing (`incremental-indexing`) | S (supported within documented scope) | St | Every changed run recomputes the whole Verse projection atomically. Limitations: no incremental projection. |
 | Impact analysis (`impact-analysis`) | P (partial) | St | Revision comparison over two indexed snapshots (additions/removals/shape changes). Limitations: no rename identity; no semantic impact. |
-| MCP query applicability (`mcp-query`) | N (not implemented) | — | No MCP surface in this release; external MCP transport is not independently qualified. |
+| MCP query applicability (`mcp-query`) | P (partial) | St | Bounded structural frontend over the MCP surface; coverage is provider-reported and experimental. |
 
 **Catalogue features**:
 
@@ -147,7 +147,7 @@ This table is generated from the canonical capability registry (capability-regis
 | Anonymous and local scope identities (`verse.anonymous-and-local-scopes`) | N (not implemented) | — | Unsupported. |
 
 Not applicable to Verse: Namespace declaration (`declaration.namespace`); Trait declaration (`declaration.trait`); Constructor declaration (`declaration.constructor`); Trait implementation relationship (`relationship.trait-implementation`); Module export (`module.export`); JavaScript prototype inheritance (`javascript.prototype-inheritance`); JavaScript CommonJS (`javascript.commonjs`); Union type (`type.union`); Intersection type (`type.intersection`); Mapped type (`type.mapped`); Conditional type (`type.conditional`); Decorator (`language.decorator`); Go embedding (`go.embedding`); Go implicit interface satisfaction (`go.implicit-interface`); Macro declaration boundary (`language.macro-boundary`); Callable overload (`callable.overload`); Kotlin companion object (`kotlin.companion-object`); TypeScript interface binding (EC-6D) (`typescript.interface-binding`).
-<!-- registry:hash sha256:c4f18b15b78152652671275ac6bc17619368c5815f64268db74fcb3e1cbad851 -->
+<!-- registry:hash sha256:682894379666d5acf3e0d2a181362d7ff4344e678166239249643edb261450f9 -->
 <!-- registry:end feature-matrix -->
 
 Particularly useful: (1) an accountably bounded frontend for a language whose

@@ -82,7 +82,7 @@ This table is generated from the canonical capability registry (capability-regis
 | Partial-source handling (`partial-source`) | S (supported within documented scope) | St | Valid sibling facts retained; undecodable units clear with a warning. |
 | Incremental indexing (`incremental-indexing`) | S (supported within documented scope) | St | Per-file units; undecodable units cleared. |
 | Impact analysis (`impact-analysis`) | P (partial) | St | Structural traversals (imports/contains) only. |
-| MCP query applicability (`mcp-query`) | N (not implemented) | — | No MCP surface in this release. |
+| MCP query applicability (`mcp-query`) | P (partial) | St | Structural nodes and declarations over the MCP surface; no resolved call/reference relationships. |
 
 **Catalogue features**:
 
@@ -127,7 +127,7 @@ This table is generated from the canonical capability registry (capability-regis
 | Phoenix and Ecto intelligence (`elixir.phoenix-ecto`) | N (not implemented) | — | Not implemented. |
 
 Not applicable to Elixir: Namespace declaration (`declaration.namespace`); Class declaration (`declaration.class`); Trait declaration (`declaration.trait`); Enum declaration (`declaration.enum`); Enum member declaration (`declaration.enum-member`); Constructor declaration (`declaration.constructor`); Property declaration (`declaration.property`); Generic parameter declaration (`declaration.generic-parameter`); Inheritance relationship (`relationship.inherits`); Trait implementation relationship (`relationship.trait-implementation`); JavaScript prototype inheritance (`javascript.prototype-inheritance`); JavaScript CommonJS (`javascript.commonjs`); Intersection type (`type.intersection`); Mapped type (`type.mapped`); Conditional type (`type.conditional`); Decorator (`language.decorator`); Go embedding (`go.embedding`); Go implicit interface satisfaction (`go.implicit-interface`); Callable extension (`callable.extension`); Kotlin companion object (`kotlin.companion-object`); Sealed type (`type.sealed`); TypeScript interface binding (EC-6D) (`typescript.interface-binding`).
-<!-- registry:hash sha256:e901f48bff1be8aa4f6474b74112bb75b0739f2857e627428d2ea531bd40b537 -->
+<!-- registry:hash sha256:2ee5360d63b117ffc14257f262a1a678c9f1d5efa75f5b2a940feaabd6d92267 -->
 <!-- registry:end feature-matrix -->
 
 Particularly useful: module/function navigation with written arities is exactly

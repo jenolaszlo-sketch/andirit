@@ -94,7 +94,7 @@ This table is generated from the canonical capability registry (capability-regis
 | Partial-source handling (`partial-source`) | C (context-dependent) | St | Roslyn error-tolerant parsing yields a tree with diagnostics; semantic accuracy in malformed regions is not separately qualified. Limitations: no dedicated partial-file recovery fixture. |
 | Incremental indexing (`incremental-indexing`) | S (supported within documented scope) | St | Project-scoped replacement units; stale facts removed on rebind. |
 | Impact analysis (`impact-analysis`) | S (supported within documented scope) | R+D | GetImpactSetAsync/GetImpactSetsAsync over resolved edges; GetAffectedTestsAsync over exercised-by. Limitations: empty impact is never proof of safety. |
-| MCP query applicability (`mcp-query`) | N (not implemented) | — | No MCP surface in this release. |
+| MCP query applicability (`mcp-query`) | S (supported within documented scope) | St | Resolved call, reference and type-use relationships over the MCP surface. |
 
 **Catalogue features**:
 
@@ -145,7 +145,7 @@ This table is generated from the canonical capability registry (capability-regis
 | Test identification (`csharp.test-identification`) | P (partial) | D | test-project allowlist plus exercised-by derived from resolved calls; GetAffectedTestsAsync. Limitations: the allowlisted subset is fixture-verified; the capability is partial by scope. |
 
 Not applicable to C#: Trait declaration (`declaration.trait`); Trait implementation relationship (`relationship.trait-implementation`); Module export (`module.export`); JavaScript prototype inheritance (`javascript.prototype-inheritance`); JavaScript CommonJS (`javascript.commonjs`); Union type (`type.union`); Intersection type (`type.intersection`); Mapped type (`type.mapped`); Conditional type (`type.conditional`); Decorator (`language.decorator`); Go embedding (`go.embedding`); Go implicit interface satisfaction (`go.implicit-interface`); Macro declaration boundary (`language.macro-boundary`); Kotlin companion object (`kotlin.companion-object`); TypeScript interface binding (EC-6D) (`typescript.interface-binding`).
-<!-- registry:hash sha256:9a16499e531526ed6f5eb3cb83d69f719da9d7f8ab63bcf9a7fda6ea6ebc62e7 -->
+<!-- registry:hash sha256:2d8bb447d3f5e8c2ab53f4b2b392ada05a16eb8740a2c884f1273e5838bf4620 -->
 <!-- registry:end feature-matrix -->
 
 Particularly useful: resolved cross-project calls and references with a

@@ -84,7 +84,7 @@ This table is generated from the canonical capability registry (capability-regis
 | Partial-source handling (`partial-source`) | S (supported within documented scope) | St | Valid facts retained incl. the .mjs pipeline. |
 | Incremental indexing (`incremental-indexing`) | S (supported within documented scope) | St | Per-file units plus the modules unit. |
 | Impact analysis (`impact-analysis`) | P (partial) | St | Structural traversals (imports/heritage) only. |
-| MCP query applicability (`mcp-query`) | N (not implemented) | — | No MCP surface in this release. |
+| MCP query applicability (`mcp-query`) | P (partial) | St | Structural nodes and declarations over the MCP surface; no resolved call/reference relationships. |
 
 **Catalogue features**:
 
@@ -120,7 +120,7 @@ This table is generated from the canonical capability registry (capability-regis
 | Callable overload (`callable.overload`) | NA (not applicable) | — | JavaScript has no overload declaration construct. |
 
 Not applicable to JavaScript: Namespace declaration (`declaration.namespace`); Struct declaration (`declaration.struct`); Interface declaration (`declaration.interface`); Trait declaration (`declaration.trait`); Enum declaration (`declaration.enum`); Enum member declaration (`declaration.enum-member`); Type alias declaration (`declaration.type-alias`); Implements relationship (`relationship.implements`); Trait implementation relationship (`relationship.trait-implementation`); Mapped type (`type.mapped`); Conditional type (`type.conditional`); Go embedding (`go.embedding`); Go implicit interface satisfaction (`go.implicit-interface`); Macro declaration boundary (`language.macro-boundary`); Annotation (`language.annotation`); Callable extension (`callable.extension`); Kotlin companion object (`kotlin.companion-object`); Sealed type (`type.sealed`); TypeScript interface binding (EC-6D) (`typescript.interface-binding`).
-<!-- registry:hash sha256:854dc479e449a65ebff0cbaa849ea8b86fc0a25c7ea5fecb41c55e60b79392ae -->
+<!-- registry:hash sha256:e10ec2a261f8fdadec55dc862ea4ddc5fef3afc0d6f6c67bb82006a46ae27ff3 -->
 <!-- registry:end feature-matrix -->
 
 Particularly useful: the Derived prototype-inheritance observations — a
