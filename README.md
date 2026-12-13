@@ -90,8 +90,8 @@ Legend — support: **S** supported within documented scope · **P** partially s
 | Partial-source handling | C · St | S · St | S · St | S · St | S · St |
 | Incremental indexing | S · St | S · St | S · St | S · St | S · St |
 | Impact analysis | S · R+D | P · St | P · St | P · St | P · St |
-| MCP query applicability | N | N | N | N | N |
-<!-- registry:hash sha256:a86ec771fe423e002558169b06b4dcfeb3014132a7edb2ef138d1a4299e286f7 -->
+| MCP query applicability | S · St | P · St | P · St | P · St | P · St |
+<!-- registry:hash sha256:93da11d9018894d684a3237158fbb429783946b17d18ec74d8b3c3a9ee5bfbb5 -->
 <!-- registry:end common-matrix -->
 
 Reading notes:

@@ -155,6 +155,17 @@ public sealed class McpServerHost : IHostedService, IDisposable, IAsyncDisposabl
     /// <returns>A task representing the asynchronous operation.</returns>
     private async Task RegisterRepositoriesAsync(CancellationToken cancellationToken)
     {
+        // An absent or empty repository list is a valid, diagnosable state: the
+        // server starts and answers `status` with zero repositories rather than
+        // failing with a NullReferenceException from enumerating null.
+        if (_options.Repositories is null)
+        {
+            _logger.LogWarning(
+                "No repositories are configured. Set McpServer:Repositories (appsettings.json, "
+                + "the ANDIRIT_MCP_ environment variables, or command-line arguments) before querying.");
+            return;
+        }
+
         foreach (var registration in _options.Repositories)
         {
             var location = NormalizeLocation(registration.Location);

@@ -101,7 +101,7 @@ This table is generated from the canonical capability registry (capability-regis
 | Partial-source handling (`partial-source`) | S (supported within documented scope) | St | Valid facts retained; parse error marks produced kinds Partial. |
 | Incremental indexing (`incremental-indexing`) | S (supported within documented scope) | St | Per-file units plus a rebuilt {language}:modules resolver unit; profile revisions invalidate prior manifests. |
 | Impact analysis (`impact-analysis`) | P (partial) | St | Interface impact V1 (confirmed implementations, consumers, unknowns) plus structural traversals. Limitations: no resolved call/reference impact; one-hop bound. |
-| MCP query applicability (`mcp-query`) | N (not implemented) | — | No MCP surface in this release. |
+| MCP query applicability (`mcp-query`) | P (partial) | St | Structural nodes and declarations over the MCP surface; no resolved call/reference relationships. |
 
 **Catalogue features**:
 
@@ -146,7 +146,7 @@ This table is generated from the canonical capability registry (capability-regis
 | TypeScript interface binding (EC-6D) (`typescript.interface-binding`) | S (supported within documented scope) | St | GetInterfaceImpactV1Async over the p10 EC-6D fact inventory: confirmed bindings with witnesses, importing consumers with occurrence spans, classified unknowns and coverage counts. Limitations: requires a publication indexed by the corrected p10 provider; older publications refuse; authority 40/0, lifecycle 12/0, independent adversarial probe 66 checks with 0 failures (as recorded). |
 
 Not applicable to TypeScript: Struct declaration (`declaration.struct`); Trait declaration (`declaration.trait`); Trait implementation relationship (`relationship.trait-implementation`); Go embedding (`go.embedding`); Go implicit interface satisfaction (`go.implicit-interface`); Macro declaration boundary (`language.macro-boundary`); Annotation (`language.annotation`); Callable extension (`callable.extension`); Kotlin companion object (`kotlin.companion-object`); Sealed type (`type.sealed`).
-<!-- registry:hash sha256:bb583771c7ac4a93212a6c4d3d4de4e66ce25062826c926a88453c308fe2cb5a -->
+<!-- registry:hash sha256:5a857266fc50d9c741809947df3bed167709f182fca4ad7c4c8743e8ac746b3a -->
 <!-- registry:end feature-matrix -->
 
 Particularly useful: (1) the EC-6D interface impact query — a deterministic,

@@ -1288,6 +1288,38 @@ public sealed class RefreshCoordinator : IRefreshCoordinator
                     retryable: true);
             }
 
+            // DEF-H03-E: the sources match, but the provider reported that its own
+            // analysis of them is incomplete. The graph must not be certified as
+            // current; the incompleteness is reported explicitly rather than being
+            // disguised as pending changes.
+            if (post.Status == CodeFreshnessStatus.IncompleteAnalysis)
+            {
+                // The last usable graph is retained for availability, but the
+                // snapshot reports a non-Current state with an explicit detail:
+                // incomplete analysis must never be certified as current.
+                lock (_gate)
+                {
+                    _knownFreshness = KnownFreshness.Stale;
+                    _degraded = false;
+                    _detail = "published analysis is incomplete; the graph must not be certified as current";
+                }
+
+                _coordinator.Emit(
+                    Descriptor.Id.Value,
+                    RefreshDiagnosticKind.StateChanged,
+                    SnapshotState(),
+                    "analysis-incomplete");
+
+                // The cycle itself completed: the publication is retained and the
+                // invariant held. Re-running the cycle on unchanged sources would
+                // deterministically produce the same incomplete analysis, so the
+                // outcome is terminal (no retry, no operational degradation).
+                return new CycleResult(
+                    true,
+                    Retryable: false,
+                    "post-refresh-analysis-incomplete");
+            }
+
             lock (_gate)
             {
                 _knownFreshness = KnownFreshness.Stale;
@@ -1344,7 +1376,8 @@ public sealed class RefreshCoordinator : IRefreshCoordinator
                     observation.ChangedCount,
                     observation.UnchangedCount,
                     observation.DeletedCount,
-                    cycleGeneration);
+                    cycleGeneration,
+                    observation.AnalysisComplete);
             }
         }
 

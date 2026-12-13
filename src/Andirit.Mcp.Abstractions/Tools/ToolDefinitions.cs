@@ -102,6 +102,7 @@ public static class AndiritToolDefinitions
             type = "object",
             properties = new
             {
+                repositoryId = new { type = "string", description = "Optional repository to query. Omit only when a single repository is registered; otherwise results are limited to the first registered repository." },
                 symbol = new { type = "string", description = "Qualified symbol name or ID" },
                 depth = new { type = "integer", minimum = 0, maximum = 3, @default = 1, description = "Traversal depth" },
                 includeReferences = new { type = "boolean", @default = false, description = "Include references" },
@@ -135,6 +136,7 @@ public static class AndiritToolDefinitions
             type = "object",
             properties = new
             {
+                repositoryId = new { type = "string", description = "Optional repository to query. Omit only when a single repository is registered; otherwise results are limited to the first registered repository." },
                 target = new { type = "string", description = "Symbol, file, or component to analyze" },
                 changeType = new { type = "string", @enum = new[] { "modify", "delete", "rename", "signature_change" }, @default = "modify", description = "Type of change" },
                 scope = new { type = "string", @enum = new[] { "direct", "transitive", "full" }, @default = "transitive", description = "Analysis scope" },
@@ -155,6 +157,7 @@ public static class AndiritToolDefinitions
             type = "object",
             properties = new
             {
+                repositoryId = new { type = "string", description = "Optional repository to query. Omit only when a single repository is registered; otherwise results are limited to the first registered repository." },
                 from = new { type = "string", description = "Starting symbol or component ID" },
                 direction = new { type = "string", @enum = new[] { "callers", "callees", "implementations", "references", "inheritance", "containment", "dependencies", "dependents" }, @default = "callees", description = "Traversal direction" },
                 depth = new { type = "integer", minimum = 1, maximum = 5, @default = 2, description = "Traversal depth" },
@@ -176,6 +179,7 @@ public static class AndiritToolDefinitions
             type = "object",
             properties = new
             {
+                repositoryId = new { type = "string", description = "Optional repository to query. Omit only when a single repository is registered; otherwise results are limited to the first registered repository." },
                 query = new { type = "string", description = "Search query (qualified name, partial name, or pattern)" },
                 kind = new { type = "string", @enum = new[] { "symbol", "type", "method", "property", "field", "class", "interface", "file" }, @default = "symbol", description = "Result kind filter" },
                 @namespace = new { type = "string", description = "Optional namespace filter" },
@@ -196,6 +200,7 @@ public static class AndiritToolDefinitions
             type = "object",
             properties = new
             {
+                repositoryId = new { type = "string", description = "Optional repository to query. Omit only when a single repository is registered; otherwise results are limited to the first registered repository." },
                 target = new { type = "string", description = "Component, namespace, assembly, or type to inspect" },
                 includePrivate = new { type = "boolean", @default = false, description = "Include private members" },
                 includeInherited = new { type = "boolean", @default = true, description = "Include inherited members" },
