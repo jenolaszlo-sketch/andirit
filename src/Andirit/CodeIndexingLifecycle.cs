@@ -259,13 +259,14 @@ public sealed class CodeIndexingService
         var previousState = await _store.GetLatestIndexStateAsync(descriptor.Id, cancellationToken)
             .ConfigureAwait(false);
         if (previousState is null)
-            return new(CodeFreshnessStatus.Unknown, null, 0, 0, 0, 0);
+            return new(CodeFreshnessStatus.Unknown, null, 0, 0, 0, 0, AnalysisComplete: false);
         var publication = new CodeGraphPublication(
             previousState.RepositoryId,
             previousState.IndexRunId,
             previousState.SnapshotIdentity,
             previousState.IsConsistentSnapshot,
             previousState.IndexIdentity);
+        var publishedAnalysisComplete = previousState.AnalysisComplete;
         var planner = new CodeIndexPlanner(_plugins);
         CodeIndexPlan plan;
         try
@@ -298,13 +299,20 @@ public sealed class CodeIndexingService
                 case CodeIndexPlanStatus.Deleted: deleted++; break;
             }
         }
-        return new(
-            added + changed + deleted > 0 ? CodeFreshnessStatus.Stale : CodeFreshnessStatus.Fresh,
-            publication,
-            added,
-            changed,
-            unchanged,
-            deleted);
+
+        // DEF-H03-E: matching source manifests do not establish currency when the
+        // published analysis of those sources was incomplete. The incomplete state
+        // is reported distinctly instead of being certified as Fresh (or silently
+        // folded into Stale, which would claim the sources merely changed).
+        if (added + changed + deleted > 0)
+        {
+            return new(CodeFreshnessStatus.Stale, publication, added, changed, unchanged, deleted,
+                AnalysisComplete: publishedAnalysisComplete);
+        }
+
+        return publishedAnalysisComplete
+            ? new(CodeFreshnessStatus.Fresh, publication, 0, 0, unchanged, 0, AnalysisComplete: true)
+            : new(CodeFreshnessStatus.IncompleteAnalysis, publication, 0, 0, unchanged, 0, AnalysisComplete: false);
     }
 
     public async ValueTask<CodeIndexingResult> IndexAsync(
@@ -704,7 +712,14 @@ public sealed class CodeIndexingService
                 completedAt,
                 runPlugins);
             var finalSelectedPlugins = SelectPlugins(finalPlan, options.Planning);
-            var state = CreateState(descriptor.Id, runId, repository, previousState, finalPlan, finalSelectedPlugins);
+            var state = CreateState(
+                descriptor.Id,
+                runId,
+                repository,
+                previousState,
+                finalPlan,
+                finalSelectedPlugins,
+                pluginDiagnostics.ToArray());
             // Cross-run ownership hygiene: a published unit whose owner holds
             // no path in the new state is displaced. The takeover path is one
             // producer (a recovered preferred provider displacing fallback
@@ -968,7 +983,8 @@ public sealed class CodeIndexingService
         ICodeRepositorySource repository,
         CodeRepositoryIndexState? previousState,
         CodeIndexPlan plan,
-        IReadOnlyList<ICodeGraphPlugin> selectedPlugins)
+        IReadOnlyList<ICodeGraphPlugin> selectedPlugins,
+        IReadOnlyList<CodePluginIndexingDiagnostics> pluginDiagnostics)
     {
         var selectedIds = selectedPlugins.Select(plugin => plugin.Id).ToHashSet();
         // Retention is path-aware: a previous source is retained only when its
@@ -985,12 +1001,35 @@ public sealed class CodeIndexingService
         var current = plan.Items
             .Where(item => item.Status != CodeIndexPlanStatus.Deleted)
             .Select(item => item.Manifest);
+
+        // DEF-H03-E: a provider's warning codes are its own channel for limitations in
+        // its analysis. The convention is documented in CodeAnalysisCompleteness: a code
+        // limits the analysis when it carries one of the limiting tokens below
+        // (verse.syntax.unsupported, csharp.provenance.incomplete, typescript.parse-error,
+        // plugin.fallback, ...). Benign codes (for example unresolved-relationship
+        // reports) do not limit the analysis.
+        var reportedCodes = pluginDiagnostics
+            .Where(plugin => plugin.Status == CodePluginIndexingStatus.Completed)
+            .SelectMany(plugin => plugin.WarningCodes)
+            .Concat(pluginDiagnostics
+                .Where(plugin => plugin.Status != CodePluginIndexingStatus.Completed)
+                .Select(plugin => "plugin.incomplete:" + plugin.PluginId.Value))
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .Take(100)
+            .ToArray();
+        var warningCodes = reportedCodes
+            .Where(CodeAnalysisCompleteness.LimitsAnalysis)
+            .ToArray();
+
         return new(
             repositoryId,
             runId,
             retained.Concat(current).ToArray(),
             repository.SnapshotIdentity,
-            repository.IsConsistentSnapshot);
+            repository.IsConsistentSnapshot,
+            analysisComplete: warningCodes.Length == 0,
+            analysisWarningCodes: warningCodes);
     }
 
     private async ValueTask TryFinishFailedRunAsync(

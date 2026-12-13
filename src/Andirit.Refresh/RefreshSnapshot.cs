@@ -9,10 +9,17 @@ public sealed record RefreshObservation(
     int ChangedCount,
     int UnchangedCount,
     int DeletedCount,
-    long Generation)
+    long Generation,
+    bool AnalysisComplete = true)
 {
     /// <summary>True when this observation was itself a source conflict.</summary>
     public bool SourceConflict => Status == CodeFreshnessStatus.SourceConflict;
+
+    /// <summary>
+    /// True when the published graph's analysis of the observed sources was
+    /// incomplete. Current certification is prohibited in that case (DEF-H03-E).
+    /// </summary>
+    public bool AnalysisIncomplete => !AnalysisComplete;
 }
 
 /// <summary>Classified failure of one observation, indexing, publication or verification phase.</summary>

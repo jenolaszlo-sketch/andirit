@@ -13,6 +13,7 @@ public sealed class RuntimePublicApiContractTests
         var expected = new[]
         {
             "Andirit.CodeAffectedTestsResult",
+            "Andirit.CodeAnalysisCompleteness",
             "Andirit.CodeEnclosingSymbolResult",
             "Andirit.CodeGraphBatchValidator",
             "Andirit.CodeGraphDirection",

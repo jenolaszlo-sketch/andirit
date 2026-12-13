@@ -91,7 +91,9 @@ public sealed record CodeRepositoryIndexState
         IReadOnlyList<CodeSourceManifest> sources,
         string? snapshotIdentity = null,
         bool isConsistentSnapshot = false,
-        CodeIndexIdentity? indexIdentity = null)
+        CodeIndexIdentity? indexIdentity = null,
+        bool analysisComplete = true,
+        IReadOnlyList<string>? analysisWarningCodes = null)
     {
         RepositoryId = repositoryId ?? throw new ArgumentNullException(nameof(repositoryId));
         IndexRunId = indexRunId ?? throw new ArgumentNullException(nameof(indexRunId));
@@ -129,6 +131,10 @@ public sealed record CodeRepositoryIndexState
         }
 
         IndexIdentity = expectedIndexIdentity;
+        AnalysisComplete = analysisComplete;
+        AnalysisWarningCodes = analysisWarningCodes is null
+            ? []
+            : analysisWarningCodes.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
     }
 
     public CodeRepositoryId RepositoryId { get; }
@@ -137,6 +143,19 @@ public sealed record CodeRepositoryIndexState
     public string? SnapshotIdentity { get; }
     public bool IsConsistentSnapshot { get; }
     public CodeIndexIdentity IndexIdentity { get; }
+
+    /// <summary>
+    /// True when every provider that contributed to this published state completed
+    /// without reporting analysis-limiting warning codes. False means the graph
+    /// must never be certified as current against these sources (DEF-H03-E).
+    /// </summary>
+    public bool AnalysisComplete { get; }
+
+    /// <summary>
+    /// The warning codes reported by the providers of the published run (bounded,
+    /// ordered, distinct). Empty when the analysis was complete.
+    /// </summary>
+    public IReadOnlyList<string> AnalysisWarningCodes { get; }
 }
 
 /// <summary>The complete new contribution of one atomically replaced index unit.</summary>
