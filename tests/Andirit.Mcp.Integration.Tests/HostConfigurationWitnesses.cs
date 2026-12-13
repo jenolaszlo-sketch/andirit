@@ -11,7 +11,7 @@ namespace Andirit.Mcp.Integration.Tests;
 /// <list type="bullet">
 /// <item>DEF-OA01: the server built its Andirit host from a bare
 /// <see cref="AndiritHostBuilder"/>, which registers no language plugins. The
-/// host then indexed zero files and every tool answered correctly but emptily —
+/// host then indexed zero files and every tool answered correctly but emptily --
 /// indistinguishable from "no matches" for a consumer. The witness indexes one
 /// file per supported language and requires a discoverable symbol from each.</item>
 /// <item>DEF-OA02: with that plugin set, indexing a fixture repository must

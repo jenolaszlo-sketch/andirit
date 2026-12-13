@@ -566,7 +566,7 @@ public sealed class CodeIndexingService
             // A takeover chain: every link runs at most once over the union of
             // its own and absorbed sources. Takeover invalidates the previous
             // owner's units (deleted before the attempt), so the runner must
-            // emit complete facts for every supplied source — even ones flagged
+            // emit complete facts for every supplied source -- even ones flagged
             // Unchanged against the previous owner's history. Change flags stay
             // honest transitions; completeness is the runner's duty.
             async ValueTask RunTakeoverChainAsync(

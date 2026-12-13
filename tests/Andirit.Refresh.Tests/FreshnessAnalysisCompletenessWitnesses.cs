@@ -1,16 +1,16 @@
-﻿using Andirit.Verse;
+using Andirit.Verse;
 
 namespace Andirit.Refresh.Tests;
 
 /// <summary>
-/// DEF-H03-E core witnesses â€” the invariant "a graph must not be certified as
+/// DEF-H03-E core witnesses --" the invariant "a graph must not be certified as
 /// current when its relevant source analysis is incomplete".
 ///
 /// The Verse plugin is used because its warning codes are the controllable,
 /// provider-authentic channel for partial analysis (verse.syntax.unsupported /
 /// verse.scope.incomplete), established empirically in the predecessor
 /// commissions. Expected values derive from the fixture source text and the
-/// invariant â€” not from observing the implementation.
+/// invariant --" not from observing the implementation.
 /// </summary>
 public sealed class FreshnessAnalysisCompletenessWitnesses : IDisposable
 {
@@ -58,7 +58,7 @@ public sealed class FreshnessAnalysisCompletenessWitnesses : IDisposable
     private async Task<CodeFreshnessResult> CheckAsync() =>
         await _host.CheckFreshnessAsync(_descriptor);
 
-    /// <summary>CC-W01 â€” complete-to-partial: an incomplete re-analysis must not
+    /// <summary>CC-W01 --" complete-to-partial: an incomplete re-analysis must not
     /// be certified as current, and the last usable graph stays available.</summary>
     [Fact]
     public async Task CC_W01_CompleteToPartial_NeverCertifiedCurrent()
@@ -78,7 +78,7 @@ public sealed class FreshnessAnalysisCompletenessWitnesses : IDisposable
         Assert.NotNull(afterPartial.Publication);
     }
 
-    /// <summary>CC-W02 â€” partial-to-complete recovery.</summary>
+    /// <summary>CC-W02 --" partial-to-complete recovery.</summary>
     [Fact]
     public async Task CC_W02_PartialToComplete_RecoversToCurrent()
     {
@@ -94,7 +94,7 @@ public sealed class FreshnessAnalysisCompletenessWitnesses : IDisposable
         Assert.False(recovered.LastObservation!.AnalysisIncomplete);
     }
 
-    /// <summary>CC-W03 â€” the core freshness check itself reports the incomplete
+    /// <summary>CC-W03 --" the core freshness check itself reports the incomplete
     /// analysis distinctly (neither Fresh nor a source-change claim).</summary>
     [Fact]
     public async Task CC_W03_UnsupportedSyntax_FreshnessReportsIncompleteAnalysis()
@@ -109,7 +109,7 @@ public sealed class FreshnessAnalysisCompletenessWitnesses : IDisposable
         Assert.False(check.AnalysisComplete);
     }
 
-    /// <summary>CC-W04 â€” removing the unsupported syntax restores a complete
+    /// <summary>CC-W04 --" removing the unsupported syntax restores a complete
     /// certification.</summary>
     [Fact]
     public async Task CC_W04_UnsupportedSyntaxRemoved_FreshReturnsComplete()
@@ -126,7 +126,7 @@ public sealed class FreshnessAnalysisCompletenessWitnesses : IDisposable
         Assert.True(check.AnalysisComplete);
     }
 
-    /// <summary>CC-W05 â€” provider unavailability: a failing plugin must prevent
+    /// <summary>CC-W05 --" provider unavailability: a failing plugin must prevent
     /// any current certification; recovery restores it.</summary>
     [Fact]
     public async Task CC_W05_ProviderUnavailable_NoCurrentCertification_ThenRecovery()
@@ -157,7 +157,7 @@ public sealed class FreshnessAnalysisCompletenessWitnesses : IDisposable
         Assert.Equal(RepositoryRefreshState.Current, recovered.State);
     }
 
-    /// <summary>CC-W06 â€” repeated reconciliation of unchanged incomplete source
+    /// <summary>CC-W06 --" repeated reconciliation of unchanged incomplete source
     /// must never certify current, and must not silently reset the baseline.</summary>
     [Fact]
     public async Task CC_W06_RepeatedReconciliation_NeverFlipsToCurrent()
@@ -182,7 +182,7 @@ public sealed class FreshnessAnalysisCompletenessWitnesses : IDisposable
         Assert.Contains(state.AnalysisWarningCodes, c => c.StartsWith("verse.", StringComparison.Ordinal));
     }
 
-    /// <summary>CC-W07 â€” the incomplete signal survives persistence/restoration:
+    /// <summary>CC-W07 --" the incomplete signal survives persistence/restoration:
     /// a fresh coordinator over the same store must still refuse Current.</summary>
     [Fact]
     public async Task CC_W07_PersistedIncompleteState_RestoresAsIncomplete()
@@ -207,7 +207,7 @@ public sealed class FreshnessAnalysisCompletenessWitnesses : IDisposable
         Assert.Equal(CodeFreshnessStatus.IncompleteAnalysis, check.Status);
     }
 
-    /// <summary>CC-W08 â€” cross-consumer consistency: the coordinator snapshot and
+    /// <summary>CC-W08 --" cross-consumer consistency: the coordinator snapshot and
     /// the core freshness API must agree about completeness.</summary>
     [Fact]
     public async Task CC_W08_CoreAndCoordinatorAgree_OnIncompleteState()
@@ -222,7 +222,7 @@ public sealed class FreshnessAnalysisCompletenessWitnesses : IDisposable
             snapshot.State != RepositoryRefreshState.Current);
     }
 
-    /// <summary>CC-W09 â€” a complete analysis is certified current (the control
+    /// <summary>CC-W09 --" a complete analysis is certified current (the control
     /// that proves the witnesses are not vacuously passing).</summary>
     [Fact]
     public async Task CC_W09_CompleteAnalysis_IsCertifiedCurrent()
@@ -236,7 +236,7 @@ public sealed class FreshnessAnalysisCompletenessWitnesses : IDisposable
         Assert.True(check.AnalysisComplete);
     }
 
-    /// <summary>CC-W10 â€” a source change is still reported as Stale (not folded
+    /// <summary>CC-W10 --" a source change is still reported as Stale (not folded
     /// into the incomplete state): the two conditions stay distinguishable.</summary>
     [Fact]
     public async Task CC_W10_RealSourceChange_IsStale_DistinctFromIncomplete()
@@ -282,5 +282,3 @@ public sealed class FreshnessAnalysisCompletenessWitnesses : IDisposable
         }
     }
 }
-
-
