@@ -1,8 +1,0 @@
-docs(evidence): correct the integration manifest generation
-
-The first generation of evidence-manifest.sha256 emitted one identical hash for
-all 27 entries (a scripting fault in the generator, not a content change): the
-hash expression evaluated once outside the per-file computation. The evidence
-files were never modified. This commit replaces the manifest with a correct
-regeneration over the identical content (27 files, 27 distinct hashes) and
-records the correction in the manifest header rather than rewriting history.

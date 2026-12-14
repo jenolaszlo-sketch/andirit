@@ -1,1 +1,0 @@
-func main() -> int { return 2; }

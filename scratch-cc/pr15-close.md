@@ -1,5 +1,0 @@
-Superseded by #16, which was merged into main as `fbd9e0676ae3b08fbed6c2b43d513c0d84b38614` (merge commit; tree-identical to the verified candidate `d1ee95b`).
-
-Containment of this PR's accepted engineering scope (DEF-OA01..OA04 witnesses, operational documentation, agent guidance, MCP configuration corrections, evidence seal `56c8c6b`) was established independently before integration - see commit `12900a5` on the candidate branch (adoption tip merged --no-ff, history preserved) and the containment analysis in the integration commission evidence (ANDIRIT-MCP-CANONICAL-INTEGRATION-01, D-CI07).
-
-No content of this PR was merged independently; all accepted content reached canonical main through #16. The operational adoption qualification (six required hosted checks on the adoption delta; 1,327-test full-solution pass) remains the historical evidence for this PR's scope.
