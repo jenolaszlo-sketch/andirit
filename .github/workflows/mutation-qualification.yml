@@ -98,7 +98,14 @@ jobs:
           dotnet tool run mh version --json | tee version.json
           dotnet tool run mh controls --json | tee controls.json
           grep -q '"headline"' controls.json
-          dotnet stryker --version | tee engine-version.txt
+          # Stryker.NET has NO --version switch: it exits 1 with "Missing value
+          # for option 'version'". The engine identity is therefore read from the
+          # restored tool manifest and from dotnet tool list, which report what
+          # was actually installed. This defect has now appeared in three
+          # workflows; it is recorded rather than rediscovered a fourth time.
+          dotnet tool list | tee engine-version.txt
+          grep -q 'dotnet-stryker' engine-version.txt
+          python -c "import json;d=json.load(open('.config/dotnet-tools.json'));print('pinned engine version:', d['tools']['dotnet-stryker']['version'])"
           echo "pinned tooling restored from the public registry"
 
       - name: Build the component under its real test project
