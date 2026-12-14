@@ -240,10 +240,21 @@ jobs:
             --campaign "${{ matrix.name }}" \
             --project andirit > mutation-evidence/seal.txt 2>&1 || true
           cat mutation-evidence/seal.txt
-          dotnet tool run mh verify \
-            --manifest "mutation-evidence/${{ matrix.name }}/evidence-manifest.json" \
-            > mutation-evidence/verify.txt 2>&1 || echo "evidence verification failed (recorded, not ignored)"
+
+          # The manifest path is READ FROM THE SEAL OUTPUT, not assumed. The
+          # harness derives the campaign evidence directory from the raw
+          # report's location, so a path guessed by the caller does not
+          # necessarily exist. A hardcoded path here made verification report
+          # "manifest not found" while the seal step had genuinely succeeded.
+          manifest=$(grep -o '"manifest": "[^"]*"' mutation-evidence/seal.txt | head -1 | sed 's/"manifest": "//; s/"$//')
+          if [ -z "$manifest" ]; then
+            echo "FATAL: the seal step did not report a manifest path" >&2
+            exit 1
+          fi
+          echo "verifying manifest: $manifest"
+          dotnet tool run mh verify --manifest "$manifest" > mutation-evidence/verify.txt 2>&1
           cat mutation-evidence/verify.txt
+          grep -q '"verified": true' mutation-evidence/verify.txt
 
       - name: Preserve the evidence whatever the policy outcome
         if: always()
