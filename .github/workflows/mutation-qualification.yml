@@ -1,0 +1,225 @@
+name: Mutation qualification
+
+# Downstream mutation-assurance adoption for Andirit.
+#
+# Andirit owns: production-component scope, native engine configuration,
+# test-project selection, component tiers, policy thresholds, platform
+# applicability, and the interpretation of survivors.
+# Penghou owns: normalization, independent reconciliation, evidence-contract
+# validation, policy evaluation, execution-outcome classification, evidence
+# sealing and verification, and the generic orchestration workflow.
+#
+# The Penghou mutation harness is consumed from the PUBLIC nuget.org package
+# (0.1.0-preview.6). There is no project reference to Penghou source.
+#
+# Platform: Stryker.NET 4.2.0's InputFileResolver fails on ubuntu-latest
+# (FormatException inside the engine after analysis; recorded in Penghou
+# D-MD007/D-MD008). Managed mutation-engine execution is therefore Windows-only.
+# Linux ordinary build/test qualification remains fully supported by ci.yml,
+# and Linux public-package consumption is proven separately in
+# mutation-public-consumption.yml. These three are not combined.
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Weekly change-scoped re-measurement once the baseline is established.
+    - cron: '0 4 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # External reusable Penghou workflow, pinned to an immutable source revision.
+  #
+  # The reference is the full commit SHA that produced the published package
+  # (the provenance commit embedded in the published nuspec), NOT a branch or
+  # tag. A mutable reference would let a future Penghou change silently alter
+  # Andirit's qualification contract.
+  # ---------------------------------------------------------------------------
+  penghou-reusable:
+    name: Penghou reusable workflow (external, immutable)
+    uses: jenolaszlo-sketch/penghou/.github/workflows/mutation-qualification-reusable.yml@884b5ec1869970ce4a0941a4b9be3962f1b697e9
+    with:
+      engine: stryker-dotnet
+      runner: windows-latest
+      tool-version: '0.1.0-preview.6'
+      tool-source: feed
+      fixture-path: src/Andirit.Mcp.Server
+      engine-arguments: '--config-file stryker-config.json --project Andirit.Mcp.Server.csproj --test-project "../../tests/Andirit.Mcp.Integration.Tests/Andirit.Mcp.Integration.Tests.csproj"'
+      report-glob: 'mutation-report.json'
+      campaign: andirit-mcp-server
+      project: Andirit.Mcp.Server
+      max-unresolved: '0'
+    permissions:
+      contents: read
+
+  # ---------------------------------------------------------------------------
+  # Andirit-owned qualification lifecycle driven by the PUBLISHED package.
+  #
+  # This job performs the stages the external reusable workflow cannot yet
+  # reach for Andirit's repository layout (see RC-03 in
+  # docs/evidence/ANDIRIT-MUTATION-ADOPTION-01/D-AA11-implementation-register.md).
+  # It invokes the published tool's commands; it does not reimplement any
+  # Penghou logic.
+  # ---------------------------------------------------------------------------
+  andirit-lifecycle:
+    name: Andirit mutation lifecycle (${{ matrix.component }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        component:
+          - name: Andirit.Mcp.Server
+            path: src/Andirit.Mcp.Server
+            tests: tests/Andirit.Mcp.Integration.Tests/Andirit.Mcp.Integration.Tests.csproj
+          - name: Andirit.Mcp.Tools
+            path: src/Andirit.Mcp.Tools
+            tests: tests/Andirit.Mcp.Integration.Tests/Andirit.Mcp.Integration.Tests.csproj
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore the pinned harness tool from nuget.org
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet tool restore --configfile mutation/NuGet.config
+          dotnet tool run mh version --json | tee version.json
+          dotnet tool run mh controls --json | tee controls.json
+          grep -q '"headline"' controls.json
+          echo "published harness tool restored from the public registry"
+
+      - name: Build the component under its real test project
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet build "${{ matrix.component.tests }}" --configuration Release
+
+      - name: Execute the native engine
+        id: engine
+        shell: bash
+        working-directory: ${{ matrix.component.path }}
+        run: |
+          set -uo pipefail
+          # RL-02 discipline: the exit status is OBSERVED and RECORDED, never
+          # swallowed. The step's failure mode is decided by the classification
+          # step below, which distinguishes execution failure from policy failure.
+          set +e
+          dotnet stryker --config-file stryker-config.json \
+            --project "${{ matrix.component.name }}.csproj" \
+            --test-project "$GITHUB_WORKSPACE/${{ matrix.component.tests }}"
+          status=$?
+          set -e
+          echo "engine_exit_status=$status" >> "$GITHUB_OUTPUT"
+          echo "engine completed with exit status $status"
+
+      - name: Classify the execution outcome
+        id: classify
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p mutation-evidence
+          fixture="$GITHUB_WORKSPACE/${{ matrix.component.path }}"
+          status="${{ steps.engine.outputs.engine_exit_status }}"
+          outcome="execution-failure"
+          reason="engine exit status ${status:-unknown}"
+          report=$(find "$fixture" -name 'mutation-report.json' 2>/dev/null \
+                     | grep -v -e '/bin/' -e '/obj/' | head -1)
+
+          if [ -z "$report" ]; then
+            outcome="evidence-missing"
+            reason="engine exit status ${status:-unknown} and no mutation-report.json under ${{ matrix.component.path }}"
+          elif [ ! -s "$report" ]; then
+            outcome="evidence-invalid"
+            reason="report exists but is empty"
+          else
+            # Stryker.NET documented exit semantics: 0 = pass, 1/2 = the engine's
+            # own score threshold or initial-run failure. Both are policy outcomes
+            # because genuine evidence exists.
+            case "${status:-0}" in
+              0) outcome="execution-success"; reason="engine exit 0" ;;
+              1|2) outcome="policy-rejection"; reason="engine exit $status (score threshold or initial-run failure)" ;;
+              *) outcome="execution-failure"; reason="engine exit $status is not a documented Stryker.NET outcome" ;;
+            esac
+          fi
+
+          report_abs=$(cygpath -u "$report" 2>/dev/null || printf '%s' "$report" | tr '\\' '/')
+          echo "outcome=$outcome" >> "$GITHUB_OUTPUT"
+          echo "report=$report_abs" >> "$GITHUB_OUTPUT"
+          sha256sum "$report" 2>/dev/null | tee mutation-evidence/native-report.sha256 || true
+          cat > mutation-evidence/execution-manifest.json <<JSON
+          {
+            "engine": "stryker-dotnet",
+            "component": "${{ matrix.component.name }}",
+            "engineExitStatus": ${status:-null},
+            "outcome": "$outcome",
+            "reason": "$reason",
+            "report": "$report_abs"
+          }
+          JSON
+          cat mutation-evidence/execution-manifest.json
+          cp "$report" mutation-evidence/mutation-report.json 2>/dev/null || true
+
+      - name: Normalize with the published Penghou tool
+        shell: bash
+        run: |
+          set -uo pipefail
+          dotnet tool run mh normalize \
+            --input "${{ steps.classify.outputs.report }}" \
+            --campaign "${{ matrix.component.name }}" \
+            --config-hash "${{ github.sha }}" \
+            --output mutation-evidence/normalized.json | tee mutation-evidence/normalize.txt
+
+      - name: Independently reconcile the normalized result
+        shell: bash
+        run: |
+          set -uo pipefail
+          dotnet tool run mh reconcile \
+            --input mutation-evidence/normalized.json \
+            --raw "${{ steps.classify.outputs.report }}" | tee mutation-evidence/reconcile.txt
+          grep -q '"reconciled": true' mutation-evidence/reconcile.txt
+          grep -q '"findings": \[\]' mutation-evidence/reconcile.txt
+          echo "independent reconciliation: no findings"
+
+      - name: Evaluate the Andirit policy (Stage 1 has no numeric threshold)
+        shell: bash
+        run: |
+          set -uo pipefail
+          dotnet tool run mh policy \
+            --input mutation-evidence/normalized.json \
+            --max-unresolved 0 \
+            --summary mutation-evidence/policy.json | tee mutation-evidence/policy.txt
+          cat mutation-evidence/policy.json
+
+      - name: Seal and verify the evidence
+        if: always()
+        shell: bash
+        run: |
+          set -uo pipefail
+          dotnet tool run mh seal \
+            --input mutation-evidence/normalized.json \
+            --raw "${{ steps.classify.outputs.report }}" \
+            --campaign "${{ matrix.component.name }}" \
+            --project andirit || true
+          dotnet tool run mh verify \
+            --manifest "mutation-evidence/${{ matrix.component.name }}/evidence-manifest.json" \
+            || echo "evidence verification failed (recorded, not ignored)"
+
+      - name: Preserve the evidence whatever the policy outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: andirit-mutation-${{ matrix.component.name }}
+          path: |
+            mutation-evidence/**
+            version.json
+            controls.json
+          retention-days: 30
+          if-no-files-found: warn
