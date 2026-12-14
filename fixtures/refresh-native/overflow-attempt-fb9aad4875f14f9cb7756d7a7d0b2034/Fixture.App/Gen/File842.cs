@@ -1,0 +1,1 @@
+namespace Fixture.App.Gen; public sealed class File842 { public int Id() => 842; }

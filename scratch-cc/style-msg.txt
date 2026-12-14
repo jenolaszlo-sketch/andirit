@@ -1,0 +1,8 @@
+style: satisfy the hosted style analyzers on the candidate files
+
+FINALNEWLINE on CodeFreshness.cs and the csproj, CHARACTERS (non-ASCII,
+including mojibake from an intermediate editing pipeline) on the witnesses
+and two touched files, and the BOM the editing pipeline introduced into
+capability-registry.json. No behavioral change: registry validate 0 errors,
+generate --check 0 drift, Refresh witnesses 10/10, integration witnesses
+17/17 after the repair.

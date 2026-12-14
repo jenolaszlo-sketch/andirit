@@ -1,0 +1,1319 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>Andirit.Mcp.Abstractions</name>
+    </assembly>
+    <members>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.FreshnessState">
+            <summary>
+            Freshness state of a repository index.
+            </summary>
+        </member>
+        <member name="F:Andirit.Mcp.Abstractions.Contracts.FreshnessState.Uninitialized">
+            <summary>
+            Repository has not been indexed yet.
+            </summary>
+        </member>
+        <member name="F:Andirit.Mcp.Abstractions.Contracts.FreshnessState.Current">
+            <summary>
+            Repository index is up to date with source.
+            </summary>
+        </member>
+        <member name="F:Andirit.Mcp.Abstractions.Contracts.FreshnessState.Dirty">
+            <summary>
+            Source has changed since last index; index is stale.
+            </summary>
+        </member>
+        <member name="F:Andirit.Mcp.Abstractions.Contracts.FreshnessState.Refreshing">
+            <summary>
+            Index refresh is in progress.
+            </summary>
+        </member>
+        <member name="F:Andirit.Mcp.Abstractions.Contracts.FreshnessState.Stale">
+            <summary>
+            Index is stale but within acceptable bounds for the current policy.
+            </summary>
+        </member>
+        <member name="F:Andirit.Mcp.Abstractions.Contracts.FreshnessState.Degraded">
+            <summary>
+            Index is degraded due to errors or watcher failure.
+            </summary>
+        </member>
+        <member name="F:Andirit.Mcp.Abstractions.Contracts.FreshnessState.Stopped">
+            <summary>
+            Repository has been unregistered and is no longer maintained.
+            </summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.FreshnessPolicy">
+            <summary>
+            Freshness policy for tool invocations.
+            </summary>
+        </member>
+        <member name="F:Andirit.Mcp.Abstractions.Contracts.FreshnessPolicy.RequireCurrent">
+            <summary>
+            Require current index; fail if not current.
+            </summary>
+        </member>
+        <member name="F:Andirit.Mcp.Abstractions.Contracts.FreshnessPolicy.AllowStale">
+            <summary>
+            Allow stale index; return available data.
+            </summary>
+        </member>
+        <member name="F:Andirit.Mcp.Abstractions.Contracts.FreshnessPolicy.Reconcile">
+            <summary>
+            Trigger reconciliation to bring index current.
+            </summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.RefreshMode">
+            <summary>
+            Refresh modes supported by the coordinator.
+            </summary>
+        </member>
+        <member name="F:Andirit.Mcp.Abstractions.Contracts.RefreshMode.Manual">
+            <summary>
+            Manual refresh only; no automatic watching.
+            </summary>
+        </member>
+        <member name="F:Andirit.Mcp.Abstractions.Contracts.RefreshMode.Notifications">
+            <summary>
+            Watch for file system notifications and refresh on change.
+            </summary>
+        </member>
+        <member name="F:Andirit.Mcp.Abstractions.Contracts.RefreshMode.Scheduled">
+            <summary>
+            Scheduled periodic reconciliation.
+            </summary>
+        </member>
+        <member name="F:Andirit.Mcp.Abstractions.Contracts.RefreshMode.Hybrid">
+            <summary>
+            Hybrid of notifications and scheduled reconciliation.
+            </summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.ResponseDetail">
+            <summary>
+            Response detail profile.
+            </summary>
+        </member>
+        <member name="F:Andirit.Mcp.Abstractions.Contracts.ResponseDetail.Summary">
+            <summary>
+            Minimal response with counts only.
+            </summary>
+        </member>
+        <member name="F:Andirit.Mcp.Abstractions.Contracts.ResponseDetail.Standard">
+            <summary>
+            Standard response with full data.
+            </summary>
+        </member>
+        <member name="F:Andirit.Mcp.Abstractions.Contracts.ResponseDetail.Detailed">
+            <summary>
+            Detailed response with all available metadata.
+            </summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.FreshnessInfo">
+            <summary>
+            Information about index freshness.
+            </summary>
+            <param name="State">Current freshness state of the repository.</param>
+            <param name="Generation">Generation identifier for the current index publication.</param>
+            <param name="PendingInvalidations">Number of pending invalidation events not yet processed.</param>
+            <param name="LastRefresh">Timestamp of the last successful refresh operation.</param>
+            <param name="LastObservation">Timestamp of the last filesystem observation, if available.</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.FreshnessInfo.#ctor(Andirit.Mcp.Abstractions.Contracts.FreshnessState,System.String,System.Int32,System.DateTimeOffset,System.Nullable{System.DateTimeOffset})">
+            <summary>
+            Information about index freshness.
+            </summary>
+            <param name="State">Current freshness state of the repository.</param>
+            <param name="Generation">Generation identifier for the current index publication.</param>
+            <param name="PendingInvalidations">Number of pending invalidation events not yet processed.</param>
+            <param name="LastRefresh">Timestamp of the last successful refresh operation.</param>
+            <param name="LastObservation">Timestamp of the last filesystem observation, if available.</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.FreshnessInfo.State">
+            <summary>Current freshness state of the repository.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.FreshnessInfo.Generation">
+            <summary>Generation identifier for the current index publication.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.FreshnessInfo.PendingInvalidations">
+            <summary>Number of pending invalidation events not yet processed.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.FreshnessInfo.LastRefresh">
+            <summary>Timestamp of the last successful refresh operation.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.FreshnessInfo.LastObservation">
+            <summary>Timestamp of the last filesystem observation, if available.</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.SymbolInfo">
+            <summary>
+            Symbol identity and basic metadata.
+            </summary>
+            <param name="Id">Unique identifier for the symbol.</param>
+            <param name="Name">Simple name of the symbol.</param>
+            <param name="QualifiedName">Fully qualified name including namespace.</param>
+            <param name="Kind">Symbol kind (e.g., Class, Interface, Method, Property).</param>
+            <param name="Namespace">Containing namespace.</param>
+            <param name="Signature">Optional signature for disambiguation.</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.SymbolInfo.#ctor(System.String,System.String,System.String,System.String,System.String,System.String)">
+            <summary>
+            Symbol identity and basic metadata.
+            </summary>
+            <param name="Id">Unique identifier for the symbol.</param>
+            <param name="Name">Simple name of the symbol.</param>
+            <param name="QualifiedName">Fully qualified name including namespace.</param>
+            <param name="Kind">Symbol kind (e.g., Class, Interface, Method, Property).</param>
+            <param name="Namespace">Containing namespace.</param>
+            <param name="Signature">Optional signature for disambiguation.</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.SymbolInfo.Id">
+            <summary>Unique identifier for the symbol.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.SymbolInfo.Name">
+            <summary>Simple name of the symbol.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.SymbolInfo.QualifiedName">
+            <summary>Fully qualified name including namespace.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.SymbolInfo.Kind">
+            <summary>Symbol kind (e.g., Class, Interface, Method, Property).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.SymbolInfo.Namespace">
+            <summary>Containing namespace.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.SymbolInfo.Signature">
+            <summary>Optional signature for disambiguation.</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.DeclarationInfo">
+            <summary>
+            Source declaration location.
+            </summary>
+            <param name="Id">Unique identifier for the declaration.</param>
+            <param name="SymbolId">Identifier of the symbol this declaration defines.</param>
+            <param name="File">Source file path relative to repository root.</param>
+            <param name="Line">Starting line number (1-based).</param>
+            <param name="Column">Starting column number (1-based).</param>
+            <param name="EndLine">Optional ending line number.</param>
+            <param name="EndColumn">Optional ending column number.</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.DeclarationInfo.#ctor(System.String,System.String,System.String,System.Int32,System.Int32,System.Nullable{System.Int32},System.Nullable{System.Int32})">
+            <summary>
+            Source declaration location.
+            </summary>
+            <param name="Id">Unique identifier for the declaration.</param>
+            <param name="SymbolId">Identifier of the symbol this declaration defines.</param>
+            <param name="File">Source file path relative to repository root.</param>
+            <param name="Line">Starting line number (1-based).</param>
+            <param name="Column">Starting column number (1-based).</param>
+            <param name="EndLine">Optional ending line number.</param>
+            <param name="EndColumn">Optional ending column number.</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.DeclarationInfo.Id">
+            <summary>Unique identifier for the declaration.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.DeclarationInfo.SymbolId">
+            <summary>Identifier of the symbol this declaration defines.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.DeclarationInfo.File">
+            <summary>Source file path relative to repository root.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.DeclarationInfo.Line">
+            <summary>Starting line number (1-based).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.DeclarationInfo.Column">
+            <summary>Starting column number (1-based).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.DeclarationInfo.EndLine">
+            <summary>Optional ending line number.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.DeclarationInfo.EndColumn">
+            <summary>Optional ending column number.</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.ReferenceInfo">
+            <summary>
+            Reference to a symbol.
+            </summary>
+            <param name="TargetId">Identifier of the referenced symbol.</param>
+            <param name="Kind">Kind of reference (e.g., Read, Write, Call).</param>
+            <param name="File">Source file path relative to repository root.</param>
+            <param name="Line">Line number of the reference (1-based).</param>
+            <param name="Column">Column number of the reference (1-based).</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.ReferenceInfo.#ctor(System.String,System.String,System.String,System.Int32,System.Int32)">
+            <summary>
+            Reference to a symbol.
+            </summary>
+            <param name="TargetId">Identifier of the referenced symbol.</param>
+            <param name="Kind">Kind of reference (e.g., Read, Write, Call).</param>
+            <param name="File">Source file path relative to repository root.</param>
+            <param name="Line">Line number of the reference (1-based).</param>
+            <param name="Column">Column number of the reference (1-based).</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ReferenceInfo.TargetId">
+            <summary>Identifier of the referenced symbol.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ReferenceInfo.Kind">
+            <summary>Kind of reference (e.g., Read, Write, Call).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ReferenceInfo.File">
+            <summary>Source file path relative to repository root.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ReferenceInfo.Line">
+            <summary>Line number of the reference (1-based).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ReferenceInfo.Column">
+            <summary>Column number of the reference (1-based).</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.CallerInfo">
+            <summary>
+            Caller information.
+            </summary>
+            <param name="CallerId">Identifier of the calling symbol.</param>
+            <param name="Method">Name of the calling method.</param>
+            <param name="Location">Source location of the call.</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.CallerInfo.#ctor(System.String,System.String,System.String)">
+            <summary>
+            Caller information.
+            </summary>
+            <param name="CallerId">Identifier of the calling symbol.</param>
+            <param name="Method">Name of the calling method.</param>
+            <param name="Location">Source location of the call.</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.CallerInfo.CallerId">
+            <summary>Identifier of the calling symbol.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.CallerInfo.Method">
+            <summary>Name of the calling method.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.CallerInfo.Location">
+            <summary>Source location of the call.</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.ImplementationInfo">
+            <summary>
+            Implementation information.
+            </summary>
+            <param name="Id">Unique identifier for the implementation.</param>
+            <param name="Name">Simple name of the implementation.</param>
+            <param name="QualifiedName">Fully qualified name of the implementation.</param>
+            <param name="File">Source file path relative to repository root.</param>
+            <param name="Line">Starting line number (1-based).</param>
+            <param name="Column">Starting column number (1-based).</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.ImplementationInfo.#ctor(System.String,System.String,System.String,System.String,System.Int32,System.Int32)">
+            <summary>
+            Implementation information.
+            </summary>
+            <param name="Id">Unique identifier for the implementation.</param>
+            <param name="Name">Simple name of the implementation.</param>
+            <param name="QualifiedName">Fully qualified name of the implementation.</param>
+            <param name="File">Source file path relative to repository root.</param>
+            <param name="Line">Starting line number (1-based).</param>
+            <param name="Column">Starting column number (1-based).</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ImplementationInfo.Id">
+            <summary>Unique identifier for the implementation.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ImplementationInfo.Name">
+            <summary>Simple name of the implementation.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ImplementationInfo.QualifiedName">
+            <summary>Fully qualified name of the implementation.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ImplementationInfo.File">
+            <summary>Source file path relative to repository root.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ImplementationInfo.Line">
+            <summary>Starting line number (1-based).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ImplementationInfo.Column">
+            <summary>Starting column number (1-based).</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.SearchResult">
+            <summary>
+            Search result entry.
+            </summary>
+            <param name="Id">Unique identifier for the search result.</param>
+            <param name="Name">Simple name of the symbol.</param>
+            <param name="QualifiedName">Fully qualified name including namespace.</param>
+            <param name="Kind">Symbol kind (e.g., Class, Interface, Method, Property).</param>
+            <param name="Namespace">Containing namespace.</param>
+            <param name="Signature">Optional signature for disambiguation.</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.SearchResult.#ctor(System.String,System.String,System.String,System.String,System.String,System.String)">
+            <summary>
+            Search result entry.
+            </summary>
+            <param name="Id">Unique identifier for the search result.</param>
+            <param name="Name">Simple name of the symbol.</param>
+            <param name="QualifiedName">Fully qualified name including namespace.</param>
+            <param name="Kind">Symbol kind (e.g., Class, Interface, Method, Property).</param>
+            <param name="Namespace">Containing namespace.</param>
+            <param name="Signature">Optional signature for disambiguation.</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.SearchResult.Id">
+            <summary>Unique identifier for the search result.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.SearchResult.Name">
+            <summary>Simple name of the symbol.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.SearchResult.QualifiedName">
+            <summary>Fully qualified name including namespace.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.SearchResult.Kind">
+            <summary>Symbol kind (e.g., Class, Interface, Method, Property).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.SearchResult.Namespace">
+            <summary>Containing namespace.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.SearchResult.Signature">
+            <summary>Optional signature for disambiguation.</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.NodeInfo">
+            <summary>
+            Node in a navigation graph.
+            </summary>
+            <param name="Id">Unique identifier for the node.</param>
+            <param name="Name">Simple name of the symbol.</param>
+            <param name="QualifiedName">Fully qualified name including namespace.</param>
+            <param name="Kind">Symbol kind (e.g., Class, Interface, Method, Property).</param>
+            <param name="File">Source file path relative to repository root.</param>
+            <param name="Line">Line number of the declaration (1-based).</param>
+            <param name="Column">Column number of the declaration (1-based).</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.NodeInfo.#ctor(System.String,System.String,System.String,System.String,System.String,System.Int32,System.Int32)">
+            <summary>
+            Node in a navigation graph.
+            </summary>
+            <param name="Id">Unique identifier for the node.</param>
+            <param name="Name">Simple name of the symbol.</param>
+            <param name="QualifiedName">Fully qualified name including namespace.</param>
+            <param name="Kind">Symbol kind (e.g., Class, Interface, Method, Property).</param>
+            <param name="File">Source file path relative to repository root.</param>
+            <param name="Line">Line number of the declaration (1-based).</param>
+            <param name="Column">Column number of the declaration (1-based).</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.NodeInfo.Id">
+            <summary>Unique identifier for the node.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.NodeInfo.Name">
+            <summary>Simple name of the symbol.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.NodeInfo.QualifiedName">
+            <summary>Fully qualified name including namespace.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.NodeInfo.Kind">
+            <summary>Symbol kind (e.g., Class, Interface, Method, Property).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.NodeInfo.File">
+            <summary>Source file path relative to repository root.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.NodeInfo.Line">
+            <summary>Line number of the declaration (1-based).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.NodeInfo.Column">
+            <summary>Column number of the declaration (1-based).</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.EdgeInfo">
+            <summary>
+            Edge in a navigation graph.
+            </summary>
+            <param name="SourceId">Identifier of the source node.</param>
+            <param name="TargetId">Identifier of the target node.</param>
+            <param name="Kind">Relationship kind (e.g., Calls, Inherits, Implements).</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.EdgeInfo.#ctor(System.String,System.String,System.String)">
+            <summary>
+            Edge in a navigation graph.
+            </summary>
+            <param name="SourceId">Identifier of the source node.</param>
+            <param name="TargetId">Identifier of the target node.</param>
+            <param name="Kind">Relationship kind (e.g., Calls, Inherits, Implements).</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.EdgeInfo.SourceId">
+            <summary>Identifier of the source node.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.EdgeInfo.TargetId">
+            <summary>Identifier of the target node.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.EdgeInfo.Kind">
+            <summary>Relationship kind (e.g., Calls, Inherits, Implements).</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.AffectedEntity">
+            <summary>
+            Affected entity in impact analysis.
+            </summary>
+            <param name="Id">Unique identifier for the affected entity.</param>
+            <param name="Name">Simple name of the entity.</param>
+            <param name="QualifiedName">Fully qualified name including namespace.</param>
+            <param name="Kind">Entity kind (e.g., Class, Interface, Method, Property).</param>
+            <param name="ChangeType">Type of change affecting this entity (e.g., Modified, Deleted, SignatureChanged).</param>
+            <param name="Severity">Severity level (e.g., Breaking, NonBreaking, PotentiallyBreaking).</param>
+            <param name="Description">Human-readable description of the impact.</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.AffectedEntity.#ctor(System.String,System.String,System.String,System.String,System.String,System.String,System.String)">
+            <summary>
+            Affected entity in impact analysis.
+            </summary>
+            <param name="Id">Unique identifier for the affected entity.</param>
+            <param name="Name">Simple name of the entity.</param>
+            <param name="QualifiedName">Fully qualified name including namespace.</param>
+            <param name="Kind">Entity kind (e.g., Class, Interface, Method, Property).</param>
+            <param name="ChangeType">Type of change affecting this entity (e.g., Modified, Deleted, SignatureChanged).</param>
+            <param name="Severity">Severity level (e.g., Breaking, NonBreaking, PotentiallyBreaking).</param>
+            <param name="Description">Human-readable description of the impact.</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.AffectedEntity.Id">
+            <summary>Unique identifier for the affected entity.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.AffectedEntity.Name">
+            <summary>Simple name of the entity.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.AffectedEntity.QualifiedName">
+            <summary>Fully qualified name including namespace.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.AffectedEntity.Kind">
+            <summary>Entity kind (e.g., Class, Interface, Method, Property).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.AffectedEntity.ChangeType">
+            <summary>Type of change affecting this entity (e.g., Modified, Deleted, SignatureChanged).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.AffectedEntity.Severity">
+            <summary>Severity level (e.g., Breaking, NonBreaking, PotentiallyBreaking).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.AffectedEntity.Description">
+            <summary>Human-readable description of the impact.</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.BreakingChange">
+            <summary>
+            Breaking change detail.
+            </summary>
+            <param name="ConsumerId">Identifier of the affected consumer.</param>
+            <param name="ConsumerName">Name of the affected consumer.</param>
+            <param name="Change">Description of the breaking change.</param>
+            <param name="MigrationGuidance">Guidance for migrating affected code.</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.BreakingChange.#ctor(System.String,System.String,System.String,System.String)">
+            <summary>
+            Breaking change detail.
+            </summary>
+            <param name="ConsumerId">Identifier of the affected consumer.</param>
+            <param name="ConsumerName">Name of the affected consumer.</param>
+            <param name="Change">Description of the breaking change.</param>
+            <param name="MigrationGuidance">Guidance for migrating affected code.</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.BreakingChange.ConsumerId">
+            <summary>Identifier of the affected consumer.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.BreakingChange.ConsumerName">
+            <summary>Name of the affected consumer.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.BreakingChange.Change">
+            <summary>Description of the breaking change.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.BreakingChange.MigrationGuidance">
+            <summary>Guidance for migrating affected code.</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.TestImpact">
+            <summary>
+            Test impact information.
+            </summary>
+            <param name="TestId">Unique identifier for the test.</param>
+            <param name="TestName">Name of the test.</param>
+            <param name="ImpactType">Type of impact (e.g., MustRerun, PotentiallyAffected, Unaffected).</param>
+            <param name="Description">Description of the test impact.</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.TestImpact.#ctor(System.String,System.String,System.String,System.String)">
+            <summary>
+            Test impact information.
+            </summary>
+            <param name="TestId">Unique identifier for the test.</param>
+            <param name="TestName">Name of the test.</param>
+            <param name="ImpactType">Type of impact (e.g., MustRerun, PotentiallyAffected, Unaffected).</param>
+            <param name="Description">Description of the test impact.</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.TestImpact.TestId">
+            <summary>Unique identifier for the test.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.TestImpact.TestName">
+            <summary>Name of the test.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.TestImpact.ImpactType">
+            <summary>Type of impact (e.g., MustRerun, PotentiallyAffected, Unaffected).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.TestImpact.Description">
+            <summary>Description of the test impact.</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.RepositoryStatus">
+            <summary>
+            Repository status information.
+            </summary>
+            <param name="RepositoryId">Unique identifier for the repository.</param>
+            <param name="Location">Repository location (file path or URI).</param>
+            <param name="Freshness">Current freshness information.</param>
+            <param name="IndexedFiles">Number of files in the index, if available.</param>
+            <param name="IndexSizeBytes">Size of the index in bytes, if available.</param>
+            <param name="LastIndexed">Timestamp of the last successful indexing, if available.</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.RepositoryStatus.#ctor(System.String,System.String,Andirit.Mcp.Abstractions.Contracts.FreshnessInfo,System.Nullable{System.Int32},System.Nullable{System.Int64},System.Nullable{System.DateTimeOffset})">
+            <summary>
+            Repository status information.
+            </summary>
+            <param name="RepositoryId">Unique identifier for the repository.</param>
+            <param name="Location">Repository location (file path or URI).</param>
+            <param name="Freshness">Current freshness information.</param>
+            <param name="IndexedFiles">Number of files in the index, if available.</param>
+            <param name="IndexSizeBytes">Size of the index in bytes, if available.</param>
+            <param name="LastIndexed">Timestamp of the last successful indexing, if available.</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.RepositoryStatus.RepositoryId">
+            <summary>Unique identifier for the repository.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.RepositoryStatus.Location">
+            <summary>Repository location (file path or URI).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.RepositoryStatus.Freshness">
+            <summary>Current freshness information.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.RepositoryStatus.IndexedFiles">
+            <summary>Number of files in the index, if available.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.RepositoryStatus.IndexSizeBytes">
+            <summary>Size of the index in bytes, if available.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.RepositoryStatus.LastIndexed">
+            <summary>Timestamp of the last successful indexing, if available.</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.ResponseBudget">
+            <summary>
+            Response budget for tool invocations.
+            </summary>
+            <param name="MaxTokens">Maximum approximate tokens in response.</param>
+            <param name="MaxNodes">Maximum number of nodes to return.</param>
+            <param name="MaxEdges">Maximum number of edges to return.</param>
+            <param name="MaxDepth">Maximum traversal depth.</param>
+            <param name="PreferSummary">Whether to prefer summary-level detail.</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.ResponseBudget.#ctor(System.Nullable{System.Int32},System.Nullable{System.Int32},System.Nullable{System.Int32},System.Nullable{System.Int32},System.Boolean)">
+            <summary>
+            Response budget for tool invocations.
+            </summary>
+            <param name="MaxTokens">Maximum approximate tokens in response.</param>
+            <param name="MaxNodes">Maximum number of nodes to return.</param>
+            <param name="MaxEdges">Maximum number of edges to return.</param>
+            <param name="MaxDepth">Maximum traversal depth.</param>
+            <param name="PreferSummary">Whether to prefer summary-level detail.</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ResponseBudget.MaxTokens">
+            <summary>Maximum approximate tokens in response.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ResponseBudget.MaxNodes">
+            <summary>Maximum number of nodes to return.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ResponseBudget.MaxEdges">
+            <summary>Maximum number of edges to return.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ResponseBudget.MaxDepth">
+            <summary>Maximum traversal depth.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ResponseBudget.PreferSummary">
+            <summary>Whether to prefer summary-level detail.</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.TruncationInfo">
+            <summary>
+            Truncation information.
+            </summary>
+            <param name="Truncated">Whether the response was truncated.</param>
+            <param name="TruncationReason">Reason for truncation (e.g., node_limit, token_limit).</param>
+            <param name="ReturnedCount">Number of items returned in the response.</param>
+            <param name="TotalCount">Total number of items available, if known.</param>
+            <param name="HasMore">Whether more items are available beyond what was returned.</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.TruncationInfo.#ctor(System.Boolean,System.String,System.Int32,System.Nullable{System.Int32},System.Nullable{System.Boolean})">
+            <summary>
+            Truncation information.
+            </summary>
+            <param name="Truncated">Whether the response was truncated.</param>
+            <param name="TruncationReason">Reason for truncation (e.g., node_limit, token_limit).</param>
+            <param name="ReturnedCount">Number of items returned in the response.</param>
+            <param name="TotalCount">Total number of items available, if known.</param>
+            <param name="HasMore">Whether more items are available beyond what was returned.</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.TruncationInfo.Truncated">
+            <summary>Whether the response was truncated.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.TruncationInfo.TruncationReason">
+            <summary>Reason for truncation (e.g., node_limit, token_limit).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.TruncationInfo.ReturnedCount">
+            <summary>Number of items returned in the response.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.TruncationInfo.TotalCount">
+            <summary>Total number of items available, if known.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.TruncationInfo.HasMore">
+            <summary>Whether more items are available beyond what was returned.</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.ExploreInput">
+            <summary>
+            Input for the explore tool.
+            </summary>
+            <param name="Symbol">Symbol name or qualified name to explore.</param>
+            <param name="RepositoryId">Optional repository identifier; if not provided, the first registered repository is used.</param>
+            <param name="Depth">Traversal depth for relationships (default: 1).</param>
+            <param name="IncludeReferences">Include references to the symbol (default: false).</param>
+            <param name="IncludeCallers">Include callers of the symbol (default: false).</param>
+            <param name="IncludeImplementations">Include implementations of the symbol (default: false).</param>
+            <param name="FreshnessPolicy">Freshness requirement for the query (default: RequireCurrent).</param>
+            <param name="ResponseBudget">Budget constraints for response size (default: null).</param>
+            <param name="Detail">Response detail level (default: Summary).</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.ExploreInput.#ctor(System.String,System.String,System.Nullable{System.Int32},System.Nullable{System.Boolean},System.Nullable{System.Boolean},System.Nullable{System.Boolean},System.Nullable{Andirit.Mcp.Abstractions.Contracts.FreshnessPolicy},Andirit.Mcp.Abstractions.Contracts.ResponseBudget,System.Nullable{Andirit.Mcp.Abstractions.Contracts.ResponseDetail})">
+            <summary>
+            Input for the explore tool.
+            </summary>
+            <param name="Symbol">Symbol name or qualified name to explore.</param>
+            <param name="RepositoryId">Optional repository identifier; if not provided, the first registered repository is used.</param>
+            <param name="Depth">Traversal depth for relationships (default: 1).</param>
+            <param name="IncludeReferences">Include references to the symbol (default: false).</param>
+            <param name="IncludeCallers">Include callers of the symbol (default: false).</param>
+            <param name="IncludeImplementations">Include implementations of the symbol (default: false).</param>
+            <param name="FreshnessPolicy">Freshness requirement for the query (default: RequireCurrent).</param>
+            <param name="ResponseBudget">Budget constraints for response size (default: null).</param>
+            <param name="Detail">Response detail level (default: Summary).</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ExploreInput.Symbol">
+            <summary>Symbol name or qualified name to explore.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ExploreInput.RepositoryId">
+            <summary>Optional repository identifier; if not provided, the first registered repository is used.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ExploreInput.Depth">
+            <summary>Traversal depth for relationships (default: 1).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ExploreInput.IncludeReferences">
+            <summary>Include references to the symbol (default: false).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ExploreInput.IncludeCallers">
+            <summary>Include callers of the symbol (default: false).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ExploreInput.IncludeImplementations">
+            <summary>Include implementations of the symbol (default: false).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ExploreInput.FreshnessPolicy">
+            <summary>Freshness requirement for the query (default: RequireCurrent).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ExploreInput.ResponseBudget">
+            <summary>Budget constraints for response size (default: null).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ExploreInput.Detail">
+            <summary>Response detail level (default: Summary).</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.ExploreOutput">
+            <summary>
+            Output for the explore tool.
+            </summary>
+            <param name="Symbol">The explored symbol information.</param>
+            <param name="Declarations">Declarations of the symbol.</param>
+            <param name="References">References to the symbol.</param>
+            <param name="Callers">Callers of the symbol.</param>
+            <param name="Implementations">Implementations of the symbol.</param>
+            <param name="Freshness">Freshness information for the repository.</param>
+            <param name="Truncation">Truncation information if response was limited.</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.ExploreOutput.#ctor(Andirit.Mcp.Abstractions.Contracts.SymbolInfo,System.Collections.Generic.IReadOnlyList{Andirit.Mcp.Abstractions.Contracts.DeclarationInfo},System.Collections.Generic.IReadOnlyList{Andirit.Mcp.Abstractions.Contracts.ReferenceInfo},System.Collections.Generic.IReadOnlyList{Andirit.Mcp.Abstractions.Contracts.CallerInfo},System.Collections.Generic.IReadOnlyList{Andirit.Mcp.Abstractions.Contracts.ImplementationInfo},Andirit.Mcp.Abstractions.Contracts.FreshnessInfo,Andirit.Mcp.Abstractions.Contracts.TruncationInfo)">
+            <summary>
+            Output for the explore tool.
+            </summary>
+            <param name="Symbol">The explored symbol information.</param>
+            <param name="Declarations">Declarations of the symbol.</param>
+            <param name="References">References to the symbol.</param>
+            <param name="Callers">Callers of the symbol.</param>
+            <param name="Implementations">Implementations of the symbol.</param>
+            <param name="Freshness">Freshness information for the repository.</param>
+            <param name="Truncation">Truncation information if response was limited.</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ExploreOutput.Symbol">
+            <summary>The explored symbol information.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ExploreOutput.Declarations">
+            <summary>Declarations of the symbol.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ExploreOutput.References">
+            <summary>References to the symbol.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ExploreOutput.Callers">
+            <summary>Callers of the symbol.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ExploreOutput.Implementations">
+            <summary>Implementations of the symbol.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ExploreOutput.Freshness">
+            <summary>Freshness information for the repository.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ExploreOutput.Truncation">
+            <summary>Truncation information if response was limited.</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.ImpactInput">
+            <summary>
+            Input for the impact tool.
+            </summary>
+            <param name="Target">Target symbol or qualified name to analyze.</param>
+            <param name="RepositoryId">Optional repository identifier; if not provided, the first registered repository is used.</param>
+            <param name="ChangeType">Type of change (e.g., modify, delete, add_parameter).</param>
+            <param name="Scope">Analysis scope (e.g., direct, transitive).</param>
+            <param name="IncludeTests">Include test impact analysis (default: true).</param>
+            <param name="FreshnessPolicy">Freshness requirement for the query (default: RequireCurrent).</param>
+            <param name="ResponseBudget">Budget constraints for response size (default: null).</param>
+            <param name="Detail">Response detail level (default: Standard).</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.ImpactInput.#ctor(System.String,System.String,System.String,System.String,System.Nullable{System.Boolean},System.Nullable{Andirit.Mcp.Abstractions.Contracts.FreshnessPolicy},Andirit.Mcp.Abstractions.Contracts.ResponseBudget,System.Nullable{Andirit.Mcp.Abstractions.Contracts.ResponseDetail})">
+            <summary>
+            Input for the impact tool.
+            </summary>
+            <param name="Target">Target symbol or qualified name to analyze.</param>
+            <param name="RepositoryId">Optional repository identifier; if not provided, the first registered repository is used.</param>
+            <param name="ChangeType">Type of change (e.g., modify, delete, add_parameter).</param>
+            <param name="Scope">Analysis scope (e.g., direct, transitive).</param>
+            <param name="IncludeTests">Include test impact analysis (default: true).</param>
+            <param name="FreshnessPolicy">Freshness requirement for the query (default: RequireCurrent).</param>
+            <param name="ResponseBudget">Budget constraints for response size (default: null).</param>
+            <param name="Detail">Response detail level (default: Standard).</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ImpactInput.Target">
+            <summary>Target symbol or qualified name to analyze.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ImpactInput.RepositoryId">
+            <summary>Optional repository identifier; if not provided, the first registered repository is used.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ImpactInput.ChangeType">
+            <summary>Type of change (e.g., modify, delete, add_parameter).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ImpactInput.Scope">
+            <summary>Analysis scope (e.g., direct, transitive).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ImpactInput.IncludeTests">
+            <summary>Include test impact analysis (default: true).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ImpactInput.FreshnessPolicy">
+            <summary>Freshness requirement for the query (default: RequireCurrent).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ImpactInput.ResponseBudget">
+            <summary>Budget constraints for response size (default: null).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ImpactInput.Detail">
+            <summary>Response detail level (default: Standard).</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.ImpactOutput">
+            <summary>
+            Output for the impact tool.
+            </summary>
+            <param name="DirectlyAffected">Entities directly affected by the change.</param>
+            <param name="TransitivelyAffected">Entities transitively affected by the change.</param>
+            <param name="BreakingChanges">Identified breaking changes.</param>
+            <param name="TestImpact">Impact on tests.</param>
+            <param name="Freshness">Freshness information for the repository.</param>
+            <param name="Truncation">Truncation information if response was limited.</param>
+            <param name="RiskScore">Calculated risk score (0-100).</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.ImpactOutput.#ctor(System.Collections.Generic.IReadOnlyList{Andirit.Mcp.Abstractions.Contracts.AffectedEntity},System.Collections.Generic.IReadOnlyList{Andirit.Mcp.Abstractions.Contracts.AffectedEntity},System.Collections.Generic.IReadOnlyList{Andirit.Mcp.Abstractions.Contracts.BreakingChange},System.Collections.Generic.IReadOnlyList{Andirit.Mcp.Abstractions.Contracts.TestImpact},Andirit.Mcp.Abstractions.Contracts.FreshnessInfo,Andirit.Mcp.Abstractions.Contracts.TruncationInfo,System.Int32)">
+            <summary>
+            Output for the impact tool.
+            </summary>
+            <param name="DirectlyAffected">Entities directly affected by the change.</param>
+            <param name="TransitivelyAffected">Entities transitively affected by the change.</param>
+            <param name="BreakingChanges">Identified breaking changes.</param>
+            <param name="TestImpact">Impact on tests.</param>
+            <param name="Freshness">Freshness information for the repository.</param>
+            <param name="Truncation">Truncation information if response was limited.</param>
+            <param name="RiskScore">Calculated risk score (0-100).</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ImpactOutput.DirectlyAffected">
+            <summary>Entities directly affected by the change.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ImpactOutput.TransitivelyAffected">
+            <summary>Entities transitively affected by the change.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ImpactOutput.BreakingChanges">
+            <summary>Identified breaking changes.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ImpactOutput.TestImpact">
+            <summary>Impact on tests.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ImpactOutput.Freshness">
+            <summary>Freshness information for the repository.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ImpactOutput.Truncation">
+            <summary>Truncation information if response was limited.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.ImpactOutput.RiskScore">
+            <summary>Calculated risk score (0-100).</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.NavigateInput">
+            <summary>
+            Input for the navigate tool.
+            </summary>
+            <param name="From">Starting symbol qualified name.</param>
+            <param name="RepositoryId">Optional repository identifier; if not provided, the first registered repository is used.</param>
+            <param name="Direction">Traversal direction (callers, callees, both).</param>
+            <param name="Depth">Maximum traversal depth (default: 2).</param>
+            <param name="FilterKind">Optional symbol kind filter.</param>
+            <param name="FilterNamespace">Optional namespace filter.</param>
+            <param name="FreshnessPolicy">Freshness requirement for the query (default: RequireCurrent).</param>
+            <param name="ResponseBudget">Budget constraints for response size (default: null).</param>
+            <param name="Detail">Response detail level (default: Standard).</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.NavigateInput.#ctor(System.String,System.String,System.String,System.Nullable{System.Int32},System.String,System.String,System.Nullable{Andirit.Mcp.Abstractions.Contracts.FreshnessPolicy},Andirit.Mcp.Abstractions.Contracts.ResponseBudget,System.Nullable{Andirit.Mcp.Abstractions.Contracts.ResponseDetail})">
+            <summary>
+            Input for the navigate tool.
+            </summary>
+            <param name="From">Starting symbol qualified name.</param>
+            <param name="RepositoryId">Optional repository identifier; if not provided, the first registered repository is used.</param>
+            <param name="Direction">Traversal direction (callers, callees, both).</param>
+            <param name="Depth">Maximum traversal depth (default: 2).</param>
+            <param name="FilterKind">Optional symbol kind filter.</param>
+            <param name="FilterNamespace">Optional namespace filter.</param>
+            <param name="FreshnessPolicy">Freshness requirement for the query (default: RequireCurrent).</param>
+            <param name="ResponseBudget">Budget constraints for response size (default: null).</param>
+            <param name="Detail">Response detail level (default: Standard).</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.NavigateInput.From">
+            <summary>Starting symbol qualified name.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.NavigateInput.RepositoryId">
+            <summary>Optional repository identifier; if not provided, the first registered repository is used.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.NavigateInput.Direction">
+            <summary>Traversal direction (callers, callees, both).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.NavigateInput.Depth">
+            <summary>Maximum traversal depth (default: 2).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.NavigateInput.FilterKind">
+            <summary>Optional symbol kind filter.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.NavigateInput.FilterNamespace">
+            <summary>Optional namespace filter.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.NavigateInput.FreshnessPolicy">
+            <summary>Freshness requirement for the query (default: RequireCurrent).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.NavigateInput.ResponseBudget">
+            <summary>Budget constraints for response size (default: null).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.NavigateInput.Detail">
+            <summary>Response detail level (default: Standard).</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.NavigateOutput">
+            <summary>
+            Output for the navigate tool.
+            </summary>
+            <param name="Nodes">Nodes in the navigation graph.</param>
+            <param name="Edges">Edges connecting the nodes.</param>
+            <param name="Freshness">Freshness information for the repository.</param>
+            <param name="Truncation">Truncation information if response was limited.</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.NavigateOutput.#ctor(System.Collections.Generic.IReadOnlyList{Andirit.Mcp.Abstractions.Contracts.NodeInfo},System.Collections.Generic.IReadOnlyList{Andirit.Mcp.Abstractions.Contracts.EdgeInfo},Andirit.Mcp.Abstractions.Contracts.FreshnessInfo,Andirit.Mcp.Abstractions.Contracts.TruncationInfo)">
+            <summary>
+            Output for the navigate tool.
+            </summary>
+            <param name="Nodes">Nodes in the navigation graph.</param>
+            <param name="Edges">Edges connecting the nodes.</param>
+            <param name="Freshness">Freshness information for the repository.</param>
+            <param name="Truncation">Truncation information if response was limited.</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.NavigateOutput.Nodes">
+            <summary>Nodes in the navigation graph.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.NavigateOutput.Edges">
+            <summary>Edges connecting the nodes.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.NavigateOutput.Freshness">
+            <summary>Freshness information for the repository.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.NavigateOutput.Truncation">
+            <summary>Truncation information if response was limited.</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.SearchInput">
+            <summary>
+            Input for the search tool.
+            </summary>
+            <param name="Query">Search query string.</param>
+            <param name="RepositoryId">Optional repository identifier; if not provided, the first registered repository is used.</param>
+            <param name="Kind">Symbol kind filter (default: symbol).</param>
+            <param name="Namespace">Optional namespace filter.</param>
+            <param name="Limit">Maximum number of results (default: 20).</param>
+            <param name="FreshnessPolicy">Freshness requirement for the query (default: RequireCurrent).</param>
+            <param name="ResponseBudget">Budget constraints for response size (default: null).</param>
+            <param name="Detail">Response detail level (default: Summary).</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.SearchInput.#ctor(System.String,System.String,System.String,System.String,System.Nullable{System.Int32},System.Nullable{Andirit.Mcp.Abstractions.Contracts.FreshnessPolicy},Andirit.Mcp.Abstractions.Contracts.ResponseBudget,System.Nullable{Andirit.Mcp.Abstractions.Contracts.ResponseDetail})">
+            <summary>
+            Input for the search tool.
+            </summary>
+            <param name="Query">Search query string.</param>
+            <param name="RepositoryId">Optional repository identifier; if not provided, the first registered repository is used.</param>
+            <param name="Kind">Symbol kind filter (default: symbol).</param>
+            <param name="Namespace">Optional namespace filter.</param>
+            <param name="Limit">Maximum number of results (default: 20).</param>
+            <param name="FreshnessPolicy">Freshness requirement for the query (default: RequireCurrent).</param>
+            <param name="ResponseBudget">Budget constraints for response size (default: null).</param>
+            <param name="Detail">Response detail level (default: Summary).</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.SearchInput.Query">
+            <summary>Search query string.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.SearchInput.RepositoryId">
+            <summary>Optional repository identifier; if not provided, the first registered repository is used.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.SearchInput.Kind">
+            <summary>Symbol kind filter (default: symbol).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.SearchInput.Namespace">
+            <summary>Optional namespace filter.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.SearchInput.Limit">
+            <summary>Maximum number of results (default: 20).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.SearchInput.FreshnessPolicy">
+            <summary>Freshness requirement for the query (default: RequireCurrent).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.SearchInput.ResponseBudget">
+            <summary>Budget constraints for response size (default: null).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.SearchInput.Detail">
+            <summary>Response detail level (default: Summary).</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.SearchOutput">
+            <summary>
+            Output for the search tool.
+            </summary>
+            <param name="Results">Search results matching the query.</param>
+            <param name="TotalCount">Total number of matches (may exceed returned results).</param>
+            <param name="Freshness">Freshness information for the repository.</param>
+            <param name="Truncation">Truncation information if response was limited.</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.SearchOutput.#ctor(System.Collections.Generic.IReadOnlyList{Andirit.Mcp.Abstractions.Contracts.SearchResult},System.Int32,Andirit.Mcp.Abstractions.Contracts.FreshnessInfo,Andirit.Mcp.Abstractions.Contracts.TruncationInfo)">
+            <summary>
+            Output for the search tool.
+            </summary>
+            <param name="Results">Search results matching the query.</param>
+            <param name="TotalCount">Total number of matches (may exceed returned results).</param>
+            <param name="Freshness">Freshness information for the repository.</param>
+            <param name="Truncation">Truncation information if response was limited.</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.SearchOutput.Results">
+            <summary>Search results matching the query.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.SearchOutput.TotalCount">
+            <summary>Total number of matches (may exceed returned results).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.SearchOutput.Freshness">
+            <summary>Freshness information for the repository.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.SearchOutput.Truncation">
+            <summary>Truncation information if response was limited.</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.InspectInput">
+            <summary>
+            Input for the inspect tool.
+            </summary>
+            <param name="Target">Type or namespace qualified name to inspect.</param>
+            <param name="RepositoryId">Optional repository identifier; if not provided, the first registered repository is used.</param>
+            <param name="IncludePrivate">Include private members (default: false).</param>
+            <param name="IncludeInherited">Include inherited members (default: true).</param>
+            <param name="FreshnessPolicy">Freshness requirement for the query (default: RequireCurrent).</param>
+            <param name="ResponseBudget">Budget constraints for response size (default: null).</param>
+            <param name="Detail">Response detail level (default: Standard).</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.InspectInput.#ctor(System.String,System.String,System.Nullable{System.Boolean},System.Nullable{System.Boolean},System.Nullable{Andirit.Mcp.Abstractions.Contracts.FreshnessPolicy},Andirit.Mcp.Abstractions.Contracts.ResponseBudget,System.Nullable{Andirit.Mcp.Abstractions.Contracts.ResponseDetail})">
+            <summary>
+            Input for the inspect tool.
+            </summary>
+            <param name="Target">Type or namespace qualified name to inspect.</param>
+            <param name="RepositoryId">Optional repository identifier; if not provided, the first registered repository is used.</param>
+            <param name="IncludePrivate">Include private members (default: false).</param>
+            <param name="IncludeInherited">Include inherited members (default: true).</param>
+            <param name="FreshnessPolicy">Freshness requirement for the query (default: RequireCurrent).</param>
+            <param name="ResponseBudget">Budget constraints for response size (default: null).</param>
+            <param name="Detail">Response detail level (default: Standard).</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.InspectInput.Target">
+            <summary>Type or namespace qualified name to inspect.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.InspectInput.RepositoryId">
+            <summary>Optional repository identifier; if not provided, the first registered repository is used.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.InspectInput.IncludePrivate">
+            <summary>Include private members (default: false).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.InspectInput.IncludeInherited">
+            <summary>Include inherited members (default: true).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.InspectInput.FreshnessPolicy">
+            <summary>Freshness requirement for the query (default: RequireCurrent).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.InspectInput.ResponseBudget">
+            <summary>Budget constraints for response size (default: null).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.InspectInput.Detail">
+            <summary>Response detail level (default: Standard).</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.MemberInfo">
+            <summary>
+            Member information for inspect.
+            </summary>
+            <param name="Id">Unique identifier for the member.</param>
+            <param name="Name">Member name.</param>
+            <param name="Kind">Member kind (e.g., Method, Property, Field, Event).</param>
+            <param name="Signature">Member signature.</param>
+            <param name="Modifiers">List of modifiers (e.g., public, static, async).</param>
+            <param name="ReturnType">Return type for methods, null for other members.</param>
+            <param name="TypeParameters">Generic type parameters, if any.</param>
+            <param name="Parameters">Method parameters, if applicable.</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.MemberInfo.#ctor(System.String,System.String,System.String,System.String,System.Collections.Generic.IReadOnlyList{System.String},System.String,System.Collections.Generic.IReadOnlyList{System.String},System.Collections.Generic.IReadOnlyList{System.String})">
+            <summary>
+            Member information for inspect.
+            </summary>
+            <param name="Id">Unique identifier for the member.</param>
+            <param name="Name">Member name.</param>
+            <param name="Kind">Member kind (e.g., Method, Property, Field, Event).</param>
+            <param name="Signature">Member signature.</param>
+            <param name="Modifiers">List of modifiers (e.g., public, static, async).</param>
+            <param name="ReturnType">Return type for methods, null for other members.</param>
+            <param name="TypeParameters">Generic type parameters, if any.</param>
+            <param name="Parameters">Method parameters, if applicable.</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.MemberInfo.Id">
+            <summary>Unique identifier for the member.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.MemberInfo.Name">
+            <summary>Member name.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.MemberInfo.Kind">
+            <summary>Member kind (e.g., Method, Property, Field, Event).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.MemberInfo.Signature">
+            <summary>Member signature.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.MemberInfo.Modifiers">
+            <summary>List of modifiers (e.g., public, static, async).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.MemberInfo.ReturnType">
+            <summary>Return type for methods, null for other members.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.MemberInfo.TypeParameters">
+            <summary>Generic type parameters, if any.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.MemberInfo.Parameters">
+            <summary>Method parameters, if applicable.</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.PublicApiInfo">
+            <summary>
+            Public API information.
+            </summary>
+            <param name="Target">Inspected target qualified name.</param>
+            <param name="Namespaces">Namespaces in the public API.</param>
+            <param name="Types">Public types in the API.</param>
+            <param name="Members">Public members of the target.</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.PublicApiInfo.#ctor(System.String,System.Collections.Generic.IReadOnlyList{System.String},System.Collections.Generic.IReadOnlyList{System.String},System.Collections.Generic.IReadOnlyList{Andirit.Mcp.Abstractions.Contracts.MemberInfo})">
+            <summary>
+            Public API information.
+            </summary>
+            <param name="Target">Inspected target qualified name.</param>
+            <param name="Namespaces">Namespaces in the public API.</param>
+            <param name="Types">Public types in the API.</param>
+            <param name="Members">Public members of the target.</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.PublicApiInfo.Target">
+            <summary>Inspected target qualified name.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.PublicApiInfo.Namespaces">
+            <summary>Namespaces in the public API.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.PublicApiInfo.Types">
+            <summary>Public types in the API.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.PublicApiInfo.Members">
+            <summary>Public members of the target.</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.InspectOutput">
+            <summary>
+            Output for the inspect tool.
+            </summary>
+            <param name="PublicApi">Public API summary information.</param>
+            <param name="Members">Detailed member information.</param>
+            <param name="Freshness">Freshness information for the repository.</param>
+            <param name="Truncation">Truncation information if response was limited.</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.InspectOutput.#ctor(Andirit.Mcp.Abstractions.Contracts.PublicApiInfo,System.Collections.Generic.IReadOnlyList{Andirit.Mcp.Abstractions.Contracts.MemberInfo},Andirit.Mcp.Abstractions.Contracts.FreshnessInfo,Andirit.Mcp.Abstractions.Contracts.TruncationInfo)">
+            <summary>
+            Output for the inspect tool.
+            </summary>
+            <param name="PublicApi">Public API summary information.</param>
+            <param name="Members">Detailed member information.</param>
+            <param name="Freshness">Freshness information for the repository.</param>
+            <param name="Truncation">Truncation information if response was limited.</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.InspectOutput.PublicApi">
+            <summary>Public API summary information.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.InspectOutput.Members">
+            <summary>Detailed member information.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.InspectOutput.Freshness">
+            <summary>Freshness information for the repository.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.InspectOutput.Truncation">
+            <summary>Truncation information if response was limited.</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.StatusInput">
+            <summary>
+            Input for the status tool.
+            </summary>
+            <param name="RepositoryId">Optional specific repository ID; null for all.</param>
+            <param name="IncludeFreshness">Include freshness information (default: true).</param>
+            <param name="IncludeIndexStats">Include index statistics (default: false).</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.StatusInput.#ctor(System.String,System.Nullable{System.Boolean},System.Nullable{System.Boolean})">
+            <summary>
+            Input for the status tool.
+            </summary>
+            <param name="RepositoryId">Optional specific repository ID; null for all.</param>
+            <param name="IncludeFreshness">Include freshness information (default: true).</param>
+            <param name="IncludeIndexStats">Include index statistics (default: false).</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.StatusInput.RepositoryId">
+            <summary>Optional specific repository ID; null for all.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.StatusInput.IncludeFreshness">
+            <summary>Include freshness information (default: true).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.StatusInput.IncludeIndexStats">
+            <summary>Include index statistics (default: false).</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.StatusOutput">
+            <summary>
+            Output for the status tool.
+            </summary>
+            <param name="Repositories">List of repository statuses.</param>
+            <param name="TotalRepositories">Total number of registered repositories.</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.StatusOutput.#ctor(System.Collections.Generic.IReadOnlyList{Andirit.Mcp.Abstractions.Contracts.RepositoryStatus},System.Int32)">
+            <summary>
+            Output for the status tool.
+            </summary>
+            <param name="Repositories">List of repository statuses.</param>
+            <param name="TotalRepositories">Total number of registered repositories.</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.StatusOutput.Repositories">
+            <summary>List of repository statuses.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.StatusOutput.TotalRepositories">
+            <summary>Total number of registered repositories.</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.RefreshInput">
+            <summary>
+            Input for the refresh tool.
+            </summary>
+            <param name="RepositoryId">Repository identifier to refresh.</param>
+            <param name="Mode">Refresh mode (incremental, full).</param>
+            <param name="WaitForCompletion">Wait for refresh to complete (default: true).</param>
+            <param name="TimeoutSeconds">Timeout in seconds (default: 300).</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.RefreshInput.#ctor(System.String,System.String,System.Nullable{System.Boolean},System.Nullable{System.Int32})">
+            <summary>
+            Input for the refresh tool.
+            </summary>
+            <param name="RepositoryId">Repository identifier to refresh.</param>
+            <param name="Mode">Refresh mode (incremental, full).</param>
+            <param name="WaitForCompletion">Wait for refresh to complete (default: true).</param>
+            <param name="TimeoutSeconds">Timeout in seconds (default: 300).</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.RefreshInput.RepositoryId">
+            <summary>Repository identifier to refresh.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.RefreshInput.Mode">
+            <summary>Refresh mode (incremental, full).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.RefreshInput.WaitForCompletion">
+            <summary>Wait for refresh to complete (default: true).</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.RefreshInput.TimeoutSeconds">
+            <summary>Timeout in seconds (default: 300).</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Contracts.RefreshOutput">
+            <summary>
+            Output for the refresh tool.
+            </summary>
+            <param name="Success">Whether the refresh completed successfully.</param>
+            <param name="PublicationId">Identifier of the new publication, if successful.</param>
+            <param name="IndexedFiles">Number of files indexed during refresh.</param>
+            <param name="DurationMs">Duration of the refresh operation in milliseconds.</param>
+            <param name="Freshness">Freshness information after refresh.</param>
+        </member>
+        <member name="M:Andirit.Mcp.Abstractions.Contracts.RefreshOutput.#ctor(System.Boolean,System.String,System.Int32,System.Int32,Andirit.Mcp.Abstractions.Contracts.FreshnessInfo)">
+            <summary>
+            Output for the refresh tool.
+            </summary>
+            <param name="Success">Whether the refresh completed successfully.</param>
+            <param name="PublicationId">Identifier of the new publication, if successful.</param>
+            <param name="IndexedFiles">Number of files indexed during refresh.</param>
+            <param name="DurationMs">Duration of the refresh operation in milliseconds.</param>
+            <param name="Freshness">Freshness information after refresh.</param>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.RefreshOutput.Success">
+            <summary>Whether the refresh completed successfully.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.RefreshOutput.PublicationId">
+            <summary>Identifier of the new publication, if successful.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.RefreshOutput.IndexedFiles">
+            <summary>Number of files indexed during refresh.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.RefreshOutput.DurationMs">
+            <summary>Duration of the refresh operation in milliseconds.</summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Contracts.RefreshOutput.Freshness">
+            <summary>Freshness information after refresh.</summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Tools.AndiritToolDefinitions">
+            <summary>
+            MCP tool definitions for Andirit semantic code intelligence.
+            </summary>
+        </member>
+        <member name="P:Andirit.Mcp.Abstractions.Tools.AndiritToolDefinitions.AllTools">
+            <summary>
+            Gets all Andirit tool definitions.
+            </summary>
+        </member>
+        <member name="T:Andirit.Mcp.Abstractions.Tools.AndiritToolDefinitions.Names">
+            <summary>
+            Tool names for reference.
+            </summary>
+        </member>
+        <member name="F:Andirit.Mcp.Abstractions.Tools.AndiritToolDefinitions.Names.Explore">
+            <summary>Explore tool: explore a symbol and its relationships.</summary>
+        </member>
+        <member name="F:Andirit.Mcp.Abstractions.Tools.AndiritToolDefinitions.Names.Impact">
+            <summary>Impact tool: analyze change impact.</summary>
+        </member>
+        <member name="F:Andirit.Mcp.Abstractions.Tools.AndiritToolDefinitions.Names.Navigate">
+            <summary>Navigate tool: traverse semantic relationships.</summary>
+        </member>
+        <member name="F:Andirit.Mcp.Abstractions.Tools.AndiritToolDefinitions.Names.Search">
+            <summary>Search tool: search for symbols and patterns.</summary>
+        </member>
+        <member name="F:Andirit.Mcp.Abstractions.Tools.AndiritToolDefinitions.Names.Inspect">
+            <summary>Inspect tool: inspect public API surface.</summary>
+        </member>
+        <member name="F:Andirit.Mcp.Abstractions.Tools.AndiritToolDefinitions.Names.Status">
+            <summary>Status tool: report repository and index status.</summary>
+        </member>
+        <member name="F:Andirit.Mcp.Abstractions.Tools.AndiritToolDefinitions.Names.Refresh">
+            <summary>Refresh tool: trigger repository refresh.</summary>
+        </member>
+    </members>
+</doc>
