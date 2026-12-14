@@ -10,6 +10,8 @@
     <Version>0.2.0-preview.9</Version>
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>andirit-mcp</ToolCommandName>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>mcp;model-context-protocol;code-graph;semantic-search;dotnet-tool</PackageTags>
     <Authors>Andirit Contributors</Authors>
     <Description>MCP server for Andirit semantic code intelligence</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
@@ -46,6 +48,10 @@
          repository list binds to null, and startup fails with a
          NullReferenceException instead of a diagnostic. -->
     <Content Include="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>
