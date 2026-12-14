@@ -1,8 +1,14 @@
 {
-  "//": "Andirit mutation-assurance tooling. Penghou.MutationHarness.Tool 0.1.0-preview.6 is consumed from the PUBLIC nuget.org package; there is no project reference to Penghou source and no local feed. Restore with `dotnet tool restore`.",
+  "//": "Andirit mutation-assurance and mutation-engine tooling, pinned. Penghou.MutationHarness.Tool 0.1.0-preview.6 is consumed from the PUBLIC nuget.org package (no project reference to Penghou source, no local feed). dotnet-stryker is the native mutation engine, pinned so the engine version is reproducible from the repository. Local tool manifests are resolved from this file by walking up from any working directory. Restore with `dotnet tool restore`.",
   "version": 1,
   "isRoot": true,
   "tools": {
+    "dotnet-stryker": {
+      "version": "4.2.0",
+      "commands": [
+        "dotnet-stryker"
+      ]
+    },
     "penghou.mutationharness.tool": {
       "version": "0.1.0-preview.6",
       "commands": [

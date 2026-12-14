@@ -64,12 +64,12 @@ jobs:
   # Penghou logic.
   # ---------------------------------------------------------------------------
   andirit-lifecycle:
-    name: Andirit mutation lifecycle (${{ matrix.component }})
+    name: Andirit mutation lifecycle (${{ matrix.name }})
     runs-on: windows-latest
     strategy:
       fail-fast: false
       matrix:
-        component:
+        include:
           - name: Andirit.Mcp.Server
             path: src/Andirit.Mcp.Server
             tests: tests/Andirit.Mcp.Integration.Tests/Andirit.Mcp.Integration.Tests.csproj
@@ -86,26 +86,31 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Restore the pinned harness tool from nuget.org
+      - name: Restore pinned tooling from nuget.org
         shell: bash
         run: |
           set -euo pipefail
+          # One manifest pins BOTH the published Penghou harness (public package,
+          # no project reference) and the native engine version. Restoring the
+          # engine is what makes "the engine never ran" impossible to confuse
+          # with "the engine ran and broke a threshold".
           dotnet tool restore --configfile mutation/NuGet.config
           dotnet tool run mh version --json | tee version.json
           dotnet tool run mh controls --json | tee controls.json
           grep -q '"headline"' controls.json
-          echo "published harness tool restored from the public registry"
+          dotnet stryker --version | tee engine-version.txt
+          echo "pinned tooling restored from the public registry"
 
       - name: Build the component under its real test project
         shell: bash
         run: |
           set -euo pipefail
-          dotnet build "${{ matrix.component.tests }}" --configuration Release
+          dotnet build "${{ matrix.tests }}" --configuration Release
 
       - name: Execute the native engine
         id: engine
         shell: bash
-        working-directory: ${{ matrix.component.path }}
+        working-directory: ${{ matrix.path }}
         run: |
           set -uo pipefail
           # RL-02 discipline: the exit status is OBSERVED and RECORDED, never
@@ -113,10 +118,10 @@ jobs:
           # step below, which distinguishes execution failure from policy failure.
           set +e
           dotnet stryker --config-file stryker-config.json \
-            --project "${{ matrix.component.name }}.csproj" \
-            --test-project "$GITHUB_WORKSPACE/${{ matrix.component.tests }}"
+            --project "${{ matrix.name }}.csproj" \
+            --test-project "$GITHUB_WORKSPACE/${{ matrix.tests }}"
           status=$?
-          set -e
+          set +e
           echo "engine_exit_status=$status" >> "$GITHUB_OUTPUT"
           echo "engine completed with exit status $status"
 
@@ -124,48 +129,64 @@ jobs:
         id: classify
         shell: bash
         run: |
-          set -uo pipefail
+          # NOTE: no `set -e` in this step. The runner forces `-e`, which would
+          # abort on the evidence-discovery pipeline when NO report exists —
+          # which is precisely the case that must be classified rather than
+          # crash. `set +e` is issued explicitly and every pipeline is guarded.
+          set +euo pipefail
           mkdir -p mutation-evidence
-          fixture="$GITHUB_WORKSPACE/${{ matrix.component.path }}"
+          fixture="$GITHUB_WORKSPACE/${{ matrix.path }}"
           status="${{ steps.engine.outputs.engine_exit_status }}"
+          report=$(find "$fixture" -name 'mutation-report.json' 2>/dev/null | grep -v -e '/bin/' -e '/obj/' | head -1)
+          report="${report%%[[:space:]]*}"
+
           outcome="execution-failure"
           reason="engine exit status ${status:-unknown}"
-          report=$(find "$fixture" -name 'mutation-report.json' 2>/dev/null \
-                     | grep -v -e '/bin/' -e '/obj/' | head -1)
 
           if [ -z "$report" ]; then
             outcome="evidence-missing"
-            reason="engine exit status ${status:-unknown} and no mutation-report.json under ${{ matrix.component.path }}"
+            reason="engine exit status ${status:-unknown} and no mutation-report.json under ${{ matrix.path }}"
           elif [ ! -s "$report" ]; then
             outcome="evidence-invalid"
             reason="report exists but is empty"
           else
-            # Stryker.NET documented exit semantics: 0 = pass, 1/2 = the engine's
-            # own score threshold or initial-run failure. Both are policy outcomes
-            # because genuine evidence exists.
+            # EVIDENCE FIRST: a genuine raw report existing is what permits an
+            # exit-status reading at all. Exit 1 for Stryker.NET is ambiguous
+            # between "score below the engine's own break threshold" and "the
+            # engine could not start" (a missing tool also exits 1) — so the
+            # status is only interpreted when evidence proves the engine ran.
             case "${status:-0}" in
-              0) outcome="execution-success"; reason="engine exit 0" ;;
-              1|2) outcome="policy-rejection"; reason="engine exit $status (score threshold or initial-run failure)" ;;
-              *) outcome="execution-failure"; reason="engine exit $status is not a documented Stryker.NET outcome" ;;
+              0) outcome="execution-success"; reason="engine exit 0 with genuine evidence" ;;
+              1|2) outcome="policy-rejection"; reason="engine exit $status with genuine evidence (score threshold or initial-run failure)" ;;
+              *) outcome="execution-failure"; reason="engine exit $status with genuine evidence is not a documented Stryker.NET outcome" ;;
             esac
           fi
 
-          report_abs=$(cygpath -u "$report" 2>/dev/null || printf '%s' "$report" | tr '\\' '/')
-          echo "outcome=$outcome" >> "$GITHUB_OUTPUT"
-          echo "report=$report_abs" >> "$GITHUB_OUTPUT"
-          sha256sum "$report" 2>/dev/null | tee mutation-evidence/native-report.sha256 || true
-          cat > mutation-evidence/execution-manifest.json <<JSON
+          report_abs=$(cygpath -u "$report" 2>/dev/null)
+          [ -z "$report_abs" ] && report_abs=$(printf '%s' "$report" | tr '\\' '/')
+
           {
-            "engine": "stryker-dotnet",
-            "component": "${{ matrix.component.name }}",
-            "engineExitStatus": ${status:-null},
-            "outcome": "$outcome",
-            "reason": "$reason",
-            "report": "$report_abs"
-          }
-          JSON
+            echo "outcome=$outcome"
+            echo "report=$report_abs"
+          } >> "$GITHUB_OUTPUT"
+
+          if [ -n "$report" ]; then
+            sha256sum "$report" > mutation-evidence/native-report.sha256 2>/dev/null
+            cp "$report" mutation-evidence/mutation-report.json 2>/dev/null
+          fi
+
+          {
+            echo "{"
+            echo "  \"engine\": \"stryker-dotnet\","
+            echo "  \"component\": \"${{ matrix.name }}\","
+            echo "  \"engineExitStatus\": ${status:-null},"
+            echo "  \"outcome\": \"$outcome\","
+            echo "  \"reason\": \"$reason\","
+            echo "  \"report\": \"$report_abs\""
+            echo "}"
+          } > mutation-evidence/execution-manifest.json
+
           cat mutation-evidence/execution-manifest.json
-          cp "$report" mutation-evidence/mutation-report.json 2>/dev/null || true
 
       - name: Normalize with the published Penghou tool
         shell: bash
@@ -173,9 +194,10 @@ jobs:
           set -uo pipefail
           dotnet tool run mh normalize \
             --input "${{ steps.classify.outputs.report }}" \
-            --campaign "${{ matrix.component.name }}" \
+            --campaign "${{ matrix.name }}" \
             --config-hash "${{ github.sha }}" \
-            --output mutation-evidence/normalized.json | tee mutation-evidence/normalize.txt
+            --output mutation-evidence/normalized.json > mutation-evidence/normalize.txt 2>&1
+          cat mutation-evidence/normalize.txt
 
       - name: Independently reconcile the normalized result
         shell: bash
@@ -183,7 +205,8 @@ jobs:
           set -uo pipefail
           dotnet tool run mh reconcile \
             --input mutation-evidence/normalized.json \
-            --raw "${{ steps.classify.outputs.report }}" | tee mutation-evidence/reconcile.txt
+            --raw "${{ steps.classify.outputs.report }}" > mutation-evidence/reconcile.txt 2>&1
+          cat mutation-evidence/reconcile.txt
           grep -q '"reconciled": true' mutation-evidence/reconcile.txt
           grep -q '"findings": \[\]' mutation-evidence/reconcile.txt
           echo "independent reconciliation: no findings"
@@ -195,7 +218,8 @@ jobs:
           dotnet tool run mh policy \
             --input mutation-evidence/normalized.json \
             --max-unresolved 0 \
-            --summary mutation-evidence/policy.json | tee mutation-evidence/policy.txt
+            --summary mutation-evidence/policy.json > mutation-evidence/policy.txt 2>&1
+          cat mutation-evidence/policy.txt
           cat mutation-evidence/policy.json
 
       - name: Seal and verify the evidence
@@ -206,20 +230,23 @@ jobs:
           dotnet tool run mh seal \
             --input mutation-evidence/normalized.json \
             --raw "${{ steps.classify.outputs.report }}" \
-            --campaign "${{ matrix.component.name }}" \
-            --project andirit || true
+            --campaign "${{ matrix.name }}" \
+            --project andirit > mutation-evidence/seal.txt 2>&1 || true
+          cat mutation-evidence/seal.txt
           dotnet tool run mh verify \
-            --manifest "mutation-evidence/${{ matrix.component.name }}/evidence-manifest.json" \
-            || echo "evidence verification failed (recorded, not ignored)"
+            --manifest "mutation-evidence/${{ matrix.name }}/evidence-manifest.json" \
+            > mutation-evidence/verify.txt 2>&1 || echo "evidence verification failed (recorded, not ignored)"
+          cat mutation-evidence/verify.txt
 
       - name: Preserve the evidence whatever the policy outcome
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: andirit-mutation-${{ matrix.component.name }}
+          name: andirit-mutation-${{ matrix.name }}
           path: |
             mutation-evidence/**
             version.json
             controls.json
+            engine-version.txt
           retention-days: 30
           if-no-files-found: warn
