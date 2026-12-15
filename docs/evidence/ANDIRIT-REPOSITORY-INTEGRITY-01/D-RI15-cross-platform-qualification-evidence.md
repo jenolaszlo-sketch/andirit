@@ -3,11 +3,11 @@
 **Commission:** ANDIRIT-REPOSITORY-INTEGRITY-01
 **Platform:** Linux — WSL2, kernel 6.6.114.1-microsoft-standard-WSL2, bash 5.3.9, git 2.53.0
 **Harness:** `tests/repo-integrity/run-witnesses.sh`, identical file, no platform branch
-**Result:** **23 of 23 witnesses passed.**
+**Result:** **28 of 28 witnesses passed.**
 
 ```
-  PASS  RI-01 ... RI-23   (all)
-RESULT: 23 passed, 0 failed
+  PASS  RI-01 ... RI-28   (all)
+RESULT: 28 passed, 0 failed
 ALL MANDATORY WITNESSES PASSED
 ```
 

@@ -32,8 +32,11 @@ fi
 # ---- 2. outgoing-range admission ----------------------------------------
 TOOLS="$REPO/tools/repo-integrity"
 if [ ! -f "$TOOLS/admit-publication.sh" ]; then
-    echo "[repo-integrity] control not installed in this checkout; skipping"
-    exit 0
+    # Fail CLOSED, for the same reason as pre-commit: a hook that exists but
+    # cannot run must not look like a clean pass.
+    echo "[repo-integrity] FATAL: .githooks is installed but tools/repo-integrity is missing." >&2
+    echo "[repo-integrity] Refusing to publish rather than publishing unadmitted." >&2
+    exit 1
 fi
 
 MANIFEST=$(git config --get integrity.manifest 2>/dev/null || true)

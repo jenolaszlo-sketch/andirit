@@ -72,7 +72,7 @@ silent rewrite.
 
 ## 6. Install note for this workstation
 
-`core.hooksPath` points at `C:/Users/Laszlos/.codex/git-identity/hooks`, so
+`core.hooksPath` points at `<external git-identity hooks directory>`, so
 `.git/hooks` is ignored. Installing with:
 
 ```

@@ -39,8 +39,15 @@ fi
 # ---- 2. repository integrity admission ----------------------------------
 TOOLS="$REPO/tools/repo-integrity"
 if [ ! -f "$TOOLS/admit-commit.sh" ]; then
-    echo "[repo-integrity] control not installed in this checkout; skipping"
-    exit 0
+    # Fail CLOSED. An earlier version skipped silently here, which meant any
+    # revision that did not carry the tools - or any checkout where they were
+    # removed - had no commit admission at all while still appearing to be
+    # protected. A hook that exists but cannot run is a broken installation,
+    # and a broken installation must not be indistinguishable from a clean one.
+    echo "[repo-integrity] FATAL: .githooks is installed but tools/repo-integrity is missing." >&2
+    echo "[repo-integrity] Refusing to commit rather than committing unadmitted." >&2
+    echo "[repo-integrity] Restore tools/repo-integrity, or remove .githooks and git config core.hooksPath." >&2
+    exit 1
 fi
 
 MANIFEST=$(git config --get integrity.manifest 2>/dev/null || true)

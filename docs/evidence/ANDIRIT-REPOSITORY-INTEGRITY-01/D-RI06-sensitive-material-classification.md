@@ -6,8 +6,19 @@ This report is sanitized: it records **classifications, counts and digests
 only**. No file content, no credential material, no personal data and no
 proprietary source text appears here or in the local manifests. The per-file
 classification is a local-only artefact:
-`D:\workstation-ops\workstation-toolkit\state\receipts\ANDIRIT-REPOSITORY-INTEGRITY-01\sensitive\sensitive-classification.csv`
+`…/receipts/ANDIRIT-REPOSITORY-INTEGRITY-01/sensitive/sensitive-classification.csv`
 (local path, never committed, never published).
+
+**Redaction applied after independent review.** The first version of this
+commission's evidence committed absolute paths of worktrees and an external
+hooks directory, which exposed the owner's private filesystem topology in a
+**public** repository. Those paths were replaced with placeholders
+(`<disposable-worktree>/…`, `<secondary-checkout>/…`,
+`<external git-identity hooks directory>`). The full paths remain only in the
+local-only receipt set, which is never published. This is recorded because the
+finding was made by the independent reviewer (D-RI16 challenge 3), not by this
+commission's own scan — a second example of why a separate reviewer is worth
+having.
 
 ---
 

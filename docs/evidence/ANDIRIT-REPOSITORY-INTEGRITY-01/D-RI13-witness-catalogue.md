@@ -43,6 +43,14 @@ mandatory witness fails.
 | RI-21 | A commit containing unadmitted change after admission | rejected | proves post-commit reconciliation is not satisfied by a `git commit` exit code |
 | RI-22 | The installed `pre-commit` hook blocks the incident's own pattern | rejected | proves the hook wiring works end to end, not just the control |
 | RI-23 | Post-publication verification detects a mismatched ref | rejected | proves `verify-remote` compares rather than trusting a push |
+| **RI-24** | An add-then-remove range where the **removal is authorized** and only the earlier addition is not | rejected | pins the fix for the range check forgetting every rejection except the last commit's — the defect that admitted the incident's exact shape |
+| **RI-25** | Empty outgoing range, but the tree carries a protected path | rejected | pins the fix for the hosted control being inert: in CI the range is always empty, so the tree check must not be conditional on it |
+| **RI-26** | A manifest written with **CRLF** line endings | rejected | pins the fix for a trailing carriage return silently disabling the rule on that line |
+| **RI-27** | `fixtures/`, `scratch-cc/` and `scratch-pub/` under the default policy | rejected | pins the default policy covering every known owner directory, not only the two named in the original incident |
+| **RI-28** | A hook installed while its `tools/repo-integrity` directory is missing | rejected | pins fail-closed behaviour for a broken installation |
+
+Witnesses RI-24 through RI-28 were added because the **independent review**
+(D-RI16) reproduced five specific bypasses. Four of them were real.
 
 ## 3. Defects the witnesses caught during development
 
@@ -61,3 +69,21 @@ Recorded because a witness that has never caught anything is not yet evidence:
 
 Defect 3 is the one that matters most: it is precisely the failure the control
 exists to prevent, and it was silent.
+
+### 3b. Defects found by the independent review (D-RI16)
+
+| # | Defect | Found by |
+|---|---|---|
+| 11 | The range check reset its rejection flag per commit, so **only the last commit's verdict survived** and an add-then-remove range was admitted | the independent review, §4.1 |
+| 12 | The tree-level check was skipped on an empty outgoing range, so in hosted CI — where the range is always empty — it **never ran**, making the hosted control inert | the independent review, §4.2 |
+| 13 | A CRLF manifest line silently disabled the rule on that line | the independent review, §4.3 |
+| 14 | `scratch-pub/` (385 owner files) was admitted by the default policy | the independent review, §1.1 |
+| 15 | The hooks failed open when the tools directory was absent | the independent review, §1.3 |
+| 16 | Absolute paths and private filesystem topology were committed to a public repository | the independent review, §3 |
+
+Defects 3 and 11 are the two that matter most: both are precisely the failure the
+control exists to prevent, and both were silent. Defect 3 was caught by a witness;
+defect 11 was caught only by an independent reviewer reading the code with fresh
+eyes. That asymmetry is the argument for commissioning a review rather than
+assuming one, and it is why D-RI16 now carries the independent review rather than
+an in-session self-assessment.

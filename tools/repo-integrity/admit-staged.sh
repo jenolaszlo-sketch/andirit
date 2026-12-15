@@ -58,16 +58,20 @@ fi
 GI_STAGED_ALL=$(git diff --cached --name-only -z 2>/dev/null | tr '\0' '\n')
 GI_STAGED_NONWS=$(git diff --cached --ignore-all-space --name-only -z 2>/dev/null | tr '\0' '\n')
 
+# Staged payload size, in ONE git process for the whole population.
+# The previous per-path `git cat-file -s` loop spawned a process per staged file,
+# which at incident scale (2,315 files) was the dominant cost of the control.
+# `git cat-file --batch-check` answers every blob's size in a single process.
 STAGED_BYTES=0
-while IFS= read -r -d '' path; do
-    [ -n "$path" ] || continue
-    if git rev-parse --verify -q HEAD >/dev/null 2>&1; then
-        sz=$(git cat-file -s ":$path" 2>/dev/null || echo 0)
-    else
-        sz=$(git cat-file -s ":$path" 2>/dev/null || echo 0)
-    fi
-    STAGED_BYTES=$((STAGED_BYTES + ${sz:-0}))
-done < <(git diff --cached --name-only -z 2>/dev/null)
+if git diff --cached --name-only -z 2>/dev/null | grep -q .; then
+    STAGED_BYTES=$(git diff --cached --name-only -z 2>/dev/null |
+        tr '\0' '\n' |
+        while IFS= read -r p; do
+            [ -n "$p" ] && printf ':%s\n' "$p"
+        done |
+        git cat-file --batch-check='%(objectsize)' 2>/dev/null |
+        awk '{ s += $1 } END { printf "%d", s + 0 }')
+fi
 
 printf '[staged-file admission] commission=%s strict-scope=%s\n' "$GI_COMMISSION" "$GI_STRICT_SCOPE"
 

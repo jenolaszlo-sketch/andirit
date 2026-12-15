@@ -71,8 +71,24 @@ case "$MODE" in
         # control would report "nothing outgoing" for a defective push. HEAD
         # must precede --not. Witness RI-14 exists to keep this true.
         COMMITS=$(git rev-list --reverse "$HEAD_REV" --not --remotes 2>/dev/null)
+
+        # The tree-level check runs UNCONDITIONALLY, including when the outgoing
+        # range is empty. That empty case is the normal hosted-CI state: after
+        # actions/checkout, origin/<branch> == HEAD, so the range is always
+        # empty, and skipping the tree check there made the hosted control
+        # inert - it reported "nothing outgoing" and exited 0 while the
+        # published tree still carried protected owner paths. Witness RI-25
+        # exists to keep this from regressing.
+        PUBLISHED_PROTECTED=$(gi_protected_in_tree "$HEAD_REV")
+        if [ -n "$PUBLISHED_PROTECTED" ]; then
+            n=$(printf '%s\n' "$PUBLISHED_PROTECTED" | wc -l | tr -d ' ')
+            printf '[publication admission] REJECTED - the tree to be published contains %s protected owner path(s), e.g.:\n' "$n"
+            printf '%s\n' "$PUBLISHED_PROTECTED" | head -n 5 | while IFS= read -r p; do printf '    %s\n' "$p"; done
+            exit 1
+        fi
+
         if [ -z "$COMMITS" ]; then
-            printf '[publication admission] OUTCOME: NOTHING OUTGOING (HEAD is already on every remote)\n'
+            printf '[publication admission] OUTCOME: NOTHING OUTGOING (HEAD is already on every remote; tree-level protected-path check passed)\n'
             exit 0
         fi
 
@@ -83,7 +99,12 @@ case "$MODE" in
         printf '[publication admission] commission=%s strict-scope=%s outgoing-commits=%s\n' \
             "$GI_COMMISSION" "$GI_STRICT_SCOPE" "$COUNT"
 
-        GI_REJECTED=0
+        # Rejections accumulate across the WHOLE range. gi_consume_name_status resets
+        # its own per-call flag, so per-commit verdicts would otherwise be
+        # discarded and only the final commit's rejection would survive - which
+        # is exactly how an add-then-remove pair slipped through. Witness RI-24
+        # exists to keep this true.
+        GI_RANGE_REJECTED=0
         GI_ENTRY_COUNT=0
         GI_WHITESPACE_ONLY_NAMES=""
         GI_BYTES=0
@@ -94,20 +115,14 @@ case "$MODE" in
             fi
             printf '  -- commit %s --\n' "${c:0:10}"
             gi_consume_name_status < <(git show --name-status -z --format= "$c" 2>/dev/null)
+            if [ "$GI_REJECTED" -ne 0 ]; then
+                GI_RANGE_REJECTED=1
+                printf '  (commit %s contains unadmitted content; the range is rejected)\n' "${c:0:10}"
+            fi
         done <<< "$COMMITS"
 
-        # Belt and braces: the tree about to be published must not carry protected
-        # owner assets that are not already tracked at the baseline.
-        PUBLISHED_PROTECTED=$(gi_protected_in_tree "$HEAD_REV")
-        if [ -n "$PUBLISHED_PROTECTED" ]; then
-            n=$(printf '%s\n' "$PUBLISHED_PROTECTED" | wc -l | tr -d ' ')
-            printf '[publication admission] REJECTED - the tree to be published contains %s protected owner path(s), e.g.:\n' "$n"
-            printf '%s\n' "$PUBLISHED_PROTECTED" | head -n 5 | while IFS= read -r p; do printf '    %s\n' "$p"; done
-            exit 1
-        fi
-
-        if [ "$GI_REJECTED" -ne 0 ]; then
-            printf '[publication admission] OUTCOME: REJECTED (%s commits examined)\n' "$COUNT"
+        if [ "$GI_RANGE_REJECTED" -ne 0 ]; then
+            printf '[publication admission] OUTCOME: REJECTED (%s commits examined, at least one contains unadmitted content)\n' "$COUNT"
             exit 1
         fi
         printf '[publication admission] OUTCOME: ADMITTED (%s commits examined)\n' "$COUNT"

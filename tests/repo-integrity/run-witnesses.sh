@@ -454,9 +454,128 @@ w_ri23() {
 echo '================================================================'
 echo 'ANDIRIT-REPOSITORY-INTEGRITY-01 - executable qualification witnesses'
 echo '================================================================'
+# ================================================================== RI-24
+w_ri24() {
+    # The range check must hold a rejection from an EARLIER commit even when the
+    # LAST commit is entirely clean. This is the shape the first implementation
+    # admitted: gi_consume_name_status resets its per-call flag, so only the
+    # final commit's verdict survived. Constructed so that commit 2 authorizes
+    # the removal, leaving ONLY commit 1's addition unauthorized.
+    local d base rc manifest
+    d=$(newrepo ri24); base=$(git -C "$d" rev-parse HEAD)
+    remote="$d/remote.git"; git init -q --bare "$remote"
+    git -C "$d" remote add origin "$remote"
+    git -C "$d" push -q origin main
+    manifest="$d/commission.txt"
+    {
+        echo 'commission RI-WITNESS'
+        echo "baseline $base"
+        echo 'authorized-add src/*'
+        echo 'authorized-modify src/*'
+        echo 'authorized-delete fixtures/*'
+        echo 'protected fixtures/*'
+    } > "$manifest"
+    mkdir -p "$d/fixtures"
+    printf 'owner\n' > "$d/fixtures/asset.txt"
+    git -C "$d" add fixtures/asset.txt
+    git -C "$d" commit -q -m 'commit 1: adds a protected owner path'
+    git -C "$d" rm -q fixtures/asset.txt
+    git -C "$d" commit -q -m 'commit 2: removes it again, and is authorized to'
+    local pubrc
+    pubrc=$( cd "$d" && bash "$ADMIT_PUB" check --manifest "$manifest" >/dev/null 2>&1; echo $? )
+    verdict RI-24 'rejected' "$([ "$pubrc" = 1 ] && echo rejected || echo "admitted($pubrc)")" \
+        "publication exit=$pubrc; commit 2 is clean, commit 1 is not - the range is still rejected"
+    cleanup "$d"
+}
+
+# ================================================================== RI-25
+w_ri25() {
+    # The tree-level protected-path check must run even when the outgoing range
+    # is EMPTY. After actions/checkout the remote-tracking ref equals HEAD, so
+    # the range is always empty in hosted CI; skipping the tree check there made
+    # the hosted control inert while the published tree still carried owner
+    # assets.
+    local d base rc
+    d=$(newrepo ri25); base=$(git -C "$d" rev-parse HEAD)
+    remote="$d/remote.git"; git init -q --bare "$remote"
+    git -C "$d" remote add origin "$remote"
+    git -C "$d" push -q origin main
+    # advance the remote-tracking ref to HEAD so the outgoing range is empty
+    mkdir -p "$d/fixtures"
+    printf 'owner\n' > "$d/fixtures/already-published.txt"
+    git -C "$d" add fixtures/already-published.txt
+    git -C "$d" -c core.hooksPath="$d/no-hooks" commit -q -m 'defective content already on the remote'
+    git -C "$d" update-ref refs/remotes/origin/main HEAD
+    local out pubrc
+    out=$( cd "$d" && bash "$ADMIT_PUB" check --default-policy 2>&1 )
+    pubrc=$?
+    verdict RI-25 'rejected' "$([ "$pubrc" = 1 ] && echo rejected || echo "admitted($pubrc)")" \
+        "publication exit=$pubrc; empty range but the tree carries a protected path -> $(printf '%s' "$out" | grep -c 'protected owner path') protected finding(s)"
+    cleanup "$d"
+}
+
+# ================================================================== RI-26
+w_ri26() {
+    # A manifest written with CRLF line endings must not silently disable the
+    # rule on that line. A trailing carriage release on 'protected fixtures/*\r'
+    # made the pattern match nothing.
+    local d base rc
+    d=$(newrepo ri26); base=$(git -C "$d" rev-parse HEAD)
+    # write the manifest with CRLF line endings, exactly as an editor on Windows would
+    printf 'commission RI-WITNESS\r\nbaseline %s\r\nauthorized-modify src/*\r\nprotected fixtures/*\r\n' "$base" > "$d/crlf.txt"
+    mkdir -p "$d/fixtures"
+    printf 'owner\n' > "$d/fixtures/asset.txt"
+    printf 'changed\n' > "$d/src/Seed.cs"
+    git -C "$d" add fixtures/asset.txt src/Seed.cs
+    rc=$( cd "$d" && bash "$ADMIT_STAGED" --manifest "$d/crlf.txt" >/dev/null 2>&1; echo $? )
+    verdict RI-26 'rejected' "$([ "$rc" = 1 ] && echo rejected || echo "admitted($rc)")" \
+        "exit=$rc; CRLF manifest must still classify fixtures/asset.txt as protected"
+    cleanup "$d"
+}
+
+# ================================================================== RI-27
+w_ri27() {
+    # The default policy must protect every known owner directory, not only the
+    # two named in the original incident. scratch-pub/ appeared mid-commission
+    # with 385 owner files and was admitted by the default policy until it was
+    # added to the deny-list.
+    local d base rc
+    d=$(newrepo ri27); base=$(git -C "$d" rev-parse HEAD)
+    for dir in fixtures scratch-cc scratch-pub; do
+        mkdir -p "$d/$dir"
+        printf 'owner\n' > "$d/$dir/asset.txt"
+        git -C "$d" add "$dir/asset.txt"
+    done
+    rc=$( cd "$d" && bash "$ADMIT_STAGED" --default-policy >/dev/null 2>&1; echo $? )
+    verdict RI-27 'rejected' "$([ "$rc" = 1 ] && echo rejected || echo "admitted($rc)")" \
+        "exit=$rc; fixtures/, scratch-cc/ and scratch-pub/ all protected by the default policy"
+    cleanup "$d"
+}
+
+# ================================================================== RI-28
+w_ri28() {
+    # A hook that exists but whose tools are missing must FAIL CLOSED, not skip.
+    # The earlier version printed "control not installed" and exited 0, so a
+    # revision without the tools had no admission while appearing protected.
+    local d base rc
+    d=$(newrepo ri28); base=$(git -C "$d" rev-parse HEAD)
+    mkdir -p "$d/.githooks"
+    cp "$TESTS_DIR/../../.githooks/pre-commit" "$d/.githooks/"
+    printf 'chained_hooks_path=\n' > "$d/.githooks/integrity-hooks.conf"
+    # deliberately DO NOT copy tools/repo-integrity
+    git -C "$d" config core.hooksPath "$d/.githooks"
+    mkdir -p "$d/fixtures"
+    printf 'owner\n' > "$d/fixtures/asset.txt"
+    git -C "$d" add fixtures/asset.txt
+    rc=$( cd "$d" && git commit -m 'defective pattern' >/dev/null 2>&1; echo $? )
+    verdict RI-28 'rejected' "$([ "$rc" != 0 ] && echo rejected || echo admitted)" \
+        "pre-commit exit=$rc with the tools absent; commit created=$([ "$rc" = 0 ] && echo YES || echo no)"
+    cleanup "$d"
+}
+
 for w in w_ri01 w_ri02 w_ri03 w_ri04 w_ri05 w_ri06 w_ri07 w_ri08 w_ri09 w_ri10 \
          w_ri11 w_ri12 w_ri13 w_ri14 w_ri15 w_ri16 w_ri17 w_ri18 w_ri19 w_ri20 \
-         w_ri21 w_ri22 w_ri23; do
+         w_ri21 w_ri22 w_ri23 w_ri24 w_ri25 w_ri26 w_ri27 w_ri28; do
     "$w"
 done
 

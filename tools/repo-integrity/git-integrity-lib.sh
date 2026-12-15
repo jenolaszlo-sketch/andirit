@@ -96,11 +96,6 @@ gi_split_by_regex() {
     fi
 }
 
-gi_paths_field() {
-    # stdin = "path<US>field" lines ; prints the field
-    tr '\037' '\n' | sed -n '2p'
-}
-
 gi_pair_field() {
     # stdin = lines of "path<TAB>field" ; prints the paths whose field matches
     # (or does not match) the regex in $1
@@ -196,6 +191,11 @@ gi_load_manifest() {
         esac
         key="${line%% *}"
         value="${line#* }"
+        # A manifest written with CRLF line endings would otherwise leave a
+        # trailing carriage return on every pattern, so 'protected fixtures/*\r'
+        # would silently match nothing and the rule would be disabled. Reproduced
+        # and fixed; witness RI-26 keeps it fixed.
+        value="${value%$'\r'}"
         [ -n "$value" ] || gi_fatal "manifest line $lineno has an empty value: '$line'"
         case "$value" in
             ' '*) gi_fatal "manifest line $lineno has a blank-prefixed value: '$line'" ;;
@@ -253,7 +253,7 @@ gi_load_default_policy() {
     GI_LIMIT_BYTES=5000000
     GI_STRICT_SCOPE=no
     GI_ADD=(); GI_MODIFY=(); GI_DELETE=(); GI_ALLOW_WS=()
-    GI_PROTECTED=("fixtures/*" "scratch-cc/*")
+    GI_PROTECTED=("fixtures/*" "scratch-cc/*" "scratch-pub/*")
     GI_FORBIDDEN_EXT=(.pfx .p12 .key .pem .crt .cer .der .jks .keystore .ppk .kdbx .asc .p8 .ovpn .env)
     GI_FORBIDDEN_NAME=('*secret*' '*token*' '*credential*' '*password*' 'id_rsa*' 'id_ed25519*' '*.env' '.netrc' '.npmrc' '.pypirc')
 }

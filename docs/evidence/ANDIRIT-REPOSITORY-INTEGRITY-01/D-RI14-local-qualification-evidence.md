@@ -3,7 +3,7 @@
 **Commission:** ANDIRIT-REPOSITORY-INTEGRITY-01
 **Platform:** Windows, Git bash 5.3.15 (cygwin), git 2.55.0.windows.3
 **Harness:** `tests/repo-integrity/run-witnesses.sh`
-**Result:** **23 of 23 witnesses passed.**
+**Result:** **28 of 28 witnesses passed.**
 
 ```
 ================================================================
@@ -13,9 +13,10 @@ ANDIRIT-REPOSITORY-INTEGRITY-01 - executable qualification witnesses
   PASS  RI-06   PASS  RI-07   PASS  RI-08   PASS  RI-09   PASS  RI-10
   PASS  RI-11   PASS  RI-12   PASS  RI-13   PASS  RI-14   PASS  RI-15
   PASS  RI-16   PASS  RI-17   PASS  RI-18   PASS  RI-19   PASS  RI-20
-  PASS  RI-21   PASS  RI-22   PASS  RI-23
+  PASS  RI-21   PASS  RI-22   PASS  RI-23   PASS  RI-24
+  PASS  RI-25   PASS  RI-26   PASS  RI-27   PASS  RI-28
 ----------------------------------------------------------------
-RESULT: 23 passed, 0 failed
+RESULT: 28 passed, 0 failed
 ALL MANDATORY WITNESSES PASSED
 ```
 
@@ -36,9 +37,25 @@ real defective commit.
 | `admit-commit.sh reconcile --commit 5d0c767` (the corrective commit) | **REJECTED** — unauthorized deletions, exit 1 | — |
 | `admit-commit.sh reconcile --commit 374375a` (this commission's own commit) | **RECONCILED** — 12 admitted entries, 12 in the commit, exit 0 | 5.33 s |
 | `admit-publication.sh check --default-policy` | ADMITTED, exit 0 | 3.1 s |
+| `admit-publication.sh check --default-policy --head <defective commit>` | **REJECTED** — protected owner paths in the tree, exit 1 | **1.43 s** |
 
 **The defective commit is rejected by the control that did not exist when it was
-created.** That is the acceptance criterion that matters.
+created** — through the tree-level check, which is the path hosted CI actually
+takes. That is the acceptance criterion that matters.
+
+## 1a. Two further defects found by the independent review and fixed
+
+The independent reviewer (D-RI16) reproduced two defects that invalidated the
+commission's central claim. Both are fixed, and each now has a witness:
+
+| Defect | Effect | Fix | Witness |
+|---|---|---|---|
+| The range check reset its rejection flag per commit, so **only the last commit's verdict survived** | an add-then-remove range was **admitted** | rejections accumulate across the whole range | RI-24 |
+| `check` exited 0 on an empty outgoing range **before** the tree check | in hosted CI the range is *always* empty, so the tree check **never ran** and the hosted control was inert | the tree check runs unconditionally | RI-25 |
+
+Timings after the fixes: ordinary staged admission **1.61 s**, reconciliation of
+this commission's commit **2.40 s**, and the defective-commit tree check
+**1.43 s**.
 
 ## 2. Performance, and why it is recorded
 

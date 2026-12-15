@@ -88,17 +88,17 @@ as local exposure retention.
 | Path | HEAD | Branch |
 |---|---|---|
 | `D:/projects/Andirit` | `76ec7b6` | `main` |
-| `C:/Users/Laszlos/source/repos/Solo/andirit-consolidation-readme-01` | `4ef34b5` | detached |
-| `C:/Users/Laszlos/source/repos/Solo/andirit-verse-impl-01-work` | `82367aa` | `codex/andirit-verse-impl-01` |
-| `D:/m54b-stage6/baseline-wt` | `2d1e8ec` | detached |
-| `D:/temp/ANDIRIT-CANONICAL-VERIFY` | `1a27331` | detached |
-| `D:/temp/ANDIRIT-LANGUAGE-REGISTRY-ACCEPT-01/qualification` | `8aa9e3f` | detached |
-| `D:/temp/ANDIRIT-REFRESH-ACCEPT-01/integration` | `05db29c` | detached |
-| `D:/temp/ANDIRIT-REFRESH-PROD-01/worktree` | `05db29c` | `feat/andirit-refresh-prod-01` |
-| `D:/temp/ANDIRIT-REFRESH-QUAL-01/candidate` | `05db29c` | detached |
-| `D:/temp/ANDIRIT-VERSE-REM-01-WIN/linux` | `400f8ca` | detached |
-| `D:/temp/ANDIRIT-VERSE-REM-01-WIN/rejected` | `82367aa` | detached |
-| `D:/temp/ANDIRIT-VERSE-REM-01-WIN/repo` | `400f8ca` | `remediation/andirit-verse-rem-01` |
+| `<secondary-checkout>/andirit-consolidation-readme-01` | `4ef34b5` | detached |
+| `<secondary-checkout>/andirit-verse-impl-01-work` | `82367aa` | `codex/andirit-verse-impl-01` |
+| `<disposable-worktree>/baseline-wt` | `2d1e8ec` | detached |
+| `<disposable-worktree>/ANDIRIT-CANONICAL-VERIFY` | `1a27331` | detached |
+| `<disposable-worktree>/language-registry-accept` | `8aa9e3f` | detached |
+| `<disposable-worktree>/refresh-accept` | `05db29c` | detached |
+| `<disposable-worktree>/refresh-prod` | `05db29c` | `feat/andirit-refresh-prod-01` |
+| `<disposable-worktree>/refresh-qual` | `05db29c` | detached |
+| `<disposable-worktree>/verse-rem/linux` | `400f8ca` | detached |
+| `<disposable-worktree>/verse-rem/rejected` | `82367aa` | detached |
+| `<disposable-worktree>/verse-rem/repo` | `400f8ca` | `remediation/andirit-verse-rem-01` |
 
 Three worktrees other than the primary carry pre-existing dirty state
 (`baseline-wt` 12 entries, `ANDIRIT-CANONICAL-VERIFY` 11, `.../rejected` 20).
@@ -123,7 +123,7 @@ had to be made forward and why this commission makes no history rewrite.
 | Setting | Source | Value |
 |---|---|---|
 | `core.autocrlf` | system gitconfig | **true** |
-| `core.hooksPath` | `C:/Users/Laszlos/.codex/git-identity/hooks.gitconfig` | points outside the repository |
+| `core.hooksPath` | `<external git-identity hooks directory>.gitconfig` | points outside the repository |
 | `core.filemode` | local | false |
 | `core.ignorecase` | local | true |
 | Local (non-sample) hooks in `.git/hooks` | — | **none** |

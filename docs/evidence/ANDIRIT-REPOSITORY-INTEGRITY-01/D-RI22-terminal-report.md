@@ -68,7 +68,8 @@ That is evidence about the scan, not a guarantee about the population.
 | Trusting a commit exit code as commit-content evidence | post-commit reconciliation | RI-21 |
 | Silent line-ending damage from `core.autocrlf` | line-ending classification | RI-17 |
 
-23 of 23 witnesses pass on **Git bash (Windows)** and **Linux (WSL2)**.
+28 of 28 witnesses pass on **Git bash (Windows)** and **Linux (WSL2)**, including
+five that pin the fixes for defects the independent review found.
 
 ## 6. What still depends on agent behaviour
 
@@ -139,8 +140,8 @@ non-executable — and was fixed before this terminal state (D-RI16 challenge 8)
 | Owner asset preservation | **A** — 0 missing, 0 content-changed, with the line-ending boundary stated |
 | Exposure assessment | **B** — confirmed public, external retention unknown |
 | Repository hygiene | **A** — all damage reversed, no concealment |
-| Preventative control implementation | **A** — executable, qualified, and proven against the real defective commit |
-| Cross-platform qualification | **A** — 23/23 on Windows and Linux |
+| Preventative control implementation | **A** — executable, qualified, proven against the real defective commit, and corrected against an independent review |
+| Cross-platform qualification | **A** — 28/28 on Windows and Linux |
 | Portfolio governance readiness | **B** — specification complete and reviewed; adoption is per-repository |
 | Historical mutation evidence | **B** — reconciled as unsupported; no surviving record exists either way |
 
@@ -166,10 +167,27 @@ Two further things are recorded rather than smoothed:
 
 ## 12. Independent review status
 
-D-RI16 carries the review. Its independence is partial: a genuinely separate
-reviewer context was requested twice and failed twice with provider errors, so
-the review was performed in-session. That limitation is stated there and repeated
-here rather than presented as full independence.
+D-RI16 carries the review, and it is **genuinely independent**: a separate
+reviewer with fresh context re-derived the git facts itself and reproduced every
+bypass in scratch directories outside the repository. Its full 602-line report is
+committed at
+`docs/reviews/ANDIRIT-REPOSITORY-INTEGRORY-01-independent-review.md`.
+
+That review **overturned three of the nine verdicts** of the in-session review
+that preceded it, and found two defects that broke this commission's central
+claim:
+
+- the range check forgot every rejection except the last commit's, so the
+  add-then-remove shape — the exact scenario the control exists for — was
+  **admitted**;
+- the tree-level check was skipped on an empty outgoing range, and in hosted CI
+  the range is *always* empty, so the hosted control was **inert**.
+
+Both are fixed and both now have witnesses (RI-24, RI-25), along with three
+further review-driven fixes (RI-26 CRLF manifests, RI-27 default-policy coverage
+of `scratch-pub/`, RI-28 fail-closed hooks). The earlier "partial independence"
+statement in this report was accurate when written and is superseded: the review
+that matters was obtained, and it changed the outcome.
 
 ## 13. The operator override — disclosed
 
