@@ -80,3 +80,46 @@ guarded by regression witnesses in
 | `ConfigurationWitnesses.cs` | the shipped `appsettings.json` reaches the build output and names no absolute path |
 
 Keep them passing, and prove a new witness fails before you fix a new defect.
+
+## 5. Repository integrity — mandatory agent rules
+
+Established by `ANDIRIT-REPOSITORY-INTEGRITY-01`, whose incident was an agent's
+broad `git add -A` committing 2,315 pre-existing owner files to a **public**
+repository. The executable controls are in `tools/repo-integrity/` and run from
+`.githooks/`; the hosted workflow `.github/workflows/repo-integrity.yml` re-applies
+them on every push. The workstation-level instruction files remain authoritative;
+nothing here overrides them.
+
+1. **No Git worktrees.** Do not create one. The twelve pre-existing worktrees
+   are protected: never remove, prune, move or re-create them.
+2. **Single active workstream.** Work in the primary checkout. A branch other
+   than `main` requires explicit commission authorization.
+3. **Owner files are property, never material.** Anything untracked, modified or
+   staged that you did not create belongs to the owner. Do not stage, delete,
+   move, rename, normalize, relocate or tidy it. `fixtures/` and `scratch-cc/`
+   are protected paths; the controls reject any staged change under them.
+4. **Stage explicitly, by path.** Never `git add -A`, `git add .`,
+   `git commit -a` or any equivalent indiscriminate mechanism. Name every file
+   you intend to commit.
+5. **Commit admission is mandatory.** Before committing run
+   `bash tools/repo-integrity/admit-commit.sh admit --manifest <manifest>`, or
+   `admit-staged.sh --default-policy` when no commission manifest is configured.
+   A rejection means stop and re-scope; it never means bypass.
+6. **Post-commit reconciliation is mandatory.** After committing run
+   `admit-commit.sh reconcile`. A successful `git commit` exit code is not
+   evidence that the commit contains what you intended.
+7. **Outgoing-range verification is mandatory.** Before pushing run
+   `admit-publication.sh check`. It examines the whole outgoing range, so an
+   earlier commit that added unauthorized content is rejected even when a later
+   commit removed it.
+8. **Verify publication after the fact.** After pushing run
+   `admit-publication.sh verify-remote`. A push exit code is not publication
+   evidence.
+9. **No unauthorized history rewriting.** Never force-push, never
+   `git reset --hard` to escape a mistake, never rewrite published history, and
+   never use a temporary Git index to work around repository safeguards. Correct
+   a mistake forward in a new commit and disclose it.
+10. **Escalate incidents.** If unauthorized content was committed or pushed:
+    stop, preserve the working tree exactly as it is, record the facts, and
+    report before taking any corrective action. History rewriting, credential
+    rotation, visibility and protection changes are owner decisions.

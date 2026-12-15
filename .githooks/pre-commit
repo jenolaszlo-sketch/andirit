@@ -1,0 +1,54 @@
+#!/bin/sh
+# .githooks/pre-commit - Andirit repository integrity admission.
+#
+# Two layers, in order:
+#   1. The workstation's pre-existing identity hooks are chained first, so
+#      enabling this control never disables an existing enforcement.
+#   2. Repository integrity admission runs against the staged tree.
+#
+# Admission information selection:
+#   * if `git config integrity.manifest` names a manifest, the strict
+#     commission scope is enforced (fail closed on a missing/malformed file);
+#   * otherwise the narrow default policy runs: protected owner paths
+#     (fixtures/**, scratch-cc/**), forbidden credential-shaped artifacts, and a
+#     population ceiling.
+#
+# This hook is a convenience and an early-warning control. It is NOT a security
+# boundary: it can be bypassed with --no-verify, by deleting this directory, or
+# by changing core.hooksPath. The non-bypassable control is the hosted
+# repository-integrity workflow.
+
+set -u
+
+HOOK_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+REPO=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+
+# ---- 1. chain pre-existing identity hooks -------------------------------
+CONF="$HOOK_DIR/integrity-hooks.conf"
+if [ -f "$CONF" ]; then
+    CHAINED=$(sed -n 's/^chained_hooks_path=//p' "$CONF" | head -n 1)
+    if [ -n "$CHAINED" ] && [ -f "$CHAINED/pre-commit" ]; then
+        if [ -x "$CHAINED/pre-commit" ]; then
+            "$CHAINED/pre-commit" "$@" || exit $?
+        else
+            sh "$CHAINED/pre-commit" "$@" || exit $?
+        fi
+    fi
+fi
+
+# ---- 2. repository integrity admission ----------------------------------
+TOOLS="$REPO/tools/repo-integrity"
+if [ ! -f "$TOOLS/admit-commit.sh" ]; then
+    echo "[repo-integrity] control not installed in this checkout; skipping"
+    exit 0
+fi
+
+MANIFEST=$(git config --get integrity.manifest 2>/dev/null || true)
+
+if [ -n "$MANIFEST" ]; then
+    echo "[repo-integrity] strict commission admission: $MANIFEST"
+    exec bash "$TOOLS/admit-commit.sh" admit --manifest "$MANIFEST"
+fi
+
+echo "[repo-integrity] default-policy admission (no commission manifest configured)"
+exec bash "$TOOLS/admit-staged.sh" --default-policy

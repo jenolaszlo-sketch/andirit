@@ -1,0 +1,64 @@
+#!/bin/sh
+# .githooks/pre-push - Andirit outgoing-range publication admission.
+#
+# Validates every outgoing commit before it leaves the workstation. Unlike a
+# working-tree or final-commit check, this examines the whole outgoing range, so
+# an earlier commit that added unauthorized content is rejected even when a
+# later commit removed it - the exact failure mode of the 2026-12-14 incident,
+# whose correction commit removed the files but left the defective commit in the
+# published history.
+#
+# Bypassable (--no-verify, or by moving core.hooksPath). The hosted
+# repository-integrity workflow is the non-bypassable control.
+
+set -u
+
+HOOK_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+REPO=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+
+# ---- 1. chain pre-existing identity hooks -------------------------------
+CONF="$HOOK_DIR/integrity-hooks.conf"
+if [ -f "$CONF" ]; then
+    CHAINED=$(sed -n 's/^chained_hooks_path=//p' "$CONF" | head -n 1)
+    if [ -n "$CHAINED" ] && [ -f "$CHAINED/pre-push" ]; then
+        if [ -x "$CHAINED/pre-push" ]; then
+            "$CHAINED/pre-push" "$@" || exit $?
+        else
+            sh "$CHAINED/pre-push" "$@" || exit $?
+        fi
+    fi
+fi
+
+# ---- 2. outgoing-range admission ----------------------------------------
+TOOLS="$REPO/tools/repo-integrity"
+if [ ! -f "$TOOLS/admit-publication.sh" ]; then
+    echo "[repo-integrity] control not installed in this checkout; skipping"
+    exit 0
+fi
+
+MANIFEST=$(git config --get integrity.manifest 2>/dev/null || true)
+
+# pre-push protocol: <local ref> <local sha> <remote ref> <remote sha> per line
+zero='0000000000000000000000000000000000000000'
+status=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+    [ -n "${local_ref:-}" ] || continue
+    case "$local_sha" in
+        "$zero"|'')
+            echo "[repo-integrity] ref deletion push ($remote_ref) - not validated, review manually"
+            continue ;;
+    esac
+    case "$remote_ref" in
+        refs/heads/*) branch=${remote_ref#refs/heads/} ;;
+        *) echo "[repo-integrity] non-branch push $remote_ref - not validated"; continue ;;
+    esac
+
+    echo "[repo-integrity] validating outgoing range for $branch (${local_sha:0:10})"
+    if [ -n "$MANIFEST" ]; then
+        bash "$TOOLS/admit-publication.sh" check --manifest "$MANIFEST" --head "$local_sha" --max-commits 200 || status=1
+    else
+        bash "$TOOLS/admit-publication.sh" check --default-policy --head "$local_sha" --max-commits 200 || status=1
+    fi
+done
+
+exit $status

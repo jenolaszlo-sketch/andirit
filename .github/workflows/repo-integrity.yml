@@ -1,0 +1,82 @@
+name: repo-integrity
+
+# Hosted enforcement of Andirit's repository integrity controls.
+#
+# What this workflow is: the control an agent cannot switch off. Local Git hooks
+# are bypassable (--no-verify, deleting .githooks, changing core.hooksPath), so
+# the always-on deny rules are re-applied here on every push and pull request,
+# across both platform families.
+#
+# What it enforces: the default policy - protected owner asset paths
+# (fixtures/**, scratch-cc/**), forbidden credential-shaped artifacts, and a
+# population ceiling. It deliberately does NOT apply any single commission's
+# authorized scope, because that scope is a per-commission decision recorded in
+# a local admission manifest, not repository policy.
+#
+# The qualification witnesses are executed here too, so the controls are proven
+# on hosted runners rather than only on the commissioning workstation.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  admission:
+    name: outgoing-range admission (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Admit the outgoing range (default policy)
+        shell: bash
+        run: |
+          set -uo pipefail
+          echo "== outgoing-range admission, default policy =="
+          bash tools/repo-integrity/admit-publication.sh check \
+            --default-policy \
+            --head HEAD \
+            --max-commits 200
+
+      - name: "Staged-file admission (pull requests: proposed tree)"
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          set -uo pipefail
+          echo "== proposed-tree admission against the PR base =="
+          base="${{ github.event.pull_request.base.sha }}"
+          if git rev-parse --verify -q "$base" >/dev/null 2>&1; then
+            bash tools/repo-integrity/admit-publication.sh check \
+              --default-policy \
+              --head "$base" \
+              --max-commits 1 || true
+          fi
+          bash tools/repo-integrity/admit-staged.sh --default-policy
+
+  witnesses:
+    name: qualification witnesses (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Execute the qualification witnesses
+        shell: bash
+        run: |
+          set -uo pipefail
+          bash tests/repo-integrity/run-witnesses.sh

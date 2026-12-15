@@ -1,0 +1,54 @@
+# Andirit commission admission manifest - TEMPLATE
+#
+# Copy this file to 'admission-manifest.txt' (which is excluded from tracking by
+# .git/info/exclude, so a commission's active scope is never offered for staging)
+# and fill in the baseline commit and the authorized paths for your commission.
+# Point the controls at it with 'git config integrity.manifest <path>'.
+#
+# Grammar (line-based, strictly validated by tools/repo-integrity/git-integrity-lib.sh):
+#   commission <id>
+#   baseline <full 40-hex commit sha>
+#   authorized-add <pattern>       repeatable
+#   authorized-modify <pattern>    repeatable
+#   authorized-delete <pattern>    repeatable
+#   protected <pattern>            repeatable - always rejected if staged
+#   allow-whitespace <pattern>     repeatable - line-ending-only changes allowed
+#   limit-files <positive integer>
+#   limit-bytes <positive integer>
+#   forbidden-ext <space separated extensions>
+#   forbidden-name <space separated patterns>
+#
+# Pattern semantics: '*' matches any run of characters including '/', '?'
+# matches one character, everything else is literal. Comments start with '#'.
+
+commission ANDIRIT-REPOSITORY-INTEGRITY-01
+baseline 76ec7b6ac34bd5ea919c0ec71fbfea20a27094be
+
+# This commission's own deliverables.
+authorized-add tools/repo-integrity/*
+authorized-add .githooks/*
+authorized-add tests/repo-integrity/*
+authorized-add .github/workflows/repo-integrity.yml
+authorized-add docs/evidence/ANDIRIT-REPOSITORY-INTEGRITY-01/*
+authorized-modify AGENTS.md
+authorized-modify .gitignore
+
+# Owner property. Any staged change here is rejected outright. This is the
+# control that the 2026-12-14 incident would have triggered.
+protected fixtures/*
+protected scratch-cc/*
+protected docs/reviews/*
+
+# No deletions are authorized by this commission.
+# (An 'authorized-delete' line would grant them.)
+
+# Nothing here needs a line-ending-only change; such changes are rejected
+# unless listed below. The seven .gitattributes files damaged by the
+# predecessor's temporary index are deliberately NOT listed, because they were
+# restored, not re-modified.
+
+limit-files 40
+limit-bytes 4000000
+
+forbidden-ext .pfx .p12 .key .pem .crt .cer .der .jks .keystore .ppk .kdbx .asc .p8 .ovpn .env
+forbidden-name *secret* *token* *credential* *password* id_rsa* id_ed25519* *.env .netrc .npmrc .pypirc
