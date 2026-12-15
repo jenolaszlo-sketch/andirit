@@ -26,24 +26,34 @@ dotnet src/Andirit.Mcp.Server/bin/Release/net10.0/Andirit.Mcp.Server.dll
 Recommended scoping for this repository: register `src` and `tests` as two
 repositories rather than the repository root (see section 11 Limitations).
 
-### Tool-package route (canonical, unpublished)
+### Tool-package route (published)
 
-The server also ships as a .NET tool package, `Andirit.Mcp.Server`, which installs the
-command `andirit-mcp`. The package is **not published on any public feed** (verified absent
-from nuget.org at canonical integration, `fbd9e0676ae3b08fbed6c2b43d513c0d84b38614`).
-Operators with the canonical checkout can install it into an isolated tool directory from a
-local feed built from the same source:
+The server ships as a .NET tool package, `Andirit.Mcp.Server`, which installs the command
+`andirit-mcp`. It is **published on nuget.org** (first public version `0.2.0-preview.9`,
+published from canonical `0b69a84` by `ANDIRIT-MCP-PUBLICATION-01`):
 
 ```powershell
-dotnet pack src/Andirit.Mcp.Server/Andirit.Mcp.Server.csproj -c Release -o <local-feed>
-dotnet tool install --tool-path <isolated-tool-dir> --add-source <local-feed> --version 0.2.0-preview.9 Andirit.Mcp.Server
-<isolated-tool-dir>\andirit-mcp
+# install (latest)
+dotnet tool install --global Andirit.Mcp.Server
+# install version-pinned
+dotnet tool install --global Andirit.Mcp.Server --version 0.2.0-preview.9
+# upgrade / uninstall
+dotnet tool update --global Andirit.Mcp.Server
+dotnet tool uninstall --global Andirit.Mcp.Server
+andirit-mcp
 ```
 
-Point client `command` entries at the installed `andirit-mcp` executable instead of the
-build-output DLL when the tool route is used. The installed payload was qualified on this
-revision on Windows x64 and on Linux (WSL2 x64). Public publication, release tagging and
-GitHub releases are **not** established and remain an owner decision.
+Linux/macOS: the same commands (`dotnet tool install --global Andirit.Mcp.Server`); the
+installed command is `~/.dotnet/tools/andirit-mcp` (ensure `~/.dotnet/tools` is on `PATH`).
+Point client `command` entries at the installed `andirit-mcp` executable. The published
+payload was qualified by real installation from nuget.org on Windows x64 and Linux (WSL2 x64)
+at this version (see `docs/evidence/ANDIRIT-MCP-PUBLICATION-01/`).
+
+Troubleshooting: startup diagnostics go to stderr; stdout is protocol-only. If no repositories
+are configured the server logs `No repositories are configured …` on stderr and `status`
+returns an empty list. A configured location that does not exist reports `Uninitialized`.
+Running a server from `bin/Release` build outputs holds file locks — prefer the tool route, or
+disconnect the server before rebuilding.
 
 ## 2. Client configuration
 
