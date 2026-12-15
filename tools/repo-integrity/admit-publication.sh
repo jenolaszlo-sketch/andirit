@@ -96,15 +96,13 @@ case "$MODE" in
             gi_consume_name_status < <(git show --name-status -z --format= "$c" 2>/dev/null)
         done <<< "$COMMITS"
 
-        # Belt and braces: the tree about to be published must not carry a
-        # protected path, even if every individual commit was scoped correctly.
-        PUBLISHED_PROTECTED=$(git ls-tree -r --name-only "$HEAD_REV" 2>/dev/null |
-            while IFS= read -r p; do
-                if gi_any_match "$p" "${GI_PROTECTED[@]}"; then printf '%s\n' "$p"; fi
-            done)
+        # Belt and braces: the tree about to be published must not carry protected
+        # owner assets that are not already tracked at the baseline.
+        PUBLISHED_PROTECTED=$(gi_protected_in_tree "$HEAD_REV")
         if [ -n "$PUBLISHED_PROTECTED" ]; then
-            printf '[publication admission] REJECTED - the tree to be published contains protected owner paths:\n'
-            printf '%s\n' "$PUBLISHED_PROTECTED" | while IFS= read -r p; do printf '  %s\n' "$p"; done
+            n=$(printf '%s\n' "$PUBLISHED_PROTECTED" | wc -l | tr -d ' ')
+            printf '[publication admission] REJECTED - the tree to be published contains %s protected owner path(s), e.g.:\n' "$n"
+            printf '%s\n' "$PUBLISHED_PROTECTED" | head -n 5 | while IFS= read -r p; do printf '    %s\n' "$p"; done
             exit 1
         fi
 

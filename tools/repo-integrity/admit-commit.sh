@@ -92,14 +92,13 @@ case "$MODE" in
             gi_warn "no admission receipt found; reconciliation is against the manifest only"
         fi
 
-        # The committed tree must not contain any protected path.
-        PROTECTED_IN_TREE=$(git ls-tree -r --name-only "$COMMIT" 2>/dev/null |
-            while IFS= read -r p; do
-                if gi_any_match "$p" "${GI_PROTECTED[@]}"; then printf '%s\n' "$p"; fi
-            done)
+        # The committed tree must not contain protected owner assets that are not
+        # already tracked at the admitted baseline.
+        PROTECTED_IN_TREE=$(gi_protected_in_tree "$COMMIT")
         if [ -n "$PROTECTED_IN_TREE" ]; then
-            printf '[commit reconciliation] REJECTED - the committed tree contains protected owner paths:\n'
-            printf '%s\n' "$PROTECTED_IN_TREE" | while IFS= read -r p; do printf '  %s\n' "$p"; done
+            n=$(printf '%s\n' "$PROTECTED_IN_TREE" | wc -l | tr -d ' ')
+            printf '[commit reconciliation] REJECTED - the committed tree contains %s protected owner path(s) not tracked at the baseline, e.g.:\n' "$n"
+            printf '%s\n' "$PROTECTED_IN_TREE" | head -n 5 | while IFS= read -r p; do printf '    %s\n' "$p"; done
             exit 1
         fi
 
