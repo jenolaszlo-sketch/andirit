@@ -103,11 +103,33 @@ removal of owner files or worktrees, and deletion of `refs/heads/correction`.
 | Baseline during commission | `0b69a8413e083727943bd39c936e0d931425166d` |
 | Implementation commit | `374375a` (controls, hooks, CI, AGENTS.md) |
 | Evidence commit | `68e75db` (D-RI01..D-RI21 + control corrections) |
-| Local == remote | verified by ref query |
-| Worktrees | 12 pre-existing, none created or touched |
+| Review + disclosure commits | `1ae13bf`, `23545c2` |
+| Terminal commit | `23545c2ad440932a52bcc4b9db2844de94d61beb` |
+| Local == remote | verified by ref query and by post-publication verification |
+| Worktrees | 12 at admission, **4 at the terminal boundary** (reduced by a concurrent commission, not by this one) |
 | Working tree | only untracked owner directories; nothing staged |
 | Tags / packages | none created or modified |
 | Other repositories | none modified |
+
+### Hosted CI on the terminal candidate
+
+| Workflow | Result |
+|---|---|
+| `repo-integrity.yml` (admission on ubuntu + windows, witnesses on ubuntu + windows) | **success** |
+| `ci.yml` ubuntu-latest, windows-latest, pack | **success** |
+| `ci.yml` macos-latest | first run **failed**, rerun **success** |
+
+The macOS failure is recorded rather than omitted: `Andirit.Refresh.Native.Tests.
+NativeOverflow_BoundedAttemptConvergesRegardlessOfOutcome` failed on the first run
+and passed on a re-run of the same commit. That test exercises native filesystem
+watching on a shared runner and is timing-sensitive; the diff of this commission
+over the last fully green run is **nine markdown/`AGENTS.md` files and five
+file-mode-only changes** — no C#, no project file, no build configuration — so
+there is no mechanism by which it could affect that test. Classified as a flaky
+pre-existing test, not a regression, on the evidence of the diff and the green
+re-run. The earlier `repo-integrity.yml` failure (run `49448288204`) was a
+**genuine defect** found by that workflow — the hooks were committed
+non-executable — and was fixed before this terminal state (D-RI16 challenge 8).
 
 ## 10. Per-dimension dispositions
 
