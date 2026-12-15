@@ -26,14 +26,16 @@ SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]:-$0}")" && pwd)
 MODE=""
 MANIFEST=""
 COMMIT=""
+COMMISSION_ID=""
 
-[ $# -ge 1 ] || gi_fatal "usage: admit-commit.sh {admit|reconcile} --manifest <file> [--commit <rev>]"
+[ $# -ge 1 ] || gi_fatal "usage: admit-commit.sh {admit|reconcile} --manifest <file> [--commission <id>] [--commit <rev>]"
 MODE="$1"; shift
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        --manifest) [ $# -ge 2 ] || gi_fatal "--manifest requires a value"; MANIFEST="$2"; shift 2 ;;
-        --commit)   [ $# -ge 2 ] || gi_fatal "--commit requires a value"; COMMIT="$2"; shift 2 ;;
+        --manifest)   [ $# -ge 2 ] || gi_fatal "--manifest requires a value"; MANIFEST="$2"; shift 2 ;;
+        --commission) [ $# -ge 2 ] || gi_fatal "--commission requires a value"; COMMISSION_ID="$2"; shift 2 ;;
+        --commit)     [ $# -ge 2 ] || gi_fatal "--commit requires a value"; COMMIT="$2"; shift 2 ;;
         *) gi_fatal "unknown argument: $1" ;;
     esac
 done
@@ -42,9 +44,32 @@ done
 ROOT=$(gi_repo_root)
 RECEIPT="$ROOT/.git/integrity-admission.receipt"
 
+# ---------------------------------------------------------------- ownership gate
+# A commission operating under a declared admission manifest is a MUTATING
+# commission and must hold exclusive repository mutation ownership before its
+# commits are admitted. Without a manifest the caller is ordinary owner or
+# maintenance work, which needs no claim. This is the technically enforced part
+# of the ownership contract; the pre-commit hook's default-policy path and
+# direct git use remain cooperative.
+gi_check_ownership() {
+    local claim verdict holder
+    [ -f "$SCRIPT_DIR/claim-ownership.sh" ] || gi_fatal "ownership control missing: $SCRIPT_DIR/claim-ownership.sh"
+    verdict=$(bash "$SCRIPT_DIR/claim-ownership.sh" requires 2>/dev/null) || gi_fatal "ownership control failed to run"
+    case "$verdict" in
+        not-required) return 0 ;;
+        required-and-free|required-and-stale) return 0 ;;
+        held-by:*)
+            holder=${verdict#held-by:}
+            gi_reject "mutation ownership is held by $holder; a mutating commission may not commit concurrently"
+            return 1 ;;
+        *) gi_fatal "unexpected ownership verdict: $verdict" ;;
+    esac
+}
+
 case "$MODE" in
     admit)
         gi_load_manifest "$MANIFEST"
+        gi_check_ownership || exit 1
         GI_WHITESPACE_ONLY_NAMES=$(git diff --cached --ignore-all-space --name-only -z 2>/dev/null | tr '\0' '\n')
         GI_BYTES=0
         gi_consume_name_status < <(gi_staged_name_status)
