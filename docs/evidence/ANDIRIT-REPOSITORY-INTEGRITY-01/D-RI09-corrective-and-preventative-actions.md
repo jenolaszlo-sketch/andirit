@@ -57,5 +57,8 @@ Every action has a measurable acceptance criterion and an implementation status.
    deny-list. A commission that needs remote scope enforcement must adopt it
    deliberately.
 4. **Concurrent commissions share this checkout.** `scratch-pub/` appeared
-   during this commission. The protected-path list is by explicit name, so a new
-   scratch directory is not automatically protected — a commission must add it.
+   during this commission, and at 00:37 a concurrent commission retired eight of
+   the twelve worktrees (see D-RI02 §4). The protected-path list is by explicit
+   name, so a new scratch directory is not automatically protected — a commission
+   must add it. Likewise, an inventory taken at admission can be stale by the
+   time the commission ends, so state *when* a fact was true.

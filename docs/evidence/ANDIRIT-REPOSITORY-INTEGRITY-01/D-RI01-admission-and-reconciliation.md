@@ -32,7 +32,7 @@ match       : true
 | 4 | Forward correction removing them from the current tree | `5d0c767`, parent `3697eb2`; tree verified free of both paths | **CONFIRMED** |
 | 5 | Defective commit remains in history | reachable from `main` **and from `origin/main`** (§ D-RI05) | **CONFIRMED, and stronger than reported** |
 | 6 | Seven `.gitattributes` files affected | seven at admission; all line-ending-only; agent-created; restored byte-identically | **CONFIRMED** |
-| 7 | Twelve pre-existing Git worktrees | twelve, none created or removed, none of their refs touched | **CONFIRMED** |
+| 7 | Twelve pre-existing Git worktrees | **twelve at admission**, and this commission created none — but see the correction in D-RI02 §4: a concurrent commission retired eight of them at 00:37 on 2026-12-15, leaving four | **CONFIRMED AS AT ADMISSION, SUPERSEDED BY A CONCURRENT ACTOR** |
 | 8 | No intentional owner-file modifications | 0 of 2,315 published files differs in content; 144 differ in line endings only (§ D-RI03) | **CONFIRMED** |
 | 9 | Remote candidate verified by ref query | performed here independently | **CONFIRMED** |
 | 10 | CI "queueing, outside my control" | run `49399538281` completed **success** (8m29s) afterwards | **CORRECTED — not an open risk** |

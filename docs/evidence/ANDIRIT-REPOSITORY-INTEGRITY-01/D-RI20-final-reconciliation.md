@@ -16,7 +16,9 @@
 | Commission commit | `374375a` (controls, hooks, CI, AGENTS.md) |
 | Evidence commit | this commission's second commit (deliverables D-RI01..D-RI22) |
 | Local == remote | verified by ref query before and after publication |
-| New worktrees | **0** (12 pre-existing, none created, removed, pruned, moved or re-created) |
+| New worktrees | **0** — this commission created none |
+| Worktrees at admission / at the terminal boundary | **12 / 4** — the reduction was made by a **concurrent commission** at 00:37 on 2026-12-15, not by this one (D-RI02 §4). The three worktrees that carried uncommitted work were not removed. |
+| Worktrees removed, pruned, moved or re-created by this commission | **none** |
 | Force-push / history rewrite | **none** |
 | Tags created or moved | **none** |
 | Packages published | **none** |

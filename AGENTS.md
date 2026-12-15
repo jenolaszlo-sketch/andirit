@@ -90,8 +90,10 @@ repository. The executable controls are in `tools/repo-integrity/` and run from
 them on every push. The workstation-level instruction files remain authoritative;
 nothing here overrides them.
 
-1. **No Git worktrees.** Do not create one. The twelve pre-existing worktrees
-   are protected: never remove, prune, move or re-create them.
+1. **No Git worktrees.** Do not create one. Any pre-existing worktrees are
+   protected: never remove, prune, move or re-create them. Do not assume a fixed
+   count — a concurrent commission may have retired some, and a hard-coded number
+   in a rule is wrong the moment the repository changes.
 2. **Single active workstream.** Work in the primary checkout. A branch other
    than `main` requires explicit commission authorization.
 3. **Owner files are property, never material.** Anything untracked, modified or

@@ -66,7 +66,24 @@ as local exposure retention.
 ?? scratch-cc/
 ```
 
-## 4. Worktree inventory (12, all pre-existing, none created or removed)
+## 4. Worktree inventory at admission (12, all pre-existing, none created or removed)
+
+> **CORRECTION recorded during the commission.** At admission there were 12
+> worktrees and this commission created none. **At 00:37–00:39 on 2026-12-15 a
+> concurrent commission working in the same checkout retired eight of them**
+> (its `scratch-pub/retire-safe-worktrees.ps1` and `scratch-pub/worktree-reconcile.csv`
+> carry exactly those timestamps, and the surviving worktree metadata under
+> `.git/worktrees/` was last written at 00:37). This commission ran no worktree
+> command of any kind; the only worktree operation it performed is the read-only
+> `git worktree list` used to take this inventory.
+>
+> The eight removed were all clean at admission. The three that carried
+> uncommitted work — `baseline-wt` (12 entries), `ANDIRIT-CANONICAL-VERIFY` (11)
+> and `.../rejected` (20) — **were not removed and are still present**. No
+> uncommitted work of any commission is known to have been lost.
+>
+> The terminal worktree count is therefore **4**, not 12. Every deliverable in
+> this commission that cites the worktree population cites it *as at admission*.
 
 | Path | HEAD | Branch |
 |---|---|---|
