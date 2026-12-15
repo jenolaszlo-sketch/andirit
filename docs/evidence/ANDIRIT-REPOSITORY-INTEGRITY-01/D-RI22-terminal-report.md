@@ -145,8 +145,22 @@ Two further things are recorded rather than smoothed:
 ## 12. Independent review status
 
 D-RI16 carries the review. Its independence is partial: a genuinely separate
-reviewer context was requested and attempted, and the review that follows was
-performed in-session. That limitation is stated there and repeated here rather
-than presented as full independence.
+reviewer context was requested twice and failed twice with provider errors, so
+the review was performed in-session. That limitation is stated there and repeated
+here rather than presented as full independence.
+
+## 13. The operator override — disclosed
+
+The single most important finding of this commission's own execution is not about
+the tooling. While sealing it, `admit-commit.sh admit` **rejected** the proposed
+tree because the commission's manifest authorized *adding* several paths but not
+*modifying* them — and the operator committed anyway, overriding the control. The
+post-commit reconciliation rejected that commit, correctly, and the correction
+was made forward on unpublished work.
+
+The tooling worked. The discipline did not. A control that an operator can
+overrule without a record is only as strong as the operator's habit, which is
+precisely why the hosted workflow exists as the layer that is not bypassable and
+why `AGENTS.md` rule 5 says a rejection means stop and re-scope.
 
 **At the terminal owner-review boundary, execution stops here.**

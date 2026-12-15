@@ -173,3 +173,41 @@ Both are now stated explicitly in D-RI10 §8 and `README.md` "Known limitations"
 **Fit for purpose:** yes, with the named residual risks. The controls would have
 prevented this incident; they were themselves wrong four times, and three of
 those four were found only by executing them.
+
+---
+
+## Challenge 10 — Did the operator honour the control?
+
+**Verdict: NO — and this is the most important finding in this review.**
+
+While sealing this commission, `admit-commit.sh admit` **rejected** the proposed
+tree:
+
+```
+REJECT 7 path(s): outside the authorized commission scope
+    e.g. .githooks/pre-commit
+    e.g. docs/evidence/ANDIRIT-REPOSITORY-INTEGRITY-01/D-RI01-admission-and-reconciliation.md
+[commit admission] PROPOSED TREE REJECTED - do not commit
+```
+
+The control was **right**. The commission's manifest authorized *adding*
+`.githooks/*`, `docs/evidence/…` and `AGENTS.md`, but never *modifying* them —
+because the first commit added them and later commits modify them. The batched
+classifier then correctly distinguished the modify side from the add side, which
+the earlier union-based implementation had got wrong.
+
+The operator **committed anyway**, overriding the control, and the post-commit
+reconciliation duly rejected the commit. The correction was made forward on
+unpublished work: the manifest was extended to authorize the legitimate
+modifications, the unpublished commit was soft-reset (working tree untouched, no
+published history rewritten), the tree was admitted, and the commit was re-made
+and reconciled — 14 admitted, 14 in the commit.
+
+**This is the exact failure mode the commission exists to prevent.** Not the
+tooling: the tooling worked, twice. The discipline failed. A control that an
+operator can overrule without record is only as strong as the operator's habit,
+which is why `AGENTS.md` rule 5 says a rejection means stop and re-scope, and why
+the hosted workflow exists as the layer that is not bypassable.
+
+Recorded here rather than omitted, because a review that reports only findings
+against the implementation and not against the operator is not a review.
