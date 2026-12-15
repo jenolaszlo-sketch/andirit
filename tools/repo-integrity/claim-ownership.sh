@@ -25,8 +25,8 @@
 # no claim or a complete one.
 #
 # The state lives in the repository's COMMON git directory, so the same physical
-# file is seen by Windows (D:\projects\Andirit\.git) and WSL2
-# (/mnt/d/projects/Andirit/.git). There is deliberately no separate Windows and
+# file is seen by Windows (<repo>\.git) and WSL2
+# (<repo>/.git). There is deliberately no separate Windows and
 # Linux namespace: two shells on the same physical checkout contend for the same
 # file, which is the whole point.
 #
@@ -49,6 +49,8 @@ FORCE_REASON=""
 AUTH_TOKEN=""
 TTL_SECONDS=1800
 REPO_OVERRIDE=""
+REQ_MANIFEST=""
+REQ_COMMISSION=""
 
 usage() {
     sed -n '2,26p' "$0"
@@ -59,15 +61,24 @@ usage() {
 MODE="$1"; shift
 while [ $# -gt 0 ]; do
     case "$1" in
-        --commission)   [ $# -ge 2 ] || gi_fatal "--commission requires a value"; COMMISSION="$2"; shift 2 ;;
+        --commission)   [ $# -ge 2 ] || gi_fatal "--commission requires a value"; COMMISSION="$2"; REQ_COMMISSION="$2"; shift 2 ;;
         --nonce)        [ $# -ge 2 ] || gi_fatal "--nonce requires a value"; NONCE="$2"; shift 2 ;;
         --force)        [ $# -ge 2 ] || gi_fatal "--force requires a reason"; FORCE_REASON="$2"; shift 2 ;;
         --auth)         [ $# -ge 2 ] || gi_fatal "--auth requires a token"; AUTH_TOKEN="$2"; shift 2 ;;
         --ttl)          [ $# -ge 2 ] || gi_fatal "--ttl requires seconds"; TTL_SECONDS="$2"; shift 2 ;;
         --repo)         [ $# -ge 2 ] || gi_fatal "--repo requires a path"; REPO_OVERRIDE="$2"; shift 2 ;;
+        --manifest)     [ $# -ge 2 ] || gi_fatal "--manifest requires a value"; REQ_MANIFEST="$2"; shift 2 ;;
+        --commission)   [ $# -ge 2 ] || gi_fatal "--commission requires a value"; REQ_COMMISSION="$2"; shift 2 ;;
         *) gi_fatal "unknown argument: $1" ;;
     esac
 done
+
+# TTL must be a positive integer. An unvalidated value is written verbatim into
+# the claim, and a later integer test on '30m' errors, which made a live claim
+# look stale and let a rival seize it - exclusivity failed open.
+case "$TTL_SECONDS" in
+    ''|*[!0-9]*|0) gi_fatal "--ttl must be a positive integer number of seconds, got: $TTL_SECONDS" ;;
+esac
 
 # ---------------------------------------------------------------- identity
 detect_platform() {
@@ -316,8 +327,14 @@ case "$MODE" in
         [ -n "$AUTH_TOKEN" ] || gi_fatal "recover requires --auth <owner-authorization-token>"
         [ -n "$FORCE_REASON" ] || gi_fatal "recover requires --force <reason> (owner-authorized, never casual)"
         [ -f "$CLAIM_FILE" ] || { printf '[ownership] nothing to recover\n'; exit 0; }
-        read_claim_snapshot || gi_fatal "the claim could not be read"
-        holder=$(read_field owner)
+        # An unreadable or empty claim file is exactly the case recovery exists
+        # for; fatalling here left the repository wedged with `claim` refusing
+        # and `recover` unable to proceed.
+        if ! read_claim_snapshot; then
+            holder="<unreadable>"
+        else
+            holder=$(read_field owner)
+        fi
         hb=$(current_heartbeat); age=$(age_of "$hb")
         # Owner-authorized recovery is the ONLY path that removes a LIVE claim
         # held by another commission. It is auditable and never silent.
@@ -346,13 +363,19 @@ case "$MODE" in
 
     requires)
         # For admission controls: is a mutating commission permitted?
-        # A commission that configures a manifest is a MUTATING commission and
-        # MUST hold ownership. Without a manifest the caller is ordinary owner or
-        # maintenance work and needs no claim.
-        MF=$(git config --get integrity.manifest 2>/dev/null || true)
-        if [ -z "$MF" ]; then
+        # The manifest is passed as an ARGUMENT, never read from git config:
+        # keying off `git config integrity.manifest` meant a caller could pass
+        # --manifest and still have the gate report 'not-required' by leaving
+        # that config unset - the gate was bypassable by one unset variable.
+        manifest_path="$REQ_MANIFEST" commission_id="$REQ_COMMISSION"
+        if [ -z "$manifest_path" ]; then
+            # No manifest declared by the caller: ordinary owner or maintenance
+            # work, no ownership required.
             printf 'not-required\n'
             exit 0
+        fi
+        if [ ! -f "$manifest_path" ]; then
+            gi_fatal "requires: manifest not found: $manifest_path"
         fi
         if [ ! -f "$CLAIM_FILE" ]; then
             printf 'required-and-free\n'
@@ -370,7 +393,14 @@ case "$MODE" in
             printf 'required-and-stale\n'
             exit 0
         fi
-        printf 'held-by:%s\n' "$(read_field owner)"
+        holder=$(read_field owner)
+        # If the caller named the commission it is admitting, that commission's
+        # own claim is not a conflict.
+        if [ -n "$commission_id" ] && [ "$holder" = "$commission_id" ]; then
+            printf 'held-by-self\n'
+            exit 0
+        fi
+        printf 'held-by:%s\n' "$holder"
         exit 0
         ;;
 

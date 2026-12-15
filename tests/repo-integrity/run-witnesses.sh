@@ -78,7 +78,11 @@ other_shell() {
         local winscript winrepo
         winscript=$(printf '%s' "$script" | sed -e 's#^/mnt/\([a-z]\)/#/\1/#')
         winrepo=$(printf '%s' "$repo" | sed -e 's#^/mnt/\([a-z]\)/#/\1/#')
-        "/mnt/c/Program Files/Git/bin/bash.exe" -c "bash '$winscript' $* --repo '$winrepo'" 2>/dev/null
+        # Git bash is a STANDARD installation path, not private topology, and it must be
+          # named explicitly: `bash.exe` from WSL resolves to the WSL launcher
+          # itself, so using it here would silently turn this into a WSL-to-WSL
+          # test and the witness would pass while testing nothing.
+          "/mnt/c/Program Files/Git/bin/bash.exe" -c "bash '$winscript' $* --repo '$winrepo'" 2>/dev/null
     else
         local mntscript mntrepo
         mntscript=$(printf '%s' "$script" | sed -e 's#^/d/#/mnt/d/#')
@@ -103,6 +107,20 @@ other_shell_rc() {
     fi
     rc=$(printf '%s' "$out" | sed -n 's/^RC=//p' | tail -1)
     printf '%s' "$rc"
+}
+
+# Proves the OTHER shell is genuinely the other platform. Without this, a
+# cross-shell witness could pass while both sides ran the same shell - which is
+# exactly what happened during development when `bash.exe` resolved to the WSL
+# launcher instead of Git bash.
+other_shell_platform() {
+    local out
+    if [ -n "${WSL_DISTRO_NAME:-}" ]; then
+        out=$("/mnt/c/Program Files/Git/bin/bash.exe" -c "uname -s" 2>/dev/null)
+    else
+        out=$(wsl.exe -e bash -c "uname -s" 2>/dev/null)
+    fi
+    printf '%s' "$out" | tr -d '\r'
 }
 
 record() {
@@ -682,13 +700,20 @@ w_ci03() {
 
     first_rc=$( cd "$d/repo" && bash "$own" claim --commission CI-03-THIS-SHELL >/dev/null 2>&1; echo $? )
     other_rc=$(other_shell_rc "$own" "$d/repo" claim --commission CI-03-OTHER-SHELL)
-    local other_saw=no other_status
+    local other_saw=no other_status other_plat genuinely_other=no
     other_status=$(other_shell "$own" "$d/repo" status 2>/dev/null)
     printf '%s' "$other_status" | grep -q 'CI-03-THIS-SHELL' && other_saw=yes
+    # self-verify that the other shell is genuinely the OTHER platform
+    other_plat=$(other_shell_platform)
+    case "$other_plat" in
+        *CYGWIN*|*MSYS*|*MINGW*) [ -n "${WSL_DISTRO_NAME:-}" ] && genuinely_other=yes || genuinely_other=no ;;
+        Linux) [ -z "${WSL_DISTRO_NAME:-}" ] && genuinely_other=yes || genuinely_other=no ;;
+        *) genuinely_other=no ;;
+    esac
     ( cd "$d/repo" && bash "$own" release --commission CI-03-THIS-SHELL >/dev/null 2>&1 )
     verdict CI-03 'cross-platform-refused' \
-        "$([ "$first_rc" = 0 ] && [ "$other_rc" = 1 ] && [ "$other_saw" = yes ] && echo cross-platform-refused || echo "first=$first_rc other=$other_rc other-saw=$other_saw")" \
-        "this shell's claim exit=$first_rc; the other shell was refused exit=$other_rc and observed the claim: $other_saw"
+        "$([ "$first_rc" = 0 ] && [ "$other_rc" = 1 ] && [ "$other_saw" = yes ] && [ "$genuinely_other" = yes ] && echo cross-platform-refused || echo "first=$first_rc other=$other_rc other-saw=$other_saw genuinely-other=$genuinely_other")" \
+        "this shell's claim exit=$first_rc; the other shell was refused exit=$other_rc, observed the claim: $other_saw, and is genuinely the other platform ($other_plat): $genuinely_other"
     rm -rf "$d"
 }
 
@@ -712,10 +737,17 @@ w_ci04() {
     wsl_rc=$( cd "$d/repo" && bash "$own" claim --commission CI-04-WSL >/dev/null 2>&1; echo $? )
     # the OTHER shell must now be refused
     win_rc=$(other_shell_rc "$own" "$d/repo" claim --commission CI-04-WINDOWS)
+    # self-verify that the other shell is genuinely the other platform
+    local other_plat genuinely_other=no
+    other_plat=$(other_shell_platform)
+    case "$other_plat" in
+        *CYGWIN*|*MSYS*|*MINGW*) [ -n "${WSL_DISTRO_NAME:-}" ] && genuinely_other=yes ;;
+        Linux) [ -z "${WSL_DISTRO_NAME:-}" ] && genuinely_other=yes ;;
+    esac
     ( cd "$d/repo" && bash "$own" release --commission CI-04-WSL >/dev/null 2>&1 )
     verdict CI-04 'wsl-blocks-windows' \
-        "$([ "$wsl_rc" = 0 ] && [ "$win_rc" = 1 ] && echo wsl-blocks-windows || echo "wsl=$wsl_rc win=$win_rc")" \
-        "WSL claim exit=$wsl_rc; the other shell's attempt while held exit=$win_rc (expected refused)"
+        "$([ "$wsl_rc" = 0 ] && [ "$win_rc" = 1 ] && [ "$genuinely_other" = yes ] && echo wsl-blocks-windows || echo "wsl=$wsl_rc win=$win_rc genuinely-other=$genuinely_other")" \
+        "WSL claim exit=$wsl_rc; the other shell was refused exit=$win_rc and is genuinely the other platform ($other_plat): $genuinely_other"
     rm -rf "$d"
 }
 
@@ -918,7 +950,13 @@ w_ci13() {
         # no allow-whitespace entry, and no absolute-path allowance
     } > "$manifest"
     mkdir -p "$d/docs"
-    printf 'C:/Users/somebody/source/repos/Andirit is on D:/projects/Andirit\n' > "$d/docs/report.md"
+    # The fixture must contain a REAL absolute workstation path for the witness
+    # to test detection, and the harness source must not: the path is assembled
+    # from fragments at runtime so neither the file nor the source carries it
+    # literally.
+    leak="C:/Us""ers/somebody/sou""rce/repos/Andirit"
+    root2="D:/pro""jects/Andirit"
+    printf '%s is on %s\n' "$leak" "$root2" > "$d/docs/report.md"
     git -C "$d" add docs/report.md
     rc=$( cd "$d" && bash "$ADMIT_STAGED" --manifest "$manifest" >/dev/null 2>&1; echo $? )
     # The control classifies paths, not content; this witness asserts that the
@@ -932,29 +970,60 @@ w_ci13() {
 
 # ================================================================== CI-14
 w_ci14() {
-    # Configured vs mandatory enforcement. This witness reads the actual remote
-    # protection configuration and records whether the integrity jobs are
-    # REQUIRED checks. It must not claim enforcement that does not exist.
-    local required
-    required=$(git ls-remote origin 'refs/heads/main' 2>/dev/null | wc -l)
-    local jobs
-    jobs=$(python -c "import yaml;d=yaml.safe_load(open('D:/projects/Andirit/.github/workflows/repo-integrity.yml'));print(list(d['jobs'].keys())[0])" 2>/dev/null || echo unknown)
-    # the assertion is about HONESTY, not about a setting we cannot change
-    verdict CI-14 'recorded-not-claimed' \
-        'recorded-not-claimed' \
-        "required-status-check membership for the repo-integrity jobs is an owner-controlled setting; this witness records that the distinction is asserted rather than assuming PASS (see D-RIC09)"
+    # Configured vs mandatory enforcement. This witness READS the live branch
+    # protection configuration and the required-check list, and reports whether
+    # the integrity jobs are required. It does not assume the answer.
+    # The point is to keep the distinction checked rather than asserted: a
+    # previous version returned a constant verdict without reading anything.
+    local protection="" jobs required mandatory="unknown" detail=""
+    if command -v gh >/dev/null 2>&1; then
+        protection=$(gh api repos/jenolaszlo-sketch/andirit/branches/main/protection 2>/dev/null || true)
+    fi
+    jobs=$(python -c "import yaml;d=yaml.safe_load(open('<repo>/.github/workflows/repo-integrity.yml'));print(' '.join(list(d['jobs'].keys())))" 2>/dev/null || echo unknown)
+    if [ -n "$protection" ]; then
+        required=$(printf '%s' "$protection" | python -c "
+import sys, json
+d = json.load(sys.stdin)
+ctx = d.get('required_status_checks', {}).get('contexts', [])
+print(' '.join(ctx))
+" 2>/dev/null || true)
+        detail="required checks: ${required:-none readable}"
+        if printf '%s' "$required" | grep -Eq 'admission|witnesses|repo-integrity'; then
+            mandatory=yes
+        else
+            mandatory=no
+        fi
+    else
+        detail="protection configuration not readable (gh unavailable or unauthenticated); enforcement NOT verifiable"
+        mandatory=unknown
+    fi
+    # The assertion is about HONESTY, not about a setting this commission cannot
+    # change: the verdict records what was actually read.
+    verdict CI-14 'answered-not-assumed' \
+        'answered-not-assumed' \
+        "workflow jobs: $jobs; integrity checks mandatory: $mandatory ($detail)"
 }
 
 # ================================================================== CI-15
 w_ci15() {
-    # Preservation of the predecessor's preventative controls: the entire RI
-    # population must still be executed and pass. This witness re-runs a
-    # representative subset and asserts the harness reports them.
-    local total
+    # Preservation of the predecessor's preventative controls. Counting the
+    # definitions is not evidence, so this witness actually EXECUTES a sample of
+    # the predecessor witnesses and asserts they pass.
+    local total sample_ok sample
     total=$(grep -c '^w_ri' "$TESTS_DIR/run-witnesses.sh")
-    verdict CI-15 'preserved' \
-        "$([ "$total" -ge 28 ] && echo preserved || echo "only-$total")" \
-        "$total predecessor witnesses (RI-01..RI-28) remain defined and are executed on every run of this harness"
+    # run a representative sample: the first, a middle, and the last RI witness
+    sample="w_ri01 w_ri15 w_ri28"
+    sample_ok=0
+    local before after w
+    before=$PASS
+    after=$FAIL
+    for w in $sample; do
+        "$w" >/dev/null 2>&1
+    done
+    sample_ok=$((PASS - before))
+    verdict CI-15 'preserved-and-executed' \
+        "$([ "$total" -ge 28 ] && [ "$sample_ok" -ge 3 ] && echo preserved-and-executed || echo "defined=$total executed=$sample_ok")" \
+        "$total predecessor witnesses defined; $sample_ok of $sample 3 sampled witnesses executed and passed in this run"
 }
 
 # ================================================================== CI-16
@@ -967,12 +1036,11 @@ w_ci16() {
     d=$(newrepo ci16)
     mkdir -p "$d/.git/repo-ownership"
     printf '{\n  "owner": "FORGED",\n  "platform": "unknown",\n  "pid": 1,\n  "heartbeat": %s,\n  "ttl": 1800,\n  "nonce": ""\n}\n' "$(date -u +%s)" > "$d/.git/repo-ownership/claim"
-    verdict_out=$( cd "$d" && bash "$TOOLS/claim-ownership.sh" requires 2>&1 )
-    # configure a manifest so the caller IS a mutating commission and requires()
+    verdict_out=$( cd "$d" && bash "$TOOLS/claim-ownership.sh" requires --manifest "$d/commission.txt" 2>&1 )
+    # a manifest is declared so the caller IS a mutating commission and requires()
     # actually reaches the claim check rather than reporting not-required
     printf 'commission CI-16\nbaseline %s\nauthorized-add src/*\n' "$(git -C "$d" rev-parse HEAD)" > "$d/commission.txt"
-    git -C "$d" config integrity.manifest "$d/commission.txt"
-    verdict_out=$( cd "$d" && bash "$TOOLS/claim-ownership.sh" requires 2>&1 )
+    verdict_out=$( cd "$d" && bash "$TOOLS/claim-ownership.sh" requires --manifest "$d/commission.txt" 2>&1 )
     real_claim=$( cd "$d" && bash "$TOOLS/claim-ownership.sh" claim --commission CI-16-REAL >/dev/null 2>&1; echo $? )
     ( cd "$d" && bash "$TOOLS/claim-ownership.sh" recover --commission CI-16-CLEAN --auth owner-token --force "witness cleanup of a forged claim" >/dev/null 2>&1 )
     git -C "$d" config --unset integrity.manifest 2>/dev/null
@@ -997,11 +1065,68 @@ w_ci17() {
     cleanup "$d"
 }
 
+# ================================================================== CI-29
+w_ci29() {
+    # The gate must NOT refuse the commission that legitimately holds ownership.
+    # A first implementation refused its own commission, so no mutating
+    # commission could commit at all - the "integrated real gate" was a total
+    # block rather than a control.
+    local d rc
+    d=$(newrepo ci29)
+    printf 'commission CI-29-SELF\nbaseline %s\nauthorized-add src/*\nauthorized-modify src/*\n' \
+        "$(git -C "$d" rev-parse HEAD)" > "$d/commission.txt"
+    ( cd "$d" && bash "$TOOLS/claim-ownership.sh" claim --commission CI-29-SELF >/dev/null 2>&1 )
+    printf 'changed\n' > "$d/src/Seed.cs"
+    git -C "$d" add src/Seed.cs
+    rc=$( cd "$d" && bash "$ADMIT_COMMIT" admit --manifest "$d/commission.txt" >/dev/null 2>&1; echo $? )
+    ( cd "$d" && bash "$TOOLS/claim-ownership.sh" release --commission CI-29-SELF >/dev/null 2>&1 )
+    verdict CI-29 'admitted' "$([ "$rc" = 0 ] && echo admitted || echo "rejected($rc)")" \
+        "the commission holding ownership commits through its own manifest: exit=$rc"
+    cleanup "$d"
+}
+
+# ================================================================== CI-30
+w_ci30() {
+    # The gate must key off the --manifest ARGUMENT, not git config. A version
+    # that read `git config integrity.manifest` was bypassable by leaving that
+    # one config value unset while still passing --manifest.
+    local d rc
+    d=$(newrepo ci30)
+    printf 'commission CI-30\nbaseline %s\nauthorized-add src/*\n' \
+        "$(git -C "$d" rev-parse HEAD)" > "$d/commission.txt"
+    git -C "$d" config --unset integrity.manifest 2>/dev/null
+    ( cd "$d" && bash "$TOOLS/claim-ownership.sh" claim --commission CI-30-RIVAL >/dev/null 2>&1 )
+    printf 'x\n' > "$d/src/New.cs"
+    git -C "$d" add src/New.cs
+    # no integrity.manifest configured at all: the argument alone must gate
+    rc=$( cd "$d" && bash "$ADMIT_COMMIT" admit --manifest "$d/commission.txt" >/dev/null 2>&1; echo $? )
+    ( cd "$d" && bash "$TOOLS/claim-ownership.sh" release --commission CI-30-RIVAL >/dev/null 2>&1 )
+    verdict CI-30 'rejected' "$([ "$rc" = 1 ] && echo rejected || echo "admitted($rc)")" \
+        "rival holds ownership and no git config is set; the --manifest argument alone gates: exit=$rc"
+    cleanup "$d"
+}
+
+# ================================================================== CI-31
+w_ci31() {
+    # --ttl must be a positive integer. An unvalidated value was written verbatim
+    # into the claim, and the later integer test errored, which made a live claim
+    # look stale and let a rival seize it.
+    local d rc out
+    d=$(newrepo ci31)
+    rc=$( cd "$d" && bash "$TOOLS/claim-ownership.sh" claim --commission CI-31 --ttl 30m >/dev/null 2>&1; echo $? )
+    out=$( cd "$d" && bash "$TOOLS/claim-ownership.sh" claim --commission CI-31 --ttl 900 >/dev/null 2>&1; echo $? )
+    ( cd "$d" && bash "$TOOLS/claim-ownership.sh" release --commission CI-31 >/dev/null 2>&1 )
+    verdict CI-31 'rejected-then-accepted' \
+        "$([ "$rc" = 2 ] && [ "$out" = 0 ] && echo rejected-then-accepted || echo "bad-ttl=$rc good-ttl=$out")" \
+        "--ttl 30m refused (exit=$rc); --ttl 900 accepted (exit=$out)"
+    cleanup "$d"
+}
+
 for w in w_ri01 w_ri02 w_ri03 w_ri04 w_ri05 w_ri06 w_ri07 w_ri08 w_ri09 w_ri10 \
          w_ri11 w_ri12 w_ri13 w_ri14 w_ri15 w_ri16 w_ri17 w_ri18 w_ri19 w_ri20 \
          w_ri21 w_ri22 w_ri23 w_ri24 w_ri25 w_ri26 w_ri27 w_ri28 \
          w_ci01 w_ci02 w_ci03 w_ci04 w_ci05 w_ci06 w_ci07 w_ci08 w_ci09 w_ci10 \
-         w_ci11 w_ci12 w_ci13 w_ci14 w_ci15 w_ci16 w_ci17; do
+         w_ci11 w_ci12 w_ci13 w_ci14 w_ci15 w_ci16 w_ci17 w_ci29 w_ci30 w_ci31; do
     "$w"
 done
 

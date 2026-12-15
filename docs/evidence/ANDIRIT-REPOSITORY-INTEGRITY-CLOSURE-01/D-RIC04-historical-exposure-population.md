@@ -51,6 +51,19 @@ owner's earlier commissions, and it is roughly 450Ã— the incident population.
 The incident is not the largest disclosure in this repository's history; it is
 merely the one that was noticed.
 
+## 3a. Additional topology classes, added after independent review
+
+The first version of the table above omitted two classes. The independent
+reviewer raised them; they were measured for this revision.
+
+| Additional class | Distinct paths | Tracked now |
+|---|---|---|
+| Workstation hostname | **142** | **142** |
+| Repository absolute path (a project root on the scratch drive) | **507** | **507** |
+
+These enlarge the already-large tracked-evidence exposure further, and reinforce
+the remediation conclusion in D-RIC07: the incident is not where the exposure is.
+
 ## 4. Credential-shaped material
 
 | Pattern | Matching lines | Revisions |

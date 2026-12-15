@@ -5,12 +5,12 @@
 Public-safe: classifications, counts and non-sensitive conclusions only. Per-file
 detail lives in the restricted local receipt set (D-RIC06).
 
-## 1. Classification model applied to all 2,343 owner files on the workstation
+## 1. Classification model applied to all 2,343 owner files on the workstation (2,315 published by the incident + 28 never published)
 
 | Class | Published | Never published | Exposure status |
 |---|---|---|---|
 | 1. Ordinary source code and publicly intended documentation | 1,534 + 330 | 20 | confirmed public |
-| 2. Internal engineering artefacts | 345 | 8 | confirmed public |
+| 2. Internal engineering artefacts (including internal configuration files) | 345 + 12 | 8 | confirmed public |
 | 3. Commission evidence and internal operational records | 40 | 0 | confirmed public |
 | 4. Workstation paths and filesystem topology | 54 | 0 | confirmed public — and see §2 |
 | 5. Personal or organisational information | 0 detected | 0 | none detected |

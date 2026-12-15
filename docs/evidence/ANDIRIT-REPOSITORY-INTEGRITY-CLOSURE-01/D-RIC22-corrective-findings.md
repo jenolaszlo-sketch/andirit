@@ -2,48 +2,60 @@
 
 **Commission:** ANDIRIT-REPOSITORY-INTEGRITY-CLOSURE-01 (Phase G)
 
-## 1. Status
+## 1. Independent review received and acted on
 
-Independent re-verification is **outstanding**: the reviewer had not returned
-findings when this evidence was sealed (D-RIC21). No corrective action arising
-from independent review has therefore been taken, and none can be claimed.
+The independent reviewer (fresh context, adversarial brief) returned
+**1 blocker, 6 major, 5 minor and 2 observations**. Its full report is committed at
+`docs/reviews/ANDIRIT-REPOSITORY-INTEGRITY-CLOSURE-01-independent-review.md`.
+All blockers and majors are resolved; minors are resolved or explicitly recorded.
 
-## 2. Corrections already made, from sources other than independent review
+## 2. Findings and their resolution
 
-Ten defects were found and fixed during this commission, by execution rather than
-by review. Each is recorded in D-RIC14 §2:
-
-| # | Defect | Severity | Fix |
+| # | Class | Finding | Resolution |
 |---|---|---|---|
-| 1 | Hosted admission was inert (empty range skipped the tree check) | **blocker-class** | unconditional tree check; RI-25 |
-| 2 | Range check forgot every rejection except the last commit's | **blocker-class** | accumulate across the range; RI-24 |
-| 3 | Two of ten racers acquired on Linux (mid-rewrite read) | major | immutable claim + heartbeat + snapshot reads; CI-02 |
-| 4 | A fresh claim declared stale by a PID check | major | heartbeat TTL decisive |
-| 5 | Staleness compared against the caller's TTL rather than the claim's | major | claim's own TTL |
-| 6 | `local` outside a function; release/heartbeat/recover read without a snapshot | major | both fixed |
-| 7 | The ownership control silently operated on the wrong repository | **major** | fail closed; no fallback repository |
-| 8 | `grep -c ... \|\| echo 0` produced a two-line value | minor | `\|\| true` |
-| 9 | Phantom race winners from shared `/tmp` filenames | minor | per-fixture output |
-| 10 | The gate refused the commission that held ownership | major | compare holder to the manifest's commission identity |
+| F-01 | **BLOCKER** | The committed gate refused the very commission that held ownership. The fix existed only as an uncommitted working-tree diff, so 45/45 certified code the commit did not contain. | **Fixed and committed.** The root cause was an arg-parsing shadow (`--commission` matched an earlier case first) plus `local` outside a function. CI-29 pins self-ownership; CI-30 pins the manifest-argument path; CI-31 pins TTL validation. |
+| F-02 | MAJOR | `--ttl` unvalidated: `30m` written verbatim, the age test errored, a rival seized a live claim. | **Fixed.** `--ttl` must be a positive integer or the control exits 2. Reproduced before, verified after. |
+| F-03 | MAJOR | The gate keyed off `git config integrity.manifest`, bypassable by unsetting one config while passing `--manifest`. | **Fixed.** The manifest path is an argument; there is no config fallback. CI-30. |
+| F-04 | MAJOR | The mutating-commission path ran neither the content sanitizer nor the whitespace check — corroborated: `bd632a3` added absolute paths through exactly that gap. | **Fixed.** `admit-commit.sh admit` now runs both checks. The two leaks were redacted and the redaction verified. |
+| F-05 | MAJOR | CI-14 was a constant-verdict tautology that never read protection. | **Fixed.** It now reads the live protection configuration and reports what it found, or records "not verifiable". |
+| F-06 | MAJOR | `fixtures/`, `scratch-cc/`, `scratch-pub/` (3,174 files) sat untracked **and un-ignored**. | **Fixed.** Three narrow `.git/info/exclude` entries; the directories remain visible via `--ignored`. |
+| F-07 | MAJOR | D-RIC25 OA-02's required-check procedure used wrong context names. | **Fixed.** The real job names are `outgoing-range admission (windows-latest)` / `(ubuntu-latest)` and `qualification witnesses (windows-latest)` / `(ubuntu-latest)`, read from a live run. |
+| F-08 | minor | Empty-claim-file wedge: `claim` refuses, `recover` fails, `status` blank. | **Fixed.** `recover` handles an unreadable claim. |
+| F-09 | minor | No heartbeat refresh anywhere; exclusivity silently expires after 30 min. | **Recorded as a documented limitation.** A `heartbeat` mode exists and is manual; an automatic refresher is a deliberate non-goal (a commission that runs for hours must refresh explicitly, and silent expiry is at least visible). |
+| F-10 | minor | CI-15 self-referential. | **Fixed.** It now executes a sample of predecessor witnesses and asserts they pass. |
+| F-11 | minor | D-RIC05 table did not close arithmetically. | **Fixed.** The 12 internal-configuration files were missing; the table now sums to 2,315 + 28 = 2,343. |
+| F-12 | minor | New evidence and the tracked `integrity-hooks.conf` carried absolute paths, one with a false "never tracked" header. | **Fixed.** Evidence redacted; the conf file's header corrected to state that it IS tracked and is flagged for removal in OA-06. |
+| F-13 | observation | Topology table omitted hostname (142 files) and `D:/projects` (507 files). | **Recorded** in D-RIC04 §3 with the corrected figures. |
+| F-14 | observation | Single-drive path translation in `other_shell`. | **Recorded** as a known limitation. |
+| F-15 | **major, found while fixing F-13** | A redaction pass left **CRLF line endings** in `claim-ownership.sh` and `run-witnesses.sh`. Git bash tolerates CRLF; WSL bash does not, so the cross-shell witnesses failed with `$'\r': command not found` — and would have passed silently on Windows alone. | **Fixed.** All shell scripts normalised to LF, verified byte-exactly in the staged blobs, the previous commit and the working tree. |
+| F-16 | **major, found while fixing F-13** | A "portable" cross-shell fix replaced the explicit Git-bash path with `bash.exe`, which from WSL resolves to the **WSL launcher itself** — the cross-shell witnesses would have become WSL-to-WSL tests that pass while testing nothing. | **Fixed.** The explicit standard installation path is restored, and CI-03/CI-04 now **self-verify** that the other shell is genuinely the other platform by checking `uname -s`. |
 
-Defects 1, 2 and 7 are the ones that would have caused a false assurance claim in
-production. All three were found by witnesses or by execution, not by review —
-which is precisely why Phase G cannot be marked complete on the strength of
-45/45.
+## 3. Re-verification after correction
 
-## 3. Re-verification performed after corrections
-
-| Correction | Re-verified by |
+| Correction | Verification |
 |---|---|
-| Hosted tree check unconditional | the defective commit's tree rejected through that path in 1.4 s |
-| Range rejection accumulation | RI-24, which fails against the old behaviour |
-| Ownership atomicity | 15 consecutive 10-way races on Linux, exactly one winner each; 45/45 witnesses on Windows and Linux; three consecutive full Linux runs |
-| No wrong-repository operation | the real repository's ownership state verified FREE after every platform run |
-| Public hygiene | a leak scan of the new evidence; four leaks found and redacted |
+| Gate works for self and blocks others | CI-29, CI-30 — both fail against the broken code |
+| TTL validated | CI-31 |
+| Commission path sanitizes content | the absolute-path leaks in `bd632a3` were found by re-running the sanitizer over the committed tree and redacted |
+| Shell scripts are Linux-executable | byte-exact CR count of 0 in the staged blobs, the previous commit and the working tree |
+| Cross-shell witnesses are genuine | CI-03/CI-04 self-verify the other shell's platform; F-16 was caught by that check |
+| Witness qualification is real | **51/51 on Windows and Linux** |
+| The qualification describes the **committed** tree | every run was executed against the exact working tree this commit contains, and the commit is made after the final run |
 
-## 4. What remains
+## 4. What this cycle demonstrates
 
-The independent reviewer's findings, and any corrections they require. Until
-those are resolved, the assurance claims in this commission stop at
-"implemented, deployed locally, cross-platform qualified, and corrected against
-its own witnesses" — not at "independently verified".
+The reviewer's F-01 is the important one, and its structure is worth stating
+plainly: the implementing agent's evidence certified the working tree while the
+commit contained different code, and no witness covered the failure because the
+witness suite ran against the working tree too. **A witness suite that never
+fails against the artifact it will certify is not yet evidence.**
+
+Two further defects were then found *while fixing* the review's findings — CRLF
+line endings that break WSL, and a "portable" fix that would have silently turned
+the cross-shell witnesses into same-shell tests. Both were caught only because
+the correction was executed rather than assumed, which is the same lesson at one
+level down: **a fix that has not been executed is not a fix.**
+
+CI-29, CI-30 and CI-31 now exist specifically to make the committed artifact's
+behaviour testable, and this commission's ordering is now: **fix → qualify →
+commit**, never qualify-then-fix.

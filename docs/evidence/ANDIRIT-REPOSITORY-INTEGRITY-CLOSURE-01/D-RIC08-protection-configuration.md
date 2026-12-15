@@ -28,8 +28,8 @@ The workflow defines two jobs — `admission` and `witnesses`, each with a
 be required are:
 
 ```
-admission (windows-latest)   admission (ubuntu-latest)
-witnesses (windows-latest)   witnesses (ubuntu-latest)
+outgoing-range admission (windows-latest)   outgoing-range admission (ubuntu-latest)
+qualification witnesses (windows-latest)   qualification witnesses (ubuntu-latest)
 ```
 
 None of these appears in the required list above.

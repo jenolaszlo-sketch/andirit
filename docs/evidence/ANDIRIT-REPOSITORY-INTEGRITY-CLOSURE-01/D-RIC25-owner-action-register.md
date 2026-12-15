@@ -8,7 +8,7 @@
 | # | Decision | Why it is owner-controlled | Recommended |
 |---|---|---|---|
 | OA-01 | **Publish this commission's candidate** (`bd632a3` + deliverable commits) to `main` | the charter forbids pushing without authorisation; hosted qualification depends on it | **authorise**, so the hosted witness population runs and the work is preserved on the remote |
-| OA-02 | **Make `repo-integrity` a required status check** — add `admission (windows-latest)`, `admission (ubuntu-latest)`, `witnesses (windows-latest)`, `witnesses (ubuntu-latest)` to `required_status_checks` | a repository protection setting | **authorise** — this is the single change that converts executed controls into mandatory ones |
+| OA-02 | **Make `repo-integrity` a required status check** — add `outgoing-range admission (windows-latest)`, `outgoing-range admission (ubuntu-latest)`, `qualification witnesses (windows-latest)`, `qualification witnesses (ubuntu-latest)` to `required_status_checks` | a repository protection setting | **authorise** — this is the single change that converts executed controls into mandatory ones |
 | OA-03 | **Require pull requests for `main`** | a repository protection setting | **authorise**, so a direct push cannot bypass the checks |
 | OA-04 | **Enable `enforce_admins`** | a repository protection setting | owner judgement; it also constrains the owner |
 | OA-05 | **Precautionary credential rotation** | the scan found no live credentials, but a scan is not a guarantee | **do**, low cost, covers the scan's blind spots |
@@ -24,10 +24,10 @@
 1. Push the candidate (OA-01) and confirm `repo-integrity.yml` runs green.
 2. Note the four job check names it produces.
 3. gh api -X POST repos/jenolaszlo-sketch/andirit/branches/main/protection/required_status_checks \
-     -F 'contexts[]=admission (windows-latest)' \
-     -F 'contexts[]=admission (ubuntu-latest)' \
-     -F 'contexts[]=witnesses (windows-latest)' \
-     -F 'contexts[]=witnesses (ubuntu-latest)'
+     -F 'contexts[]=outgoing-range admission (windows-latest)' \
+     -F 'contexts[]=outgoing-range admission (ubuntu-latest)' \
+     -F 'contexts[]=qualification witnesses (windows-latest)' \
+     -F 'contexts[]=qualification witnesses (ubuntu-latest)'
    (or via the repository settings UI: Settings → Branches → main → Require status checks)
 4. Re-read the protection configuration and confirm the four names appear.
 5. Verify: open a pull request that deliberately stages a protected path, and

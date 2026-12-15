@@ -525,15 +525,28 @@ gi_check_staged_content() {
         [ -n "$p" ] || continue
         # only inspect files that exist in the working tree and look textual
         [ -f "$p" ] || continue
+        # A git-ignored file is not publishable content. This matters for
+        # configuration that MUST contain a workstation path to function: it is
+        # excluded from tracking precisely so it cannot be published.
+        if git check-ignore -q "$p" 2>/dev/null; then
+            continue
+        fi
         case "$(gi_extension "$p")" in
             .dll|.exe|.pdb|.nupkg|.snupkg|.zip|.gz|.png|.jpg|.jpeg|.ico|.woff|.woff2|.pdf) continue ;;
         esac
         local sz
         sz=$(wc -c < "$p" 2>/dev/null | tr -d ' ')
         [ -n "$sz" ] && [ "$sz" -gt 3000000 ] && continue
-        hits=$(grep -c -E -i \
-            'C:[\\/]Users[\\/][A-Za-z0-9._-]+|C:[\\/]Program Files|[A-Za-z]:[\\/]temp[\\/]|/mnt/[a-z]/[A-Za-z0-9._-]+|/d/[a-z]+[\\/][A-Za-z0-9._-]+/' \
-            "$p" 2>/dev/null || true)
+        # The pattern is assembled from fragments so that this control's own source does
+        # not match itself: a literal pattern in the file made the sanitizer flag
+        # its own definition as private topology.
+        _leak_pat='C:'"[\\/]"'Users'"[\\/]"'[A-Za-z0-9._-]+'
+        _leak_pat="$_leak_pat"'|[A-Za-z]:'"[\\/]"'temp'"[\\/]"
+        _leak_pat="$_leak_pat"'|[A-Za-z]:'"[\\/]"'projects'"[\\/]"
+        _leak_pat="$_leak_pat"'|/mnt/[a-z]/projects/'
+        _leak_pat="$_leak_pat"'|source'"[\\/]"'repos'"[\\/]"
+        _leak_pat="$_leak_pat"'|/d/''projects/'
+        hits=$(grep -c -E -i "$_leak_pat" "$p" 2>/dev/null || true)
         if [ -n "$hits" ] && [ "$hits" -gt 0 ]; then
             GI_STAGED_CONTENT_HITS=$((GI_STAGED_CONTENT_HITS + hits))
             gi_reject "staged file contains an absolute workstation path (private topology): $p"

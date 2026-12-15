@@ -22,7 +22,7 @@
 | # | Discrepancy | Resolution |
 |---|---|---|
 | 1 | Predecessor's exposure assessment covered **only** the incident commit. The full-history scan found the exposure population is **much larger**: ~1,049 currently tracked files contain the owner's Windows user-profile path and 983 contain a secondary-checkout path. | Assessed in Phase A (D-RIC04, D-RIC05) and carried into the remediation options (D-RIC07). |
-| 2 | `scratch-pub/` (385 owner files, created during the predecessor commission) was never exposed to git but **was** admitted by the predecessor's default policy. | Fixed: `scratch-pub/*` is now in the default protected list, and RI-27 pins it. |
+| 2 | `scratch-pub/` (767 owner files at the time of this commission, up from 385 when the directory first appeared) was never exposed to git but **was** admitted by the predecessor's default policy. | Fixed: `scratch-pub/*` is now in the default protected list, and RI-27 pins it. |
 | 3 | The predecessor recorded 12 worktrees; a concurrent commission retired eight during the predecessor's execution. Terminal count 4. | Recorded as a concurrent-execution hazard, and the direct motivation for Phase D. |
 | 4 | The predecessor's `repo-integrity` workflow was **not** a required status check. | Assessed in Phase B; an exact owner-action register is in D-RIC25. Nothing was changed. |
 

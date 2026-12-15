@@ -52,12 +52,16 @@ RECEIPT="$ROOT/.git/integrity-admission.receipt"
 # of the ownership contract; the pre-commit hook's default-policy path and
 # direct git use remain cooperative.
 gi_check_ownership() {
-    local claim verdict holder
+    local verdict holder
     [ -f "$SCRIPT_DIR/claim-ownership.sh" ] || gi_fatal "ownership control missing: $SCRIPT_DIR/claim-ownership.sh"
-    verdict=$(bash "$SCRIPT_DIR/claim-ownership.sh" requires 2>/dev/null) || gi_fatal "ownership control failed to run"
+    [ -n "$MANIFEST" ] || gi_fatal "ownership gate requires --manifest (there is no config fallback)"
+    # The manifest path and the commission it names are passed as ARGUMENTS.
+    # Reading them from `git config integrity.manifest` made the gate bypassable
+    # by leaving one config value unset while still passing --manifest.
+    verdict=$(bash "$SCRIPT_DIR/claim-ownership.sh" requires --manifest "$MANIFEST" --commission "$GI_COMMISSION" 2>/dev/null) ||
+        gi_fatal "ownership control failed to run"
     case "$verdict" in
-        not-required) return 0 ;;
-        required-and-free|required-and-stale) return 0 ;;
+        not-required|required-and-free|required-and-stale|held-by-self) return 0 ;;
         held-by:*)
             holder=${verdict#held-by:}
             gi_reject "mutation ownership is held by $holder; a mutating commission may not commit concurrently"
@@ -70,10 +74,26 @@ case "$MODE" in
     admit)
         gi_load_manifest "$MANIFEST"
         gi_check_ownership || exit 1
-        GI_WHITESPACE_ONLY_NAMES=$(git diff --cached --ignore-all-space --name-only -z 2>/dev/null | tr '\0' '\n')
+        # The commission path must apply the SAME checks as the default path.
+        # An earlier version ran only the scope classification here, so a
+        # staged file could be admitted by scope while carrying an absolute
+        # workstation path in its CONTENT, or a line-ending-only change - the
+        # default policy caught both, the commission path caught neither.
+        GI_STAGED_ALL=$(git diff --cached --name-only -z 2>/dev/null | tr '\0' '\n')
+        GI_STAGED_NONWS=$(git diff --cached --ignore-all-space --name-only -z 2>/dev/null | tr '\0' '\n')
+        GI_STAGED_ALL_FILE=$(mktemp "${TMPDIR:-/tmp}/gi-staged-XXXXXX")
+        printf '%s\n' "$GI_STAGED_ALL" > "$GI_STAGED_ALL_FILE"
+        trap 'rm -f "$GI_STAGED_ALL_FILE"' EXIT
+        # Initialise BEFORE the checks so their rejections are counted, then capture
+        # that verdict and restore it after classification, which resets the flag.
+        GI_REJECTED=0
+        gi_check_whitespace_only
+        gi_check_staged_content
+        PRESANITIZE_REJECTED=$GI_REJECTED
         GI_BYTES=0
         gi_consume_name_status < <(gi_staged_name_status)
         gi_check_limits
+        [ "$PRESANITIZE_REJECTED" -ne 0 ] && GI_REJECTED=1
 
         if [ "$GI_REJECTED" -ne 0 ]; then
             printf '[commit admission] PROPOSED TREE REJECTED - do not commit\n'

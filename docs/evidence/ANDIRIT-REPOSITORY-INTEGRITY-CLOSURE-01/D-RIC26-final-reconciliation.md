@@ -6,7 +6,7 @@
 
 | Item | Value |
 |---|---|
-| Canonical checkout | `D:\projects\Andirit` |
+| Canonical checkout | the registered canonical checkout for this repository (location withheld; identity is established by the remote URL below) |
 | Admitted baseline | `58055e72b583d2c3d7f83895f2abf8dc53c662f1` (predecessor terminal, verified local == remote) |
 | This commission's local commit | `bd632a3` (plus deliverable commits) |
 | Pushed to remote | **NO** — publication requires owner authorisation (D-RIC25 OA-01) |

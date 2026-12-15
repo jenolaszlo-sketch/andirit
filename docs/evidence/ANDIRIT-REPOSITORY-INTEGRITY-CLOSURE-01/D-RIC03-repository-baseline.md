@@ -6,7 +6,7 @@
 
 | Item | Value |
 |---|---|
-| Canonical checkout | `D:\projects\Andirit` |
+| Canonical checkout | the registered canonical checkout for this repository (location withheld; identity is established by the remote URL below) |
 | Remote `origin` | `https://github.com/jenolaszlo-sketch/andirit.git` |
 | Default branch | `main` |
 | Visibility | **public** |
