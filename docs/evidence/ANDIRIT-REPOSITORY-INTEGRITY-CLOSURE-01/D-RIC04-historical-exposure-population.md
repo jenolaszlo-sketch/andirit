@@ -18,7 +18,7 @@ C-native rather than a per-file walk.
 | Distinct owner paths ever present in any public revision | **2,315** |
 | Public revisions that ever contained `fixtures/*` | 2 (`3697eb2` added, `5d0c767` removed) |
 | Public revisions that ever contained `scratch-cc/*` | 2 (same) |
-| Public revisions that ever contained `scratch-pub/*` | **0 — never exposed** |
+| Public revisions that ever contained `scratch-pub/*` | **0 â€” never exposed** |
 | Paths present in more than one revision (duplication) | **0** |
 | Paths still present in the current tree | **0** |
 | Commits touching owner paths outside the incident | none |
@@ -34,12 +34,12 @@ materially more than the predecessor reported:
 
 | Pattern (private topology) | Matching lines, all revisions | Revisions | Distinct paths | **Tracked now** |
 |---|---|---|---|---|
-| Windows user profile (`C:/Users/<name>`) | 2,088,102 | 383 | 1,067 | **1,049** |
-| `C:/Program Files` | 6,545,169 | 246 | 147 | **146** |
-| secondary checkout (`…/source/repos/Solo`) | 1,563,487 | 365 | 985 | **983** |
-| disposable worktree (`D:/temp/`) | 649 | 56 | 11 | **9** |
+| Windows user-profile path (`%USERPROFILE%`) | 2,088,102 | 383 | 1,067 | **1,049** |
+| standard Windows program-files path | 6,545,169 | 246 | 147 | **146** |
+| secondary checkout (a sibling workspace path) | 1,563,487 | 365 | 985 | **983** |
+| disposable worktree path (a `D:` scratch root) | 649 | 56 | 11 | **9** |
 | external git-identity hooks | 20 | 8 | 4 | **2** |
-| `/mnt/<drive>/…` | 24 | 20 | 4 | **1** |
+| WSL drive-mount path (a Linux mount of the Windows volume) | 24 | 20 | 4 | **1** |
 
 Distribution of the live hits: 907 files under `docs/reviews`, 56 under
 `docs/integration`, 24 `docs/planning`, 20 `docs/rename`, 16 `docs/decisions`,
@@ -47,7 +47,7 @@ Distribution of the live hits: 907 files under `docs/reviews`, 56 under
 `.githooks/integrity-hooks.conf`.
 
 **This is exposure in the repository's own tracked evidence, committed by the
-owner's earlier commissions, and it is roughly 450× the incident population.**
+owner's earlier commissions, and it is roughly 450Ã— the incident population.**
 The incident is not the largest disclosure in this repository's history; it is
 merely the one that was noticed.
 
@@ -55,15 +55,15 @@ merely the one that was noticed.
 
 | Pattern | Matching lines | Revisions |
 |---|---|---|
-| private-key block | **0** | — |
-| AWS access key id | **0** | — |
-| `sk-…` provider key | **0** | — |
-| `gh[pousr]_…` token | **0** | — |
-| `github_pat_…` | **0** | — |
-| Slack token | **0** | — |
-| Google API key | **0** | — |
-| JWT | **0** | — |
-| bearer credential | **0** | — |
+| private-key block | **0** | â€” |
+| AWS access key id | **0** | â€” |
+| `sk-â€¦` provider key | **0** | â€” |
+| `gh[pousr]_â€¦` token | **0** | â€” |
+| `github_pat_â€¦` | **0** | â€” |
+| Slack token | **0** | â€” |
+| Google API key | **0** | â€” |
+| JWT | **0** | â€” |
+| bearer credential | **0** | â€” |
 | password/secret assignment literal | 252 (2 paths) | 127 |
 | connection-string assignment | 478 (3 paths) | 160 |
 
@@ -72,11 +72,11 @@ classified individually without reproducing any value:
 
 | File | Classification |
 |---|---|
-| `docs/reviews/CI1A-S2.5-WP-S25-4-QUAL-03-evidence/verify-results.py` | **false positive** — the match is a variable assignment inside a verification script whose "value" is C# source text being compared, not a credential |
-| `docs/reviews/CI1A-S2.5-WP-S25-4-R3-evidence/verify-b3.py` | **false positive** — identical shape |
-| `docs/reviews/CI1A-S2.4-S24-SURFACE-Q1-evidence/Q1-P01-mapping.json` | **false positive** — a 36-character descriptive token in a test-fixture mapping; not a hostname, URL, key or identifier |
-| `docs/reviews/CI1A-S2.4-S24-SURFACE-Q1-tests/Program.cs` | **false positive** — identical 36-character token |
-| `tests/Andirit.LatticeDb.Tests/S24SurfaceRefusalMappingTests.cs` | **false positive** — identical token, in a test asserting refusal |
+| `docs/reviews/CI1A-S2.5-WP-S25-4-QUAL-03-evidence/verify-results.py` | **false positive** â€” the match is a variable assignment inside a verification script whose "value" is C# source text being compared, not a credential |
+| `docs/reviews/CI1A-S2.5-WP-S25-4-R3-evidence/verify-b3.py` | **false positive** â€” identical shape |
+| `docs/reviews/CI1A-S2.4-S24-SURFACE-Q1-evidence/Q1-P01-mapping.json` | **false positive** â€” a 36-character descriptive token in a test-fixture mapping; not a hostname, URL, key or identifier |
+| `docs/reviews/CI1A-S2.4-S24-SURFACE-Q1-tests/Program.cs` | **false positive** â€” identical 36-character token |
+| `tests/Andirit.LatticeDb.Tests/S24SurfaceRefusalMappingTests.cs` | **false positive** â€” identical token, in a test asserting refusal |
 
 **Confirmed: no credential-shaped material anywhere in the public history.**
 

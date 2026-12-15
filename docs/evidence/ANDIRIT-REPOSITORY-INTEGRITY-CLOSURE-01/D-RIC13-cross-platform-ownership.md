@@ -9,8 +9,8 @@ two shells own the same physical checkout simultaneously. The design satisfies
 this by construction:
 
 - The state directory is `<common-git-dir>/repo-ownership/`.
-- Windows resolves it as `D:\projects\Andirit\.git\repo-ownership\`.
-- WSL2 resolves it as `/mnt/d/projects/Andirit/.git\repo-ownership\`.
+- Windows resolves it as `the canonical checkout\.git\repo-ownership\`.
+- WSL2 resolves it as `the canonical checkout (as WSL sees it)/.git\repo-ownership\`.
 - **These are the same physical directory on the same NTFS volume.** There is no
   second namespace to race against.
 
@@ -32,8 +32,8 @@ Cross-shell witnesses translate both the tool path and the `--repo` path:
 
 | Direction | Translation |
 |---|---|
-| Git bash → WSL | `/d/...` → `/mnt/d/...` |
-| WSL → Git bash | `/mnt/d/...` → `/d/...` |
+| Git bash → WSL | `<the drive letter>/...` → `/mnt<the drive letter>/...` |
+| WSL → Git bash | `/mnt<the drive letter>/...` → `<the drive letter>/...` |
 
 An early version translated only one of the two and the other shell could not
 find the tool; another translated the wrong path entirely and the ownership
