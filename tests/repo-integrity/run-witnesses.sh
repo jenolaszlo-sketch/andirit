@@ -1139,11 +1139,39 @@ w_ci31() {
     cleanup "$d"
 }
 
+# ================================================================== CI-32
+w_ci32() {
+    # The qualification harness must REFUSE a source that is not the registered
+    # committed artifact. A control that would happily qualify whatever it was
+    # handed certifies nothing, so this witness tampers with an otherwise
+    # faithful export and asserts the identity check detects it.
+    local d rc_clean rc_tampered
+    d=$(newrepo ci32)
+    local own="$TOOLS/claim-ownership.sh"
+    local qual="$TESTS_DIR/qualify-committed.sh"
+    [ -f "$qual" ] || { verdict CI-32 'harness-present' 'harness-missing' "$qual not found"; return; }
+
+    local cand exp
+    cand=$(git -C "$d" rev-parse HEAD)
+    exp="$d/materialised-export"
+    bash "$qual" "$cand" --identity-only --repo "$d" --materialise-dir "$exp" >/dev/null 2>&1
+    # a clean identity check on a faithful export must PASS
+    rc_clean=$( cd "$d" && bash "$qual" "$cand" --identity-only --repo "$d" --export-dir "$exp" >/dev/null 2>&1; echo $? )
+    # now tamper with exactly one file in that export and re-check the same commit
+    printf 'tampered content that is not in the commit\n' >> "$exp/src/Seed.cs"
+    rc_tampered=$( cd "$d" && bash "$qual" "$cand" --identity-only --repo "$d" --export-dir "$exp" >/dev/null 2>&1; echo $? )
+
+    verdict CI-32 'clean-passes-tamper-fails' \
+        "$([ "$rc_clean" = 0 ] && [ "$rc_tampered" = 2 ] && echo clean-passes-tamper-fails || echo "clean=$rc_clean tampered=$rc_tampered")" \
+        "faithful export identity exit=$rc_clean (admitted); tampered export identity exit=$rc_tampered (refused)"
+    cleanup "$d"
+}
+
 for w in w_ri01 w_ri02 w_ri03 w_ri04 w_ri05 w_ri06 w_ri07 w_ri08 w_ri09 w_ri10 \
          w_ri11 w_ri12 w_ri13 w_ri14 w_ri15 w_ri16 w_ri17 w_ri18 w_ri19 w_ri20 \
          w_ri21 w_ri22 w_ri23 w_ri24 w_ri25 w_ri26 w_ri27 w_ri28 \
          w_ci01 w_ci02 w_ci03 w_ci04 w_ci05 w_ci06 w_ci07 w_ci08 w_ci09 w_ci10 \
-         w_ci11 w_ci12 w_ci13 w_ci14 w_ci15 w_ci16 w_ci17 w_ci29 w_ci30 w_ci31; do
+         w_ci11 w_ci12 w_ci13 w_ci14 w_ci15 w_ci16 w_ci17 w_ci29 w_ci30 w_ci31 w_ci32; do
     "$w"
 done
 

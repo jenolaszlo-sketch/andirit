@@ -20,14 +20,65 @@ set -uo pipefail
 
 CANDIDATE="${1:-}"
 EVIDENCE=""
-[ -n "$CANDIDATE" ] || { echo "usage: qualify-committed.sh <commit> [--evidence <file>]" >&2; exit 2; }
+IDENTITY_ONLY=no
+REPO_OVERRIDE=""
+MATERIALISE_DIR=""
+EXPORT_DIR_ARG=""
+[ -n "$CANDIDATE" ] || { echo "usage: qualify-committed.sh <commit> [--evidence <file>] [--identity-only] [--repo <path>]" >&2; exit 2; }
 shift || true
 while [ $# -gt 0 ]; do
     case "$1" in
-        --evidence) [ $# -ge 2 ] || { echo "--evidence requires a value" >&2; exit 2; }; EVIDENCE="$2"; shift 2 ;;
+        --evidence)      [ $# -ge 2 ] || { echo "--evidence requires a value" >&2; exit 2; }; EVIDENCE="$2"; shift 2 ;;
+        --identity-only)  IDENTITY_ONLY=yes; shift ;;
+        --materialise-dir) [ $# -ge 2 ] || { echo "--materialise-dir requires a value" >&2; exit 2; }; MATERIALISE_DIR="$2"; shift 2 ;;
+        --export-dir)     [ $# -ge 2 ] || { echo "--export-dir requires a value" >&2; exit 2; }; EXPORT_DIR_ARG="$2"; shift 2 ;;
+        --repo)          [ $# -ge 2 ] || { echo "--repo requires a value" >&2; exit 2; }; REPO_OVERRIDE="$2"; shift 2 ;;
         *) echo "unknown argument: $1" >&2; exit 2 ;;
     esac
 done
+
+if [ "$IDENTITY_ONLY" = yes ]; then
+    # Two actions, used by witness CI-32 to prove identity verification detects a
+    # source that is not the committed artifact:
+    #   --materialise-dir <dir>  write a faithful export of <commit> to <dir>
+    #   --identity-only --export-dir <dir>
+    #                            verify an EXISTING directory against <commit>
+    # Verifying a re-materialised copy could never detect a tamper, because the
+    # materialisation would overwrite it.
+    [ -n "$REPO_OVERRIDE" ] || { echo "--identity-only requires --repo <path>" >&2; exit 2; }
+    REPO="$REPO_OVERRIDE"
+    CANDIDATE_FULL=$(git -C "$REPO" rev-parse --verify "${CANDIDATE}^{commit}" 2>/dev/null) || {
+        echo "FATAL: '$CANDIDATE' is not a commit in $REPO" >&2; exit 2
+    }
+    if [ "$MATERIALISE_DIR" != "" ]; then
+        mkdir -p "$MATERIALISE_DIR" || exit 2
+        git -C "$REPO" ls-tree -r -z "$CANDIDATE_FULL" |
+        while IFS= read -r -d '' entry; do
+            meta=${entry%%$'\t'*}; path=${entry#*$'\t'}
+            set -- $meta; sha="$3"
+            mkdir -p "$MATERIALISE_DIR/$(dirname "$path")" 2>/dev/null
+            git -C "$REPO" cat-file blob "$sha" > "$MATERIALISE_DIR/$path" 2>/dev/null
+        done
+        echo "[identity] materialised to $MATERIALISE_DIR"
+        exit 0
+    fi
+    VERIFY_DIR="${EXPORT_DIR_ARG:-}"
+    [ -n "$VERIFY_DIR" ] || { echo "--identity-only requires --export-dir <path> to verify" >&2; exit 2; }
+    git -C "$REPO" ls-tree -r "$CANDIDATE_FULL" | awk -v d="$VERIFY_DIR" '{print d "/" $4}' > "$VERIFY_DIR/.idp"
+    git -C "$REPO" ls-tree -r "$CANDIDATE_FULL" | awk '{print $3}' > "$VERIFY_DIR/.idb"
+    # Absolute paths passed as ARGUMENTS, not via --stdin-paths: --stdin-paths
+    # resolves paths against the CWD, which made a verification run against the
+    # wrong directory and report a match for tampered content.
+    xargs -d '\n' -a "$VERIFY_DIR/.idp" -n 200 git hash-object --no-filters -- > "$VERIFY_DIR/.ide" 2>/dev/null
+    total=$(wc -l < "$VERIFY_DIR/.idb" | tr -d ' ')
+    matched=$(paste -d' ' "$VERIFY_DIR/.idb" "$VERIFY_DIR/.ide" | awk '$1 == $2' | wc -l | tr -d ' ')
+    if [ "$total" -gt 0 ] && [ "$matched" = "$total" ]; then
+        echo "[identity] MATCH ($matched/$total)"
+        exit 0
+    fi
+    echo "[identity] MISMATCH ($matched/$total) - refusing"
+    exit 2
+fi
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]:-$0}")" && pwd)
 REPO=$(cd -- "$SCRIPT_DIR/../.." && pwd)
