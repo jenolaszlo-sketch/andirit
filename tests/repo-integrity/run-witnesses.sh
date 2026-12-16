@@ -12,8 +12,15 @@
 
 set -uo pipefail
 
+# Machine-readable ledger, one record per executed witness. Resolved here, at the
+# very top, because it is consumed by helpers defined later in the file.
+LEDGER="${AA_WITNESS_LEDGER:-}"
+
 TESTS_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]:-$0}")" && pwd)
 TOOLS="$TESTS_DIR/../../tools/repo-integrity"
+# Honour an externally supplied ledger path; otherwise write next to this harness.
+[ -n "$LEDGER" ] || LEDGER="$TESTS_DIR/witness-ledger.tsv"
+: > "$LEDGER" 2>/dev/null || true
 ADMIT_STAGED="$TOOLS/admit-staged.sh"
 ADMIT_COMMIT="$TOOLS/admit-commit.sh"
 ADMIT_PUB="$TOOLS/admit-publication.sh"
@@ -128,6 +135,14 @@ record() {
     printf 'WITNESS %s\n  expected: %s\n  actual:   %s\n  evidence: %s\n' "$1" "$2" "$3" "$4" >> "$EVIDENCE"
 }
 
+# Machine-readable ledger, one record per executed witness. The committed-artifact
+# qualification harness reconciles against THIS rather than re-parsing the human
+# summary, so a mismatch cannot hide in a formatting difference. Ledger resolution
+# happens here, BEFORE TESTS_DIR exists, so it must not depend on it.
+ledger() {
+    printf '%s\t%s\t%s\n' "$1" "$2" "$3" >> "$LEDGER" 2>/dev/null || true
+}
+
 verdict() {
     # $1 id, $2 expected, $3 actual, $4 detail ; 0 = pass
     local id="$1" expected="$2" actual="$3" detail="$4"
@@ -135,10 +150,12 @@ verdict() {
     if [ "$actual" = "$expected" ]; then
         PASS=$((PASS + 1))
         printf '  PASS  %s\n' "$id"
+        ledger "$id" pass "$detail"
     else
         FAIL=$((FAIL + 1))
         FAILED+=("$id")
         printf '  FAIL  %s (expected %s, got %s)\n' "$id" "$expected" "$actual"
+        ledger "$id" fail "$detail"
     fi
 }
 
