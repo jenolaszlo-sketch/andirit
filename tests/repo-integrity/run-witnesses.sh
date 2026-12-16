@@ -32,7 +32,9 @@ EVIDENCE="${AA_WITNESS_EVIDENCE:-$TESTS_DIR/witness-evidence.txt}"
 
 PASS=0
 FAIL=0
+SKIP=0
 declare -a FAILED
+declare -a SKIPPED
 
 # ------------------------------------------------------------------ scaffolding
 newrepo() {
@@ -130,6 +132,22 @@ other_shell_platform() {
     printf '%s' "$out" | tr -d '\r'
 }
 
+# True when the OTHER shell is genuinely reachable from this one. Cross-shell
+# witnesses use this to decide between executing and recording a skip.
+other_shell_available() {
+    local p
+    if [ -n "${WSL_DISTRO_NAME:-}" ]; then
+        [ -x "/mnt/c/Program Files/Git/bin/bash.exe" ] || return 1
+        p=$("/mnt/c/Program Files/Git/bin/bash.exe" -c "uname -s" 2>/dev/null | tr -d '\r')
+        case "$p" in *CYGWIN*|*MSYS*|*MINGW*) return 0 ;; *) return 1 ;; esac
+    else
+        command -v wsl.exe >/dev/null 2>&1 || return 1
+        p=$(wsl.exe -e bash -c "uname -s" 2>/dev/null | tr -d '\r')
+        [ "$p" = "Linux" ] || return 1
+        return 0
+    fi
+}
+
 record() {
     # $1 id, $2 expected, $3 actual, $4 detail
     printf 'WITNESS %s\n  expected: %s\n  actual:   %s\n  evidence: %s\n' "$1" "$2" "$3" "$4" >> "$EVIDENCE"
@@ -147,6 +165,19 @@ verdict() {
     # $1 id, $2 expected, $3 actual, $4 detail ; 0 = pass
     local id="$1" expected="$2" actual="$3" detail="$4"
     record "$id" "$expected" "$actual" "$detail"
+    # A skip is a THIRD verdict state, never a pass. It is used where a property
+    # cannot be tested on this host (for example cross-shell ownership, which
+    # needs both Git bash and WSL2). Reporting a skip as a pass would overstate
+    # coverage; reporting it as a failure would make hosted qualification
+    # permanently red and equally misleading. Skips are counted, listed and
+    # reconciled.
+    if [ "$actual" = "skipped" ]; then
+        SKIP=$((SKIP + 1))
+        SKIPPED+=("$id")
+        printf '  SKIP  %s (%s)\n' "$id" "$detail"
+        ledger "$id" skip "$detail"
+        return 0
+    fi
     if [ "$actual" = "$expected" ]; then
         PASS=$((PASS + 1))
         printf '  PASS  %s\n' "$id"
@@ -715,6 +746,15 @@ w_ci03() {
     git -C "$d/repo" add src/Seed.cs
     git -C "$d/repo" commit -q -m seed
 
+    # Cross-shell ownership can only be exercised where BOTH shells exist. On a
+    # hosted runner that has only one shell, this property is untestable and the
+    # witness records a skip rather than a pass or a failure.
+    if ! other_shell_available; then
+        verdict CI-03 'cross-platform-refused' 'skipped' \
+            "only one shell is available on this host; cross-shell ownership consistency is untestable here (qualified on a workstation carrying both Git bash and WSL2)"
+        cleanup "$d"
+        return 0
+    fi
     first_rc=$( cd "$d/repo" && bash "$own" claim --commission CI-03-THIS-SHELL >/dev/null 2>&1; echo $? )
     other_rc=$(other_shell_rc "$own" "$d/repo" claim --commission CI-03-OTHER-SHELL)
     local other_saw=no other_status other_plat genuinely_other=no
@@ -751,6 +791,12 @@ w_ci04() {
     echo seed > "$d/repo/src/Seed.cs"
     git -C "$d/repo" add src/Seed.cs
     git -C "$d/repo" commit -q -m seed
+    if ! other_shell_available; then
+        verdict CI-04 'wsl-blocks-windows' 'skipped' \
+            "only one shell is available on this host; cross-shell ownership consistency is untestable here (qualified on a workstation carrying both Git bash and WSL2)"
+        cleanup "$d"
+        return 0
+    fi
     wsl_rc=$( cd "$d/repo" && bash "$own" claim --commission CI-04-WSL >/dev/null 2>&1; echo $? )
     # the OTHER shell must now be refused
     win_rc=$(other_shell_rc "$own" "$d/repo" claim --commission CI-04-WINDOWS)
@@ -1176,10 +1222,18 @@ for w in w_ri01 w_ri02 w_ri03 w_ri04 w_ri05 w_ri06 w_ri07 w_ri08 w_ri09 w_ri10 \
 done
 
 echo '----------------------------------------------------------------'
-printf 'RESULT: %s passed, %s failed\n' "$PASS" "$FAIL"
+printf 'RESULT: %s passed, %s failed' "$PASS" "$FAIL"
+if [ "$SKIP" -gt 0 ]; then
+    printf ', %s skipped (property untestable on this host): %s' "$SKIP" "${SKIPPED[*]}"
+fi
+printf '\n'
 if [ "$FAIL" -gt 0 ]; then
     printf 'FAILED WITNESSES: %s\n' "${FAILED[*]}"
     exit 1
+fi
+if [ "$SKIP" -gt 0 ]; then
+    printf 'ALL EXECUTED WITNESSES PASSED (%s not testable on this host)\n' "$SKIP"
+    exit 0
 fi
 echo 'ALL MANDATORY WITNESSES PASSED'
 exit 0

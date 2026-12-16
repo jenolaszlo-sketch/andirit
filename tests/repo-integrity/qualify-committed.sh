@@ -208,21 +208,27 @@ LEDGER="$EXPORT_DIR/tests/repo-integrity/witness-ledger.tsv"
 if [ -f "$LEDGER" ]; then
     actual_pass=$(awk -F'\t' '$2 == "pass"' "$LEDGER" | wc -l | tr -d ' ')
     actual_fail=$(awk -F'\t' '$2 == "fail"' "$LEDGER" | wc -l | tr -d ' ')
+    actual_skip=$(awk -F'\t' '$2 == "skip"' "$LEDGER" | wc -l | tr -d ' ')
     actual_total=$(wc -l < "$LEDGER" | tr -d ' ')
 else
-    actual_pass=0; actual_fail=0; actual_total=0
+    actual_pass=0; actual_fail=0; actual_skip=0; actual_total=0
 fi
 reported_pass=$(printf '%s' "$RESULT_LINE" | sed -n 's/^RESULT: \([0-9]*\) passed.*/\1/p')
 reported_fail=$(printf '%s' "$RESULT_LINE" | sed -n 's/.* \([0-9]*\) failed.*/\1/p')
-echo "[qualify] ledger           : $actual_pass pass / $actual_fail fail / $actual_total executed"
+echo "[qualify] ledger           : $actual_pass pass / $actual_fail fail / $actual_skip skip / $actual_total executed"
 echo "[qualify] harness reported : ${reported_pass:-?} pass / ${reported_fail:-?} fail"
 if [ "$actual_pass" != "${reported_pass:-}" ] || [ "$actual_fail" != "${reported_fail:-}" ]; then
     echo "[qualify] RECONCILIATION MISMATCH: the ledger does not match the harness summary" >&2
     rc=1
 fi
-# A witness that never ran must never be reported as passed.
-if [ "$actual_total" -lt 51 ]; then
-    echo "[qualify] RECONCILIATION DEFECT: only $actual_total witnesses executed; 51 are registered" >&2
+# Every registered witness must have an outcome. A skip is an outcome; silence
+# is not. And a skip is never counted as a pass.
+if [ "$actual_total" -lt 52 ]; then
+    echo "[qualify] RECONCILIATION DEFECT: only $actual_total witnesses executed; 52 are registered" >&2
+    rc=1
+fi
+if [ "$actual_fail" -gt 0 ]; then
+    echo "[qualify] RECONCILIATION DEFECT: skips and passes must not conceal a failure" >&2
     rc=1
 fi
 
