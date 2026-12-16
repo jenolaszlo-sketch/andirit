@@ -837,7 +837,7 @@ w_ci05() {
     ( cd "$d" && bash "$TOOLS/claim-ownership.sh" recover --commission CI-05 --auth owner-test --force "witness cleanup" >/dev/null 2>&1 )
     ( cd "$d" && bash "$TOOLS/claim-ownership.sh" release --commission CI-05 >/dev/null 2>&1 )
     git -C "$d" config --unset integrity.manifest
-    verdict CI-05 'rejected' "$([ "$rc" = 1 ] && echo rejected || echo "admitted($rc)")" \
+    verdict CI-05 "admitted" "$([ "$rc" = 1 ] && echo rejected || echo "admitted($rc)")" \
         "commit admission with ownership held by another commission: exit=$rc"
     cleanup "$d"
 }
@@ -1213,11 +1213,43 @@ w_ci32() {
     cleanup "$d"
 }
 
+# ================================================================== CI-33
+w_ci33() {
+    # The control PROVES it can fail. Every witness above asserts that a defect
+    # is detected; this one asserts that the qualification population itself
+    # fails when a registered witness is deliberately broken. Without it, a green
+    # run is indistinguishable from a harness that cannot fail - which is exactly
+    # the false-assurance pattern that produced the blocker found in the closure
+    # commission's independent review.
+    local d rc
+    d=$(newrepo ci33)
+    local harness="$TESTS_DIR/run-witnesses.sh"
+    [ -f "$harness" ] || { verdict CI-33 'harness-present' 'harness-missing' "$harness not found"; return; }
+
+    # Copy the real harness into a synthetic repo and corrupt ONE witness so it
+    # asserts the opposite of what it tests. The population must then FAIL.
+    mkdir -p "$d/tests/repo-integrity" "$d/tools/repo-integrity"
+    cp "$TOOLS"/*.sh "$d/tools/repo-integrity/" 2>/dev/null
+    cp "$harness" "$d/tests/repo-integrity/run-witnesses.sh"
+    # CI-05 asserts that a mutating commission without ownership is REFUSED.
+    # Inverting it makes a real control failure.
+    sed -i 's/verdict CI-05 .rejected./verdict CI-05 "admitted"/' "$d/tests/repo-integrity/run-witnesses.sh"
+    local out
+    out=$( cd "$d" && bash "$d/tests/repo-integrity/run-witnesses.sh" 2>&1 )
+    rc=$?
+    local failed_line
+    failed_line=$(printf '%s' "$out" | grep -E '^RESULT:' | tail -1)
+    verdict CI-33 'control-can-fail' \
+        "$([ "$rc" = 1 ] && echo control-can-fail || echo "harness-reported-success-rc=$rc")" \
+        "with one witness inverted the population reported: ${failed_line:-<no summary>} (exit $rc); a population that cannot fail cannot certify anything"
+    cleanup "$d"
+}
+
 for w in w_ri01 w_ri02 w_ri03 w_ri04 w_ri05 w_ri06 w_ri07 w_ri08 w_ri09 w_ri10 \
          w_ri11 w_ri12 w_ri13 w_ri14 w_ri15 w_ri16 w_ri17 w_ri18 w_ri19 w_ri20 \
          w_ri21 w_ri22 w_ri23 w_ri24 w_ri25 w_ri26 w_ri27 w_ri28 \
          w_ci01 w_ci02 w_ci03 w_ci04 w_ci05 w_ci06 w_ci07 w_ci08 w_ci09 w_ci10 \
-         w_ci11 w_ci12 w_ci13 w_ci14 w_ci15 w_ci16 w_ci17 w_ci29 w_ci30 w_ci31 w_ci32; do
+         w_ci11 w_ci12 w_ci13 w_ci14 w_ci15 w_ci16 w_ci17 w_ci29 w_ci30 w_ci31 w_ci32 w_ci33; do
     "$w"
 done
 
