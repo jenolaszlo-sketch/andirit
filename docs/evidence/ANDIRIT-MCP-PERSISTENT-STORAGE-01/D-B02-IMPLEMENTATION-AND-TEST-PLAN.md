@@ -88,7 +88,7 @@
 | Task ID | Activity | Target |
 |---------|----------|--------|
 | **F-01** | Create private candidate package | `dotnet pack` → `.nupkg` in local feed |
-| **F-02** | Qualify installation to D:\tools\andirit-staging | `dotnet tool install --tool-path D:\tools\andirit-staging` |
+| **F-02** | Qualify installation to <tools-root>\andirit-staging | `dotnet tool install --tool-path <tools-root>\andirit-staging` |
 | **F-03** | Verify executable resolution + native assets | `andirit-mcp --version` |
 | **F-04** | MCP stdio handshake + tool discovery | Connect via test client |
 | **F-05** | Persistent configuration + database creation | Config from §4.3 examples |
@@ -98,10 +98,10 @@
 | **F-09** | Storage ownership behavior | Multi-process lock conflict test |
 | **F-10** | Clean shutdown + uninstall | `dotnet tool uninstall` preserves databases |
 | **F-11** | Resource measurements | Memory, startup latency, DB size |
-| **F-12** | Real-repo: Policy Store Sharp | `D:\projects\policy-store-sharp` → staging DB |
-| **F-13** | Real-repo: Dogwood Sharp (scoped) | `D:\projects\dogwood-sharp\src` → staging DB |
+| **F-12** | Real-repo: Policy Store Sharp | `<repo-root>\..\policy-store-sharp` → staging DB |
+| **F-13** | Real-repo: Dogwood Sharp (scoped) | `<repo-root>\..\dogwood-sharp\src` → staging DB |
 | **F-14** | Update operational documentation | `README.md`, `mcp-operational-guide.md` |
-| **F-15** | OpenCode configuration handoff | Example config for `D:\tools\andirit\andirit-mcp.exe` |
+| **F-15** | OpenCode configuration handoff | Example config for `<tools-root>\andirit\andirit-mcp.exe` |
 
 **Phase F Deliverables:** `D-F01-CANDIDATE-PACKAGE-QUALIFICATION.md`, `D-F02-REAL-REPOSITORY-AND-RESOURCE-QUALIFICATION.md`, `D-F03-OPERATIONAL-DEPLOYMENT-AND-OPENCODE-HANDOFF.md`
 
@@ -245,7 +245,7 @@
 # Check available memory
 Get-CimInstance Win32_OperatingSystem | Select-Object FreePhysicalMemory, TotalVisibleMemorySize
 
-# Check disk space on C: and D:
+# Check disk space on system drives
 Get-PSDrive C, D | Select-Object Name, Used, Free
 
 # Check concurrent workloads
@@ -257,19 +257,19 @@ Get-Process | Where-Object { $_.ProcessName -match "dotnet|code|opencode" } | Se
 | Resource | Minimum | Action if Below |
 |----------|---------|-----------------|
 | Free physical memory | 4 GiB | DEFER Phase D/F multi-process tests |
-| Free disk space (D:) | 10 GiB | DEFER real-repo qualification |
+| Free disk space (staging drive) | 10 GiB | DEFER real-repo qualification |
 | CPU headroom | < 80% sustained | DEFER concurrent tests |
 
-### 5.3 Staging Directories (D: Drive)
+### 5.3 Staging Directories (Staging Drive)
 
 | Purpose | Path |
 |---------|------|
-| Candidate package output | `D:\temp\andirit-mcp-candidate\` |
-| Staging installation | `D:\tools\andirit-staging\` |
-| Staging databases | `D:\tools\andirit-staging\databases\` |
-| Policy Store DB (staging) | `D:\tools\andirit-staging\databases\policy-store-sharp\` |
-| Dogwood DB (staging) | `D:\tools\andirit-staging\databases\dogwood-sharp\` |
-| Temporary test outputs | `D:\temp\andirit-mcp-tests\` |
+| Candidate package output | `<temp-root>\andirit-mcp-candidate\` |
+| Staging installation | `<tools-root>\andirit-staging\` |
+| Staging databases | `<tools-root>\andirit-staging\databases\` |
+| Policy Store DB (staging) | `<tools-root>\andirit-staging\databases\policy-store-sharp\` |
+| Dogwood DB (staging) | `<tools-root>\andirit-staging\databases\dogwood-sharp\` |
+| Temporary test outputs | `<temp-root>\andirit-mcp-tests\` |
 
 ---
 
@@ -291,7 +291,7 @@ Get-Process | Where-Object { $_.ProcessName -match "dotnet|code|opencode" } | Se
 
 **Outstanding Requirements:** None (all traced)  
 **Open Findings:** None  
-**Resource Limitations:** D: drive space for staging; multi-process test admission  
+**Resource Limitations:** Staging drive space; multi-process test admission  
 **Owner Decisions Required:** None (architecture adopted at Gate B)
 
 ---

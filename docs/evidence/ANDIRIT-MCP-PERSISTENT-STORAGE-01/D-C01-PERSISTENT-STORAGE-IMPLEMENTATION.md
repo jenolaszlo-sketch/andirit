@@ -94,7 +94,7 @@ internal sealed class RoutingSemanticService : ISemanticService
     },
     "Repositories": [
       {
-        "Location": "D:\\projects\\policy-store-sharp",
+        "Location": "<repo-root>\\..\\policy-store-sharp",
         "RepositoryId": "policy-store-sharp",
         "RefreshMode": "Hybrid",
         "DatabasePath": "optional-override-path.ltdb"
@@ -149,16 +149,16 @@ internal sealed class RoutingSemanticService : ISemanticService
 
 #### In-Memory Mode (Backward Compatibility)
 ```
-cd D:\temp\andirit-test-inmemory
-dotnet D:\projects\andirit\src\Andirit.Mcp.Server\bin\Release\net10.0\Andirit.Mcp.Server.dll
+cd <temp-dir>\andirit-test-inmemory
+dotnet <repo-root>\src\Andirit.Mcp.Server\bin\Release\net10.0\Andirit.Mcp.Server.dll
 ```
 ✅ Server starts successfully with in-memory storage
 ✅ No database files created
 
 #### Persistent Mode
 ```
-cd D:\temp\andirit-test-persistent
-dotnet D:\projects\andirit\src\Andirit.Mcp.Server\bin\Release\net10.0\Andirit.Mcp.Server.dll
+cd <temp-dir>\andirit-test-persistent
+dotnet <repo-root>\src\Andirit.Mcp.Server\bin\Release\net10.0\Andirit.Mcp.Server.dll
 ```
 ✅ Server starts successfully with persistent storage configuration
 ✅ Database directory structure ready for lazy initialization

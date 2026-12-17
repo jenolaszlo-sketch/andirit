@@ -13,8 +13,8 @@
 | Property | Value |
 |----------|-------|
 | Canonical GitHub Repository | https://github.com/jenolaszlo-sketch/andirit |
-| Canonical Local Checkout | `D:\projects\andirit` |
-| Git Common Directory | `D:\projects\andirit\.git` |
+| Canonical Local Checkout | `<repo-root>` (registered in workstation toolkit governance registry) |
+| Git Common Directory | `<repo-root>/.git` |
 | Remote `origin` URL | https://github.com/jenolaszlo-sketch/andirit |
 | Current Branch | `commission/andirit-mcp-persistent-storage-01` (created from `controlled-enforcement-failure`) |
 | Current HEAD | `3b5fd22cd192da346818577d35b3251c8e7ae569` |

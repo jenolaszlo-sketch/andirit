@@ -206,12 +206,12 @@ public sealed record RepositoryRegistration
     },
     "Repositories": [
       {
-        "Location": "D:\\projects\\policy-store-sharp",
+        "Location": "<repo-root>\\..\\policy-store-sharp",
         "RepositoryId": "policy-store-sharp",
         "RefreshMode": "Hybrid"
       },
       {
-        "Location": "D:\\projects\\dogwood-sharp\\src",
+        "Location": "<repo-root>\\..\\dogwood-sharp\\src",
         "RepositoryId": "dogwood-sharp",
         "RefreshMode": "Hybrid"
       }
@@ -226,7 +226,7 @@ public sealed record RepositoryRegistration
   "McpServer": {
     "Storage": { "Mode": "InMemory" },
     "Repositories": [
-      { "Location": "D:\\projects\\andirit\\src", "RepositoryId": "andirit-src" }
+      { "Location": "<repo-root>\\src", "RepositoryId": "andirit-src" }
     ]
   }
 }
