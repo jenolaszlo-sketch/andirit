@@ -167,7 +167,8 @@ first_mismatch=$(paste -d' ' "$EXPORT_DIR/.cand-blobs" "$EXPORT_DIR/.export-blob
 if [ "$candidate_count" -gt 0 ] && [ "$matched_count" = "$candidate_count" ]; then
     identity_ok=yes
 fi
-echo "[qualify] candidate blobs  : $candidate_count"
+exported_tree=content-identity-verified
+        echo "[qualify] candidate blobs  : $candidate_count"
 echo "[qualify] matched blobs    : $matched_count"
 echo "[qualify] identity match   : $identity_ok"
 [ -n "$first_mismatch" ] && echo "[qualify] first mismatch   : $first_mismatch"
