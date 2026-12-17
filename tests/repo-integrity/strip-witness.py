@@ -22,8 +22,13 @@ def main() -> int:
         text = fh.read()
 
     original = text
+    # Witness ids are hyphenated (CI-05) but the harness names their functions
+    # without the hyphen (w_ci05). Mapping the id with .lower() alone produced
+    # "ci-05", which matched nothing and made this helper a silent no-op - the
+    # defect that let the CI-33 recursion survive its first "fix" (R2-F1).
+    missing = []
     for wid in args.drop:
-        body = wid.lower()
+        body = wid.lower().replace("-", "")
         # The definition block: banner comment, function, closing brace.
         text = re.sub(
             r"^# =+ %s\nw_%s\(\) \{.*?^\}\n" % (wid, body),
@@ -34,10 +39,19 @@ def main() -> int:
         # Any loop entry that referenced it.
         text = re.sub(r"[ \t]*\bw_%s\b[ \t]*" % body, "", text)
 
-    if text == original:
-        print("strip-witness: nothing removed for %s" % ", ".join(args.drop))
+    for wid in args.drop:
+        body = wid.lower().replace("-", "")
+        # Flag a witness that is STILL PRESENT after splicing: that is the
+        # failure, not the success case.
+        if re.search(r"w_%s\b" % body, text):
+            missing.append(wid)
+    if missing:
+        # A splice that removes nothing is a failure, not an observation: the
+        # caller relies on the copy being unable to re-enter the witness.
+        print("strip-witness: FAILED to remove %s from %s" % (", ".join(missing), args.file))
+        return 3
 
-    with io.open(args.file, "w", encoding="utf-8") as fh:
+    with io.open(args.file, "w", encoding="utf-8", newline="") as fh:
         fh.write(text)
     return 0
 

@@ -81,7 +81,20 @@ if [ "$IDENTITY_ONLY" = yes ]; then
 fi
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]:-$0}")" && pwd)
-REPO=$(cd -- "$SCRIPT_DIR/../.." && pwd)
+# --repo selects the repository whose objects are resolved. It was parsed and
+# advertised but silently ignored here, which forced the driver to sit inside
+# the working tree it is meant to be independent of (R2-F5). It fails closed
+# and changes nothing else: materialisation, identity verification, the
+# witness population and the reconciliation are all untouched.
+if [ -n "$REPO_OVERRIDE" ]; then
+    REPO=$(cd -- "$REPO_OVERRIDE" 2>/dev/null && pwd) || REPO=""
+    if [ -z "$REPO" ] || ! git -C "$REPO" rev-parse --git-dir >/dev/null 2>&1; then
+        echo "FATAL: --repo is not a usable git repository: $REPO_OVERRIDE" >&2
+        exit 2
+    fi
+else
+    REPO=$(cd -- "$SCRIPT_DIR/../.." && pwd)
+fi
 
 # ---------------------------------------------------------------- 1. record
 CANDIDATE_FULL=$(git -C "$REPO" rev-parse --verify "$CANDIDATE^{commit}" 2>/dev/null) || {
@@ -224,8 +237,14 @@ if [ "$actual_pass" != "${reported_pass:-}" ] || [ "$actual_fail" != "${reported
 fi
 # Every registered witness must have an outcome. A skip is an outcome; silence
 # is not. And a skip is never counted as a pass.
-if [ "$actual_total" -lt 52 ]; then
-    echo "[qualify] RECONCILIATION DEFECT: only $actual_total witnesses executed; 52 are registered" >&2
+# The registered population is DERIVED from the harness that is about to run, not
+# hand-written. A constant had drifted from the population (52 claimed, 50
+# defined), which is how a reconciliation defect could hide inside a run that had
+# already been corrupted by another defect (R2-F4).
+REGISTERED=$(awk '/^for w in /{f=1} f{for(i=1;i<=NF;i++) if($i ~ /^w_/) c++} f&&/^done/{f=0} END{print c+0}' "$HARNESS")
+echo "[qualify] registered       : $REGISTERED (derived from $HARNESS)"
+if [ "$actual_total" -lt "$REGISTERED" ]; then
+    echo "[qualify] RECONCILIATION DEFECT: only $actual_total witnesses executed; $REGISTERED are registered" >&2
     rc=1
 fi
 if [ "$actual_fail" -gt 0 ]; then
