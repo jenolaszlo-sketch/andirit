@@ -87,7 +87,13 @@ internal sealed class RoutingSemanticService : ISemanticService, IDisposable, IA
             }
             catch (Exception ex)
             {
-                _logger.LogDebug(ex, "Failed to get snapshot for repository {RepositoryId}", repoId);
+                // A configured repository whose initialization failed must be
+                // visible in operational logs (it cannot appear in the status
+                // payload until the degraded-state contract exists); Debug-level
+                // logging hid the condition behind an empty repository list.
+                _logger.LogWarning(ex,
+                    "Repository {RepositoryId} is configured but has no snapshot (initialization failed); it is absent from status results until it can be initialized",
+                    repoId);
             }
         }
 
