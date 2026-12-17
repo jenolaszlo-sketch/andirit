@@ -151,9 +151,11 @@ public sealed class SemanticWitnessTests : IAsyncDisposable
     }
 
     /// <summary>
-    /// MW-H03: refresh execution identity. An explicit refresh whose content is
-    /// unchanged must still report a minted run: identity (refresh-execution
-    /// identity), distinct from the previous publication. Removing the minting
+    /// MW-H03: refresh publication identity (corrected contract by
+    /// ANDIRIT-MCP-PERSISTENCE-AND-CONSISTENCY-CLOSURE-01, finding M-03). The
+    /// refresh tool must report the durable publication identity in force after
+    /// the operation - never a minted run id unrelated to the published graph -
+    /// and must state a truthful outcome. Reintroducing the fabricated identity
     /// must make this fail.
     /// </summary>
     [Fact]
@@ -162,7 +164,7 @@ public sealed class SemanticWitnessTests : IAsyncDisposable
         var (dir, descriptor) = CreateRepo("test:wh03-pubid", "Test.cs",
             "namespace Test { public class MyClass {} }");
         var snapshot = await _semanticService.RegisterRepositoryAsync(descriptor, CancellationToken.None);
-        var initialPubId = snapshot.Publication?.IndexRunId.Value ?? "";
+        
         try
         {
             var arguments = JsonSerializer.SerializeToElement(new
