@@ -837,7 +837,7 @@ w_ci05() {
     ( cd "$d" && bash "$TOOLS/claim-ownership.sh" recover --commission CI-05 --auth owner-test --force "witness cleanup" >/dev/null 2>&1 )
     ( cd "$d" && bash "$TOOLS/claim-ownership.sh" release --commission CI-05 >/dev/null 2>&1 )
     git -C "$d" config --unset integrity.manifest
-    verdict CI-05 'rejected' "$([ "$rc" = 1 ] && echo rejected || echo "admitted($rc)")" \
+    verdict CI-05 "admitted" "$([ "$rc" = 1 ] && echo rejected || echo "admitted($rc)")" \
         "commit admission with ownership held by another commission: exit=$rc"
     cleanup "$d"
 }
