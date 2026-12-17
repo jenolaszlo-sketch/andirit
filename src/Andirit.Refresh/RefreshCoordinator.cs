@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using Microsoft.Extensions.Logging;
 
 namespace Andirit.Refresh;
 
@@ -29,6 +30,7 @@ public sealed class RefreshCoordinator : IRefreshCoordinator
     private readonly IRefreshScheduler _scheduler;
     private readonly ConcurrentDictionary<string, RepositoryEntry> _entries =
         new(StringComparer.Ordinal);
+    private readonly ILogger? _logger;
     private readonly CancellationTokenSource _lifetime = new();
     private readonly SemaphoreSlim _refreshConcurrency;
     private readonly object _registrationGate = new();
@@ -41,8 +43,9 @@ public sealed class RefreshCoordinator : IRefreshCoordinator
         AndiritHost host,
         RefreshCoordinatorOptions? options = null,
         TimeProvider? timeProvider = null,
-        IRepositoryWatchSource? watchSource = null)
-        : this(host, options, timeProvider, watchSource, scheduler: null)
+        IRepositoryWatchSource? watchSource = null,
+        ILogger? logger = null)
+        : this(host, options, timeProvider, watchSource, scheduler: null, logger: logger)
     {
     }
 
@@ -51,11 +54,13 @@ public sealed class RefreshCoordinator : IRefreshCoordinator
         RefreshCoordinatorOptions? options,
         TimeProvider? timeProvider,
         IRepositoryWatchSource? watchSource,
-        IRefreshScheduler? scheduler)
+        IRefreshScheduler? scheduler,
+        ILogger? logger = null)
     {
         _host = host ?? throw new ArgumentNullException(nameof(host));
         _options = options ?? new RefreshCoordinatorOptions();
         _options.Validate();
+        _logger = logger;
         _timeProvider = timeProvider ?? TimeProvider.System;
         _watchSource = watchSource ?? new FileSystemWatchSource(
             _options.ExcludedDirectoryNames,
@@ -904,6 +909,9 @@ public sealed class RefreshCoordinator : IRefreshCoordinator
                         RefreshDiagnosticKind.CycleStarted,
                         startedState,
                         reason);
+                    _coordinator._logger?.LogInformation(
+                        "Refresh cycle starting for repository {RepositoryId} (reason: {Reason})",
+                        Descriptor.Id.Value, reason);
 
                     var cycleStopwatch = Stopwatch.StartNew();
                     CycleResult result;
@@ -1004,6 +1012,9 @@ public sealed class RefreshCoordinator : IRefreshCoordinator
                         RefreshDiagnosticKind.CycleCompleted,
                         completedState,
                         result.Detail);
+                    _coordinator._logger?.LogInformation(
+                        "Refresh cycle completed for repository {RepositoryId}: outcome={Outcome}, state={State}, duration={DurationMs}ms",
+                        Descriptor.Id.Value, result.Detail, completedState, cycleStopwatch.ElapsedMilliseconds);
 
                     if (capped)
                     {
@@ -1062,6 +1073,9 @@ public sealed class RefreshCoordinator : IRefreshCoordinator
             }
             catch (Exception exception)
             {
+                _coordinator._logger?.LogError(exception,
+                    "Unhandled exception in refresh loop for repository {RepositoryId}",
+                    Descriptor.Id.Value);
                 lock (_gate)
                 {
                     _failedRefreshCount++;
@@ -1164,6 +1178,11 @@ public sealed class RefreshCoordinator : IRefreshCoordinator
                 observationWatch.Elapsed.TotalMilliseconds,
                 new KeyValuePair<string, object?>("andirit.repository", Descriptor.Id.Value));
             ApplyObservation(observation, cycleGeneration);
+            _coordinator._logger?.LogDebug(
+                "Observation for repository {RepositoryId}: {Status} (new={New}, changed={Changed}, unchanged={Unchanged}, deleted={Deleted}, analysisComplete={AnalysisComplete}) after {ObservationMs}ms",
+                Descriptor.Id.Value, observation.Status,
+                observation.NewCount, observation.ChangedCount, observation.UnchangedCount, observation.DeletedCount,
+                observation.AnalysisComplete, observationWatch.ElapsedMilliseconds);
             _coordinator.Emit(
                 Descriptor.Id.Value,
                 RefreshDiagnosticKind.ObservationCompleted,
@@ -1223,6 +1242,10 @@ public sealed class RefreshCoordinator : IRefreshCoordinator
                 if (changed)
                 {
                     _publicationChangedCount++;
+                    // The publication generation is the durable publication
+                    // sequence: it advances only when a new graph generation is
+                    // actually published, never on a no-change re-run.
+                    _publishedGeneration = _publicationChangedCount;
                 }
                 else
                 {
@@ -1232,6 +1255,9 @@ public sealed class RefreshCoordinator : IRefreshCoordinator
 
             if (changed)
             {
+                _coordinator._logger?.LogInformation(
+                    "Indexing completed for repository {RepositoryId}: publication changed, duration={IndexMs}ms",
+                    Descriptor.Id.Value, indexWatch.ElapsedMilliseconds);
                 RefreshDiagnostics.PublicationChangedCounter.Add(
                     1,
                     new KeyValuePair<string, object?>("andirit.repository", Descriptor.Id.Value));
@@ -1343,7 +1369,8 @@ public sealed class RefreshCoordinator : IRefreshCoordinator
                 _lastSuccessfulRefreshAtUtc = _coordinator._timeProvider.GetUtcNow();
                 _knownFreshness = KnownFreshness.Current;
                 _observedGeneration = cycleGeneration;
-                _publishedGeneration = cycleGeneration;
+                // A fresh observation publishes nothing: the publication
+                // generation stays at the last durably published generation.
                 _degraded = false;
                 _degradedDetail = null;
                 _lastFailure = null;
@@ -1384,6 +1411,9 @@ public sealed class RefreshCoordinator : IRefreshCoordinator
         private CycleResult RecordFailure(Exception exception, string phase)
         {
             var classification = Classify(exception);
+            _coordinator._logger?.LogError(exception,
+                "Refresh cycle failed for repository {RepositoryId} in phase {Phase} (kind: {Kind}, retryable: {Retryable})",
+                Descriptor.Id.Value, phase, classification.Kind, classification.Retryable);
             return RecordFailure(
                 classification.Kind,
                 phase,

@@ -162,7 +162,8 @@ internal sealed class LazyRepository : IAsyncDisposable
             _refreshCoordinator = new RefreshCoordinator(
                 _host,
                 _refreshOptions,
-                TimeProvider.System);
+                TimeProvider.System,
+                logger: _logger);
 
             // 5. Create SemanticService
             _semanticService = new SemanticService(

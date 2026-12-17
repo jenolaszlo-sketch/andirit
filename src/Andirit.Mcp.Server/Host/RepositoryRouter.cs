@@ -61,6 +61,11 @@ public sealed class RepositoryRouter : IAsyncDisposable
             {
                 var repoId = reg.RepositoryId ?? GenerateRepositoryId(NormalizeLocation(reg.Location));
 
+                // Fail closed on an invalid repository identity: an
+                // unaddressable repository must stop startup rather than
+                // register silently (SW-HOST-01).
+                _ = new CodeRepositoryId(repoId);
+
                 if (registrations.ContainsKey(repoId))
                 {
                     throw new InvalidOperationException(

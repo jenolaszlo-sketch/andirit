@@ -316,13 +316,20 @@ public sealed record TestImpact(
 /// <param name="IndexedFiles">Number of files in the index, if available.</param>
 /// <param name="IndexSizeBytes">Size of the index in bytes, if available.</param>
 /// <param name="LastIndexed">Timestamp of the last successful indexing, if available.</param>
+/// <param name="PublicationId">
+/// Durable identity of the published graph currently in force, or null when no
+/// publication exists. This is the stable cross-restart publication identity;
+/// the generation counter in <see cref="FreshnessInfo"/> is the publication
+/// sequence observed by the running server process.
+/// </param>
 public sealed record RepositoryStatus(
     string RepositoryId,
     string Location,
     FreshnessInfo Freshness,
     int? IndexedFiles = null,
     long? IndexSizeBytes = null,
-    DateTimeOffset? LastIndexed = null
+    DateTimeOffset? LastIndexed = null,
+    string? PublicationId = null
 );
 
 /// <summary>

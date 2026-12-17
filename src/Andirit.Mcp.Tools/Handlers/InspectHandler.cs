@@ -55,7 +55,11 @@ public sealed class InspectHandler : IToolHandler
             var freshnessPolicyStr = arguments.GetPropertyOrDefault("freshnessPolicy", "require_current");
             var detailStr = arguments.GetPropertyOrDefault("detail", "standard");
 
-            if (!Enum.TryParse<FreshnessPolicy>(freshnessPolicyStr, true, out var freshnessPolicy))
+            // M-02: policy values arrive in the documented snake_case form
+            // (require_current / allow_stale / reconcile); normalize before parsing
+            // so an unknown value never silently downgrades the request.
+            var normalizedPolicy = (freshnessPolicyStr ?? string.Empty).Replace("_", string.Empty);
+            if (!Enum.TryParse<FreshnessPolicy>(normalizedPolicy, true, out var freshnessPolicy))
             {
                 freshnessPolicy = FreshnessPolicy.RequireCurrent;
             }
@@ -72,10 +76,11 @@ public sealed class InspectHandler : IToolHandler
             }
 
             var snapshots = _semanticService.GetAllSnapshots();
-            if (snapshots.Count == 0)
-            {
-                return CreateErrorResult("No repositories registered", "no_repositories");
-            }
+            var firstSnapshot = snapshots.Count > 0 ? snapshots[0] : null;
+            // An explicitly scoped request is always resolved against its own
+            // repository identity: an unknown id is refused as not_registered
+            // even when no repository is registered at all (DEF-OA04: explicit
+            // scope is honoured, never silently substituted).
 
             if (!string.IsNullOrWhiteSpace(repositoryId))
             {
@@ -87,7 +92,12 @@ public sealed class InspectHandler : IToolHandler
             }
             else
             {
-                repositoryId = snapshots[0].Descriptor.Id.Value;
+                if (firstSnapshot is null)
+                {
+                    return CreateErrorResult("No repositories registered", "no_repositories");
+                }
+
+                repositoryId = firstSnapshot.Descriptor.Id.Value;
             }
 
             var result = await _semanticService.InspectAsync(

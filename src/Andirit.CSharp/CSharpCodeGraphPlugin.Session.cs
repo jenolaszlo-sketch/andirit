@@ -92,6 +92,13 @@ public sealed partial class CSharpCodeGraphPlugin
                 contributingSources.UnionWith(builder.ContributingSourcePaths);
                 allDiagnostics.AddRange(compilation.GetDiagnostics(cancellationToken));
                 warningCodes.UnionWith(project.WarningCodes);
+                if (builder.ConflictingSymbols.Count > 0)
+                {
+                    // Duplicate declarations with conflicting facts limit the
+                    // analysis: the graph must never be certified current while
+                    // the ambiguity exists (DEF-H03-E fail-closed contract).
+                    warningCodes.Add("csharp.symbol.conflict.incomplete-analysis");
+                }
                 foreach (var (kind, counters) in builder.Counters)
                 {
                     var total = relationshipTotals.TryGetValue(

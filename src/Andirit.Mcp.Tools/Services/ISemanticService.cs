@@ -134,10 +134,40 @@ public sealed record InspectResult(
 /// <summary>
 /// Result of refresh operation.
 /// </summary>
+/// <param name="Outcome">
+/// Truthful outcome of the requested operation: <c>published</c> (a new graph
+/// generation was durably published), <c>no-changes</c> (the authoritative
+/// observation found no source changes and the existing publication stands),
+/// <c>no-publication</c> (no durable publication exists yet), <c>failed</c>
+/// (the refresh cycle failed; the last valid publication is preserved) or
+/// <c>unavailable</c> (the outcome could not be established).
+/// </param>
+/// <param name="PublicationId">
+/// Identity of the durable publication in force after the operation, or null
+/// when none exists. A fabricated identity is never reported: absence of a
+/// publication is reported as null, not as a minted run id.
+/// </param>
+/// <param name="IndexedFiles">
+/// Number of source files contributing to the published graph, or null when
+/// the count cannot be established from the indexing pipeline. A genuine zero
+/// is reported as 0; an unavailable count is null, never 0.
+/// </param>
+/// <param name="Generation">
+/// Publication generation in force after the operation, or null when no
+/// publication exists.
+/// </param>
+/// <param name="Success">
+/// False only when the requested operation failed or was cancelled; the last
+/// valid publication is preserved and reported through the freshness payload.
+/// </param>
+/// <param name="DurationMs">Wall-clock duration of the requested operation.</param>
+/// <param name="Freshness">Freshness state in force after the operation.</param>
 public sealed record RefreshResult(
     bool Success,
-    string PublicationId,
-    int IndexedFiles,
+    string? PublicationId,
+    long? IndexedFiles,
     int DurationMs,
-    FreshnessInfo Freshness
+    FreshnessInfo Freshness,
+    string Outcome = "unavailable",
+    long? Generation = null
 );

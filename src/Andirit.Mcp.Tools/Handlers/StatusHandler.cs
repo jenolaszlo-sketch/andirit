@@ -74,7 +74,8 @@ public sealed class StatusHandler : IToolHandler
                 includeFreshness ? MapFreshness(s) : new FreshnessInfo(FreshnessState.Uninitialized, "gen:0", 0, DateTimeOffset.UtcNow),
                 includeIndexStats ? null : null, // IndexedFiles not available in CodeGraphPublication
                 includeIndexStats ? null : null, // IndexSizeBytes not available
-                includeIndexStats ? s.LastSuccessfulRefreshAtUtc : null
+                includeIndexStats ? s.LastSuccessfulRefreshAtUtc : null,
+                s.Publication?.IndexRunId.Value
             )).ToList();
 
             var response = new
@@ -115,7 +116,7 @@ public sealed class StatusHandler : IToolHandler
                 RepositoryRefreshState.Stopped => FreshnessState.Stopped,
                 _ => FreshnessState.Degraded
             },
-            $"gen:{snapshot.ObservedGeneration}",
+            $"gen:{snapshot.PublishedGeneration}",
             snapshot.PendingInvalidationCount,
             snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow,
             snapshot.LastObservation?.ObservedAtUtc);
