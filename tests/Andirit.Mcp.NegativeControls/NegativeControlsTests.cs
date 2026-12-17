@@ -35,6 +35,10 @@ public sealed class NegativeControlsTests : IAsyncDisposable
             return new RefreshCoordinator(host, timeProvider: TimeProvider.System);
         });
         services.AddSingleton<ISemanticService, SemanticService>();
+            // The production host constructs SemanticService manually with the
+            // repository router's logger; a DI-activated SemanticService needs the
+            // non-generic ILogger registered explicitly.
+            services.AddSingleton<ILogger>(sp => sp.GetRequiredService<ILoggerFactory>().CreateLogger("Andirit.Mcp.Test"));
         services.AddAndiritMcpTools();
         services.AddSingleton(new ActivitySource("Andirit.Mcp.NegativeControls"));
 
@@ -198,7 +202,7 @@ public sealed class NegativeControlsTests : IAsyncDisposable
             null);
 
         var snapshot = await _semanticService.RegisterRepositoryAsync(descriptor, CancellationToken.None);
-        var initialPubId = snapshot.Publication?.IndexRunId.Value ?? "";
+        var initialPublication = snapshot.Publication;
 
         var arguments = JsonSerializer.SerializeToElement(new
         {
@@ -214,9 +218,19 @@ public sealed class NegativeControlsTests : IAsyncDisposable
         var response = JsonSerializer.Deserialize<JsonElement>(result.Content![0].Text!);
         var newPubId = response.GetProperty("publicationId").GetString();
 
-        Assert.NotEqual(initialPubId, newPubId);
+        // NC-04 (corrected contract, ANDIRIT-MCP-PERSISTENCE-AND-CONSISTENCY-CLOSURE-01):
+        // the refresh tool must report the durable publication identity in force
+        // after the operation, never a fabricated run identity unrelated to the
+        // published graph. The remediated defect minted
+        // "run:refresh:<repo>:<guid>" ids; a reintroduction makes this control
+        // fail because the reported id no longer equals the durable publication.
+        var durableSnapshot = _semanticService.GetSnapshot(descriptor.Id.Value);
+        var durablePublicationId = durableSnapshot?.Publication?.IndexRunId.Value;
         Assert.False(string.IsNullOrWhiteSpace(newPubId));
         Assert.StartsWith("run:", newPubId);
+        Assert.Equal(durablePublicationId, newPubId);
+        var reportedOutcome = response.GetProperty("outcome").GetString();
+        Assert.Contains(reportedOutcome, new[] { "published", "no-changes" });
 
         await _semanticService.UnregisterRepositoryAsync(descriptor.Id.Value, CancellationToken.None);
         Directory.Delete(tempDir, true);

@@ -55,6 +55,10 @@ public sealed class SemanticWitnessTests : IAsyncDisposable
             return new RefreshCoordinator(host, timeProvider: TimeProvider.System);
         });
         services.AddSingleton<ISemanticService, SemanticService>();
+            // The production host constructs SemanticService manually with the
+            // repository router's logger; a DI-activated SemanticService needs the
+            // non-generic ILogger registered explicitly.
+            services.AddSingleton<ILogger>(sp => sp.GetRequiredService<ILoggerFactory>().CreateLogger("Andirit.Mcp.Test"));
         services.AddAndiritMcpTools();
         _serviceProvider = services.BuildServiceProvider();
         _toolRegistry = _serviceProvider.GetRequiredService<ToolRegistry>();
@@ -174,7 +178,14 @@ public sealed class SemanticWitnessTests : IAsyncDisposable
             var pubId = response.GetProperty("publicationId").GetString();
             Assert.False(string.IsNullOrWhiteSpace(pubId));
             Assert.StartsWith("run:", pubId);
-            Assert.NotEqual(initialPubId, pubId);
+            // Corrected contract (ANDIRIT-MCP-PERSISTENCE-AND-CONSISTENCY-CLOSURE-01):
+            // the reported identity must be the durable publication in force, not
+            // a minted run id unrelated to the published graph. A reintroduced
+            // fabricated identity makes this witness fail.
+            var durableSnapshot = _semanticService.GetSnapshot(descriptor.Id.Value);
+            Assert.Equal(durableSnapshot?.Publication?.IndexRunId.Value, pubId);
+            var whOutcome = response.GetProperty("outcome").GetString();
+            Assert.Contains(whOutcome, new[] { "published", "no-changes" });
         }
         finally
         {

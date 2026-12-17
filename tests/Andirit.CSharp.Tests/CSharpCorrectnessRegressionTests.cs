@@ -872,17 +872,65 @@ public sealed partial class CSharpCodeGraphPluginTests
     }
 
     [Fact]
-    public async Task ExtractAsync_GenuineInvariantConflictFailsWithTypeSafeDiagnostic()
+    public async Task ExtractAsync_GenuineInvariantConflictIsRecordedNotFatal()
     {
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            ExtractAsync(
-                ("src/A.cs", "namespace Example; public static class Conflict { }"),
-                ("src/B.cs", "namespace Example; public delegate void Conflict();")));
+        // A duplicate declaration of the same canonical symbol with conflicting
+        // facts must not fail the repository publication: the previous
+        // fail-with-diagnostic contract left whole repositories permanently
+        // Uninitialized (ANDIRIT-MCP-PERSISTENCE-AND-CONSISTENCY-CLOSURE-01
+        // finding M-04). The first declaration in deterministic plan order keeps
+        // the canonical node facts, every declaration remains in the graph, and
+        // the analysis is marked incomplete so the graph is never certified
+        // current while the ambiguity exists (DEF-H03-E).
+        var extracted = await ExtractAsync(
+            ("src/A.cs", "namespace Example; public static class Conflict { }"),
+            ("src/B.cs", "namespace Example; public delegate void Conflict();"));
 
-        Assert.Contains("inconsistent facts", exception.Message, StringComparison.Ordinal);
-        Assert.Contains("modifiers", exception.Message, StringComparison.Ordinal);
-        Assert.Contains("static", exception.Message, StringComparison.Ordinal);
-        Assert.Contains("sealed", exception.Message, StringComparison.Ordinal);
+        var conflicted = Assert.Single(extracted.Nodes, node =>
+            node.Kind == CodeNodeKinds.Type && node.QualifiedName == "Example.Conflict");
+        Assert.Contains(
+            "csharp.symbol.conflict.incomplete-analysis",
+            extracted.Result.WarningCodes,
+            StringComparer.Ordinal);
+
+        // Both declarations survive: the conflict is visible, not discarded.
+        Assert.Contains(extracted.Declarations,
+            declaration => declaration.Location.Path == "src/A.cs");
+        Assert.Contains(extracted.Declarations,
+            declaration => declaration.Location.Path == "src/B.cs");
+
+        // Canonical facts are deterministic regardless of source order.
+        var reversed = await ExtractAsync(
+            ("src/B.cs", "namespace Example; public delegate void Conflict();"),
+            ("src/A.cs", "namespace Example; public static class Conflict { }"));
+        Assert.Equal(
+            JsonSerializer.Serialize(extracted.Nodes),
+            JsonSerializer.Serialize(reversed.Nodes));
+    }
+
+    [Fact]
+    public async Task ExtractAsync_DuplicateLooseDeclarationsWithDifferentValuesAreRecordedNotFatal()
+    {
+        // The production M-04 shape: the same loose-source symbol declared in
+        // several files with divergent constant values. Publication must
+        // succeed, the conflict must limit the analysis, and the graph must
+        // remain queryable instead of failing the whole repository.
+        var extracted = await ExtractAsync(
+            ("loose/One.cs", "namespace Example; public static class Loose { public const int V = 1; }"),
+            ("loose/Two.cs", "namespace Example; public static class Loose { public const int V = 2; }"),
+            ("loose/Three.cs", "namespace Example; public static class Loose { public const int V = 3; }"));
+
+        var loose = Assert.Single(extracted.Nodes, node =>
+            node.Kind == CodeNodeKinds.Type && node.QualifiedName == "Example.Loose");
+        Assert.Contains(
+            "csharp.symbol.conflict.incomplete-analysis",
+            extracted.Result.WarningCodes,
+            StringComparer.Ordinal);
+        foreach (var path in new[] { "loose/One.cs", "loose/Two.cs", "loose/Three.cs" })
+        {
+            Assert.Contains(extracted.Declarations, declaration => declaration.Location.Path == path);
+        }
+        Assert.NotNull(loose);
     }
 
     [Fact]
