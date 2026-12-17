@@ -202,7 +202,7 @@ public sealed class NegativeControlsTests : IAsyncDisposable
             null);
 
         var snapshot = await _semanticService.RegisterRepositoryAsync(descriptor, CancellationToken.None);
-        var initialPublication = snapshot.Publication;
+        
 
         var arguments = JsonSerializer.SerializeToElement(new
         {

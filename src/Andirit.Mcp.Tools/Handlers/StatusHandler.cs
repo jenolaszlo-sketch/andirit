@@ -119,7 +119,7 @@ public sealed class StatusHandler : IToolHandler
             $"gen:{snapshot.PublishedGeneration}",
             snapshot.PendingInvalidationCount,
             snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow,
-            snapshot.LastObservation?.ObservedAtUtc);
+            snapshot.LastObservation?.ObservedAtUtc, snapshot.Detail);
     }
 
     /// <summary>

@@ -366,6 +366,7 @@ public sealed class RefreshCoordinator : IRefreshCoordinator
         private long _invalidationGeneration;
         private long _observedGeneration;
         private long _publishedGeneration;
+    private bool _adoptedPublication;
         private int _pendingCount;
         private DateTimeOffset? _pendingSinceUtc;
         private long _cycleCount;
@@ -400,6 +401,12 @@ public sealed class RefreshCoordinator : IRefreshCoordinator
             _coordinator = coordinator;
             Descriptor = descriptor;
             _publication = initialPublication;
+            // A durable publication adopted from persistent storage at
+            // registration is acknowledged as a published generation: the
+            // generation must not read 0 next to a live publication id.
+            _adoptedPublication = initialPublication is not null;
+            if (_adoptedPublication)
+                _publishedGeneration = 1;
             _knownFreshness = KnownFreshness.Unknown;
             _watchHealth = coordinator._options.Mode.UsesWatcher()
                 ? WatchHealth.Unhealthy
@@ -1243,9 +1250,11 @@ public sealed class RefreshCoordinator : IRefreshCoordinator
                 {
                     _publicationChangedCount++;
                     // The publication generation is the durable publication
-                    // sequence: it advances only when a new graph generation is
-                    // actually published, never on a no-change re-run.
-                    _publishedGeneration = _publicationChangedCount;
+                    // sequence observed by this process: an adopted durable
+                    // publication counts as generation 1, and each new
+                    // publication advances it. A no-change re-run never
+                    // advances it.
+                    _publishedGeneration = (_adoptedPublication ? 1 : 0) + _publicationChangedCount;
                 }
                 else
                 {

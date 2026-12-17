@@ -117,12 +117,18 @@ public enum ResponseDetail
 /// <param name="PendingInvalidations">Number of pending invalidation events not yet processed.</param>
 /// <param name="LastRefresh">Timestamp of the last successful refresh operation.</param>
 /// <param name="LastObservation">Timestamp of the last filesystem observation, if available.</param>
+/// <param name="Reason">
+/// Human-readable reason for the reported state (for example the coordinator's
+/// detail for an incomplete analysis or a failed cycle), or null when the
+/// state carries no specific reason.
+/// </param>
 public sealed record FreshnessInfo(
     FreshnessState State,
     string Generation,
     int PendingInvalidations,
     DateTimeOffset LastRefresh,
-    DateTimeOffset? LastObservation = null
+    DateTimeOffset? LastObservation = null,
+    string? Reason = null
 );
 
 /// <summary>

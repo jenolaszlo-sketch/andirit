@@ -1449,7 +1449,7 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                     $"gen:{snapshot.PublishedGeneration}",
                     snapshot.PendingInvalidationCount,
                     snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow,
-                    snapshot.LastObservation?.ObservedAtUtc),
+                    snapshot.LastObservation?.ObservedAtUtc, snapshot.Detail),
                 outcome,
                 snapshot.Publication is null ? null : snapshot.PublishedGeneration);
         }
@@ -1591,14 +1591,14 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
             case FreshnessPolicy.RequireCurrent:
                 if (state != FreshnessState.Current)
                 {
-                    return new FreshnessInfo(state, $"gen:{snapshot.PublishedGeneration}", snapshot.PendingInvalidationCount, snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow, snapshot.LastObservation?.ObservedAtUtc);
+                    return new FreshnessInfo(state, $"gen:{snapshot.PublishedGeneration}", snapshot.PendingInvalidationCount, snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow, snapshot.LastObservation?.ObservedAtUtc, snapshot.Detail);
                 }
                 break;
             case FreshnessPolicy.AllowStale:
                 // Allow any state except degraded/uninitialized
                 if (state == FreshnessState.Degraded || state == FreshnessState.Uninitialized)
                 {
-                    return new FreshnessInfo(state, $"gen:{snapshot.PublishedGeneration}", snapshot.PendingInvalidationCount, snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow, snapshot.LastObservation?.ObservedAtUtc);
+                    return new FreshnessInfo(state, $"gen:{snapshot.PublishedGeneration}", snapshot.PendingInvalidationCount, snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow, snapshot.LastObservation?.ObservedAtUtc, snapshot.Detail);
                 }
                 break;
             case FreshnessPolicy.Reconcile:
@@ -1607,12 +1607,12 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                 snapshot = _refreshCoordinator.GetSnapshot(repositoryId);
                 if (snapshot != null)
                 {
-                    return new FreshnessInfo(MapFreshnessState(snapshot.State), $"gen:{snapshot.PublishedGeneration}", snapshot.PendingInvalidationCount, snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow, snapshot.LastObservation?.ObservedAtUtc);
+                    return new FreshnessInfo(MapFreshnessState(snapshot.State), $"gen:{snapshot.PublishedGeneration}", snapshot.PendingInvalidationCount, snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow, snapshot.LastObservation?.ObservedAtUtc, snapshot.Detail);
                 }
                 return new FreshnessInfo(FreshnessState.Degraded, "gen:0", 0, DateTimeOffset.UtcNow);
         }
 
-        return new FreshnessInfo(state, $"gen:{snapshot.PublishedGeneration}", snapshot.PendingInvalidationCount, snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow, snapshot.LastObservation?.ObservedAtUtc);
+        return new FreshnessInfo(state, $"gen:{snapshot.PublishedGeneration}", snapshot.PendingInvalidationCount, snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow, snapshot.LastObservation?.ObservedAtUtc, snapshot.Detail);
     }
 
     private static FreshnessState MapFreshnessState(RepositoryRefreshState state)
