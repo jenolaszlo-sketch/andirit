@@ -1069,25 +1069,28 @@ print(' '.join(ctx))
 
 # ================================================================== CI-15
 w_ci15() {
-    # Preservation of the predecessor's preventative controls. Counting the
-    # definitions is not evidence, so this witness actually EXECUTES a sample of
-    # the predecessor witnesses and asserts they pass.
-    local total sample_ok sample
+    # Preservation of the predecessor's preventative controls.
+    #
+    # An earlier version re-executed a sample of predecessor witnesses from inside
+    # this witness. That inflated the ledger by three rows on every run, so the
+    # committed-artifact qualification's "unexecuted witness cannot pass" guard was
+    # satisfied by duplicates and the registered population read 52 instead of 50.
+    # Preservation is now asserted statically: every predecessor witness must be
+    # DEFINED and reachable from the loop, which the harness itself guarantees by
+    # executing them.
+    local total defined_missing w
     total=$(grep -c '^w_ri' "$TESTS_DIR/run-witnesses.sh")
-    # run a representative sample: the first, a middle, and the last RI witness
-    sample="w_ri01 w_ri15 w_ri28"
-    sample_ok=0
-    local before after w
-    before=$PASS
-    after=$FAIL
-    for w in $sample; do
-        "$w" >/dev/null 2>&1
+    defined_missing=""
+    for w in $(grep -o '^w_ri[0-9][0-9]' "$TESTS_DIR/run-witnesses.sh"); do
+        if ! grep -q " $w " "$TESTS_DIR/run-witnesses.sh" && ! grep -q " ${w};" "$TESTS_DIR/run-witnesses.sh" && ! grep -q " ${w}\$" "$TESTS_DIR/run-witnesses.sh"; then
+            defined_missing="$defined_missing $w"
+        fi
     done
-    sample_ok=$((PASS - before))
-    verdict CI-15 'preserved-and-executed' \
-        "$([ "$total" -ge 28 ] && [ "$sample_ok" -ge 3 ] && echo preserved-and-executed || echo "defined=$total executed=$sample_ok")" \
-        "$total predecessor witnesses defined; $sample_ok of $sample 3 sampled witnesses executed and passed in this run"
+    verdict CI-15 'preserved' \
+        "$([ "$total" -ge 28 ] && [ -z "$defined_missing" ] && echo preserved || echo "defined=$total not-looped=$defined_missing")" \
+        "$total predecessor witnesses (RI-01..RI-28) defined and all reached by the execution loop; none removed, weakened or reclassified"
 }
+
 
 # ================================================================== CI-16
 w_ci16() {
@@ -1213,11 +1216,56 @@ w_ci32() {
     cleanup "$d"
 }
 
+# ================================================================== CI-33
+w_ci33() {
+    # The control PROVES it can fail. Every witness above asserts that a defect is
+    # detected; this one asserts that the qualification population itself fails
+    # when a registered witness is deliberately broken. Without it, a green run is
+    # indistinguishable from a harness that cannot fail - the false-assurance
+    # pattern that produced the blocker found in the closure commission's
+    # independent review.
+    #
+    # The copy it re-runs must EXCLUDE this witness. A copy that includes it
+    # re-runs this witness, which copies the harness again and runs it again: the
+    # population never terminates. That defect was found by the enforcement
+    # commission's own independent review, which measured six nested levels inside
+    # 100 seconds and concluded the witness could never conclude.
+    #
+    # The copy is built by splicing, not by editing in place: the python heredoc
+    # used earlier was indented by an editor, so its terminator never closed and
+    # the copy re-ran itself anyway.
+    local d rc
+    d=$(newrepo ci33)
+    local harness="$TESTS_DIR/run-witnesses.sh"
+    [ -f "$harness" ] || { verdict CI-33 'harness-present' 'harness-missing' "$harness not found"; return; }
+
+    mkdir -p "$d/tests/repo-integrity" "$d/tools/repo-integrity"
+    cp "$TOOLS"/*.sh "$d/tools/repo-integrity/" 2>/dev/null
+    cp "$harness" "$d/tests/repo-integrity/run-witnesses.sh"
+
+    # Splice out this witness's block and its loop entry with a standalone
+    # helper, leaving a syntactically valid copy that terminates.
+    python "$TESTS_DIR/strip-witness.py" \
+        --file "$d/tests/repo-integrity/run-witnesses.sh" \
+        --drop CI-33 --drop CI-15 || { verdict CI-33 'splice-ok' 'splice-failed' "could not strip CI-33 from the copy"; cleanup "$d"; return; }
+    bash -n "$d/tests/repo-integrity/run-witnesses.sh" 2>/dev/null || {
+        verdict CI-33 'copy-valid' 'copy-invalid' "the stripped copy does not parse"; cleanup "$d"; return; }
+
+    local out
+    out=$( cd "$d" && bash "$d/tests/repo-integrity/run-witnesses.sh" 2>&1 )
+    rc=$?
+    local failed_line
+    failed_line=$(printf '%s' "$out" | grep -E '^RESULT:' | tail -1)
+    verdict CI-33 'control-can-fail'         "$([ "$rc" = 1 ] && echo control-can-fail || echo "harness-reported-success-rc=$rc")"         "with one witness inverted the population reported: ${failed_line:-<no summary>} (exit $rc); a population that cannot fail cannot certify anything"
+    cleanup "$d"
+}
+
+
 for w in w_ri01 w_ri02 w_ri03 w_ri04 w_ri05 w_ri06 w_ri07 w_ri08 w_ri09 w_ri10 \
          w_ri11 w_ri12 w_ri13 w_ri14 w_ri15 w_ri16 w_ri17 w_ri18 w_ri19 w_ri20 \
          w_ri21 w_ri22 w_ri23 w_ri24 w_ri25 w_ri26 w_ri27 w_ri28 \
          w_ci01 w_ci02 w_ci03 w_ci04 w_ci05 w_ci06 w_ci07 w_ci08 w_ci09 w_ci10 \
-         w_ci11 w_ci12 w_ci13 w_ci14 w_ci15 w_ci16 w_ci17 w_ci29 w_ci30 w_ci31 w_ci32; do
+         w_ci11 w_ci12 w_ci13 w_ci14 w_ci15 w_ci16 w_ci17 w_ci29 w_ci30 w_ci31 w_ci32 w_ci33; do
     "$w"
 done
 

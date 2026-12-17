@@ -522,7 +522,12 @@ gi_check_staged_content() {
     GI_STAGED_CONTENT_HITS=0
     [ -s "$GI_STAGED_ALL_FILE" ] || return 0
     while IFS= read -r p; do
+        GI_SCAN_ROOT=$(git rev-parse --show-toplevel 2>/dev/null || true)
         [ -n "$p" ] || continue
+        # Resolve against the repository root, not the CWD: a control launched
+        # from a subdirectory otherwise reads no file at all and admits content
+        # it never examined.
+        [ -n "$GI_SCAN_ROOT" ] && p="$GI_SCAN_ROOT/$p"
         # only inspect files that exist in the working tree and look textual
         [ -f "$p" ] || continue
         # A git-ignored file is not publishable content. This matters for
