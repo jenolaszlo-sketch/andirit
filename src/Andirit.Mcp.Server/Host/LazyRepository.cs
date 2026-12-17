@@ -188,7 +188,13 @@ internal sealed class LazyRepository : IAsyncDisposable
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogError(ex, "Failed to initialize repository: {RepositoryId}", _repositoryId);
-            await DisposeAsync().ConfigureAwait(false);
+            // Release partially constructed resources without disposing the
+            // initialization lock: a failed initialization must leave the
+            // repository retryable by a later call. Disposing the lock here
+            // poisoned every subsequent call with ObjectDisposedException on
+            // the semaphore and hid the original failure behind a misleading
+            // "Cannot access a disposed object" error.
+            await CleanupResourcesAsync().ConfigureAwait(false);
             throw;
         }
         finally
@@ -242,6 +248,19 @@ internal sealed class LazyRepository : IAsyncDisposable
         if (!_disposed)
         {
             _disposed = true;
+            await CleanupResourcesAsync().ConfigureAwait(false);
+            _initLock.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Disposes any partially or fully constructed services, coordinator, host
+    /// and store without touching the initialization lock or the disposed
+    /// flag, so a failed initialization can be retried by a later call.
+    /// </summary>
+    private async ValueTask CleanupResourcesAsync()
+    {
+        {
 
             _logger.LogDebug("Disposing repository: {RepositoryId}", _repositoryId);
 
@@ -270,7 +289,6 @@ internal sealed class LazyRepository : IAsyncDisposable
             }
 
             _store = null; // Disposed via host
-            _initLock.Dispose();
         }
     }
 }
