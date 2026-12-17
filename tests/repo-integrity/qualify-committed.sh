@@ -81,7 +81,20 @@ if [ "$IDENTITY_ONLY" = yes ]; then
 fi
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]:-$0}")" && pwd)
-REPO=$(cd -- "$SCRIPT_DIR/../.." && pwd)
+# --repo selects the repository whose objects are resolved. It was parsed and
+# advertised but silently ignored here, which forced the driver to sit inside
+# the working tree it is meant to be independent of (R2-F5). It fails closed
+# and changes nothing else: materialisation, identity verification, the
+# witness population and the reconciliation are all untouched.
+if [ -n "$REPO_OVERRIDE" ]; then
+    REPO=$(cd -- "$REPO_OVERRIDE" 2>/dev/null && pwd) || REPO=""
+    if [ -z "$REPO" ] || ! git -C "$REPO" rev-parse --git-dir >/dev/null 2>&1; then
+        echo "FATAL: --repo is not a usable git repository: $REPO_OVERRIDE" >&2
+        exit 2
+    fi
+else
+    REPO=$(cd -- "$SCRIPT_DIR/../.." && pwd)
+fi
 
 # ---------------------------------------------------------------- 1. record
 CANDIDATE_FULL=$(git -C "$REPO" rev-parse --verify "$CANDIDATE^{commit}" 2>/dev/null) || {
@@ -224,8 +237,14 @@ if [ "$actual_pass" != "${reported_pass:-}" ] || [ "$actual_fail" != "${reported
 fi
 # Every registered witness must have an outcome. A skip is an outcome; silence
 # is not. And a skip is never counted as a pass.
-if [ "$actual_total" -lt 52 ]; then
-    echo "[qualify] RECONCILIATION DEFECT: only $actual_total witnesses executed; 52 are registered" >&2
+# The registered population is DERIVED from the harness that is about to run, not
+# hand-written. A constant had drifted from the population (52 claimed, 50
+# defined), which is how a reconciliation defect could hide inside a run that had
+# already been corrupted by another defect (R2-F4).
+REGISTERED=$(awk '/^for w in /{f=1} f{for(i=1;i<=NF;i++) if($i ~ /^w_/) c++} f&&/^done/{f=0} END{print c+0}' "$HARNESS")
+echo "[qualify] registered       : $REGISTERED (derived from $HARNESS)"
+if [ "$actual_total" -lt "$REGISTERED" ]; then
+    echo "[qualify] RECONCILIATION DEFECT: only $actual_total witnesses executed; $REGISTERED are registered" >&2
     rc=1
 fi
 if [ "$actual_fail" -gt 0 ]; then
@@ -234,6 +253,11 @@ if [ "$actual_fail" -gt 0 ]; then
 fi
 
 if [ -n "$EVIDENCE" ]; then
+    # Preserve the witness output next to the record and hash the PRESERVED file.
+    # The output used to live only in EXPORT_DIR, which the trap deletes, so the
+    # published hash could never be recomputed by a reader (D-1).
+    WITNESS_KEEP="${EVIDENCE%.txt}-witness-output.txt"
+    cp "$WITNESS_OUT" "$WITNESS_KEEP" 2>/dev/null || WITNESS_KEEP=""
     {
         echo "ANDIRIT-REPOSITORY-INTEGRITY-ENFORCEMENT-01 committed-artifact qualification"
         echo "candidate-commit: $CANDIDATE_FULL"
@@ -246,9 +270,11 @@ if [ -n "$EVIDENCE" ]; then
         echo "result:           $RESULT_LINE"
         echo "recounted:        $actual_pass pass / $actual_fail fail"
         echo "failed:           ${FAILED:-none}"
-        echo "evidence-sha256:  $(sha256sum "$WITNESS_OUT" | cut -d' ' -f1)"
+        echo "witness-output-path: ${WITNESS_KEEP:-<not preserved>}"
+        echo "witness-output-sha256: $(sha256sum "${WITNESS_KEEP:-$WITNESS_OUT}" | cut -d' ' -f1)"
     } > "$EVIDENCE"
     echo "[qualify] evidence written: $EVIDENCE"
+    [ -n "$WITNESS_KEEP" ] && echo "[qualify] witness output preserved: $WITNESS_KEEP ($(sha256sum "$WITNESS_KEEP" | cut -d' ' -f1))"
 fi
 
 echo "[qualify] OUTCOME: $([ "$rc" = 0 ] && echo QUALIFIED || echo NOT-QUALIFIED)"

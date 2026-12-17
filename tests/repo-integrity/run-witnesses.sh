@@ -1231,9 +1231,25 @@ w_ci33() {
     # commission's own independent review, which measured six nested levels inside
     # 100 seconds and concluded the witness could never conclude.
     #
-    # The copy is built by splicing, not by editing in place: the python heredoc
-    # used earlier was indented by an editor, so its terminator never closed and
-    # the copy re-ran itself anyway.
+    # Two defects in this witness were then found by the closure commission's R2
+    # run and are fixed here:
+    #   R2-F1  the splice helper mapped the witness id with .lower(), producing
+    #          "ci-33" where the harness defines "w_ci33", so it removed nothing
+    #          and the copy kept this witness. It now fails loudly if it removes
+    #          nothing, and this witness refuses to run on such a copy.
+    #   R2-F2  the nested run inherited AA_WITNESS_LEDGER and therefore truncated
+    #          and rewrote the very ledger the outer run reconciles against. A
+    #          clean run came to report "50 passed, 0 failed" while its ledger
+    #          read "44 pass / 7 fail / 51 executed". The nested ledger is now
+    #          isolated inside the synthetic repository.
+    #
+    # R2-F3  the verdict must be ATTRIBUTABLE. This witness used to invert
+    #          nothing: it re-ran the population and passed whenever that copy
+    #          failed for any reason. In evidence it passed on seven unrelated
+    #          environmental failures, so a green result was not evidence that the
+    #          control can fail for the intended reason. It now inverts CI-05 and
+    #          passes only if CI-05 itself is reported as failed, and it reports
+    #          the whole nested failure set so the verdict cannot hide noise.
     local d rc
     d=$(newrepo ci33)
     local harness="$TESTS_DIR/run-witnesses.sh"
@@ -1244,22 +1260,46 @@ w_ci33() {
     cp "$harness" "$d/tests/repo-integrity/run-witnesses.sh"
 
     # Splice out this witness's block and its loop entry with a standalone
-    # helper, leaving a syntactically valid copy that terminates.
+    # helper, leaving a syntactically valid copy that terminates. The helper
+    # exits non-zero when it removes nothing, so a no-op splice cannot be
+    # mistaken for a successful one.
     python "$TESTS_DIR/strip-witness.py" \
         --file "$d/tests/repo-integrity/run-witnesses.sh" \
         --drop CI-33 --drop CI-15 || { verdict CI-33 'splice-ok' 'splice-failed' "could not strip CI-33 from the copy"; cleanup "$d"; return; }
     bash -n "$d/tests/repo-integrity/run-witnesses.sh" 2>/dev/null || {
         verdict CI-33 'copy-valid' 'copy-invalid' "the stripped copy does not parse"; cleanup "$d"; return; }
+    # Belt and braces: the spliced copy must no longer reference this witness.
+    if grep -q 'w_ci33' "$d/tests/repo-integrity/run-witnesses.sh"; then
+        verdict CI-33 'copy-excludes-ci33' 'copy-still-has-ci33' \
+            "the spliced copy still references w_ci33, so the population would re-enter this witness"
+        cleanup "$d"; return
+    fi
 
-    local out
-    out=$( cd "$d" && bash "$d/tests/repo-integrity/run-witnesses.sh" 2>&1 )
+    # CI-05 asserts that a mutating commission without ownership is REFUSED.
+    # Inverting it is a real control failure rather than an environmental one,
+    # which is what makes the verdict attributable.
+    sed -i 's/verdict CI-05 .rejected./verdict CI-05 "admitted"/' "$d/tests/repo-integrity/run-witnesses.sh"
+    grep -q 'verdict CI-05 "admitted"' "$d/tests/repo-integrity/run-witnesses.sh" || {
+        verdict CI-33 'inversion-applied' 'inversion-missing' \
+            "the deliberate defect could not be applied to the copy"; cleanup "$d"; return; }
+
+    # The nested population records into its own ledger, never into the ledger the
+    # outer run reconciles against (R2-F2).
+    local nested_ledger="$d/tests/repo-integrity/witness-ledger.tsv"
+    local out rc
+    out=$( cd "$d" && AA_WITNESS_LEDGER="$nested_ledger" bash "$d/tests/repo-integrity/run-witnesses.sh" 2>&1 )
     rc=$?
-    local failed_line
+    local failed_line nested_failures inverted_seen
     failed_line=$(printf '%s' "$out" | grep -E '^RESULT:' | tail -1)
-    verdict CI-33 'control-can-fail'         "$([ "$rc" = 1 ] && echo control-can-fail || echo "harness-reported-success-rc=$rc")"         "with one witness inverted the population reported: ${failed_line:-<no summary>} (exit $rc); a population that cannot fail cannot certify anything"
+    nested_failures=$(awk -F'\t' '$2 == "fail" {print $1}' "$nested_ledger" 2>/dev/null | tr '\n' ',' | sed 's/,$//')
+    inverted_seen=no
+    printf '%s' "$nested_failures" | grep -q 'CI-05' && inverted_seen=yes
+
+    verdict CI-33 'control-can-fail' \
+        "$([ "$rc" = 1 ] && [ "$inverted_seen" = yes ] && echo control-can-fail || echo "not-attributable-rc=$rc-inverted=$inverted_seen")" \
+        "with CI-05 deliberately inverted the nested population reported: ${failed_line:-<no summary>} (exit $rc); CI-05 among the failures: $inverted_seen; nested failures: ${nested_failures:-none}; a population that cannot fail cannot certify anything"
     cleanup "$d"
 }
-
 
 for w in w_ri01 w_ri02 w_ri03 w_ri04 w_ri05 w_ri06 w_ri07 w_ri08 w_ri09 w_ri10 \
          w_ri11 w_ri12 w_ri13 w_ri14 w_ri15 w_ri16 w_ri17 w_ri18 w_ri19 w_ri20 \
