@@ -1,6 +1,7 @@
 using Andirit;
 using Andirit.Mcp.Server.Configuration;
 using Andirit.Mcp.Server.Host;
+using Andirit.Mcp.Server.Services;
 using Andirit.Mcp.Tools.Registry;
 using Andirit.Mcp.Tools.Services;
 using Andirit.Refresh;
@@ -40,23 +41,11 @@ public static class Program
         builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
         builder.Logging.SetMinimumLevel(LogLevel.Information);
 
-        // Andirit Host. All supported language plugins are registered by
-        // AndiritHostFactory; an unconfigured host builder registers none, which
-        // indexes zero files and silently answers every query with "no matches".
-        builder.Services.AddSingleton<AndiritHost>(_ => AndiritHostFactory.Create());
+        // Repository Router (manages per-repository hosts, stores, and services)
+        builder.Services.AddSingleton<RepositoryRouter>();
 
-        // Refresh Coordinator
-        builder.Services.AddSingleton<IRefreshCoordinator>(sp =>
-        {
-            var host = sp.GetRequiredService<AndiritHost>();
-            var logger = sp.GetRequiredService<ILogger<RefreshCoordinator>>();
-            var options = sp.GetRequiredService<IOptions<McpServerOptions>>().Value.RefreshOptions;
-            var timeProvider = TimeProvider.System;
-            return new RefreshCoordinator(host, options, timeProvider);
-        });
-
-        // Semantic Service
-        builder.Services.AddSingleton<ISemanticService, SemanticService>();
+        // Routing Semantic Service (facade that delegates to per-repository SemanticService)
+        builder.Services.AddSingleton<ISemanticService, RoutingSemanticService>();
 
         // Tool Registry
         builder.Services.AddAndiritMcpTools();

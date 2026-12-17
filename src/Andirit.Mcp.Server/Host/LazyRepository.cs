@@ -1,0 +1,275 @@
+namespace Andirit.Mcp.Server.Host;
+
+using Andirit;
+using Andirit.CSharp;
+using Andirit.LatticeDb;
+using Andirit.Mcp.Server.Configuration;
+using Andirit.Mcp.Tools.Services;
+using Andirit.Refresh;
+using Andirit.TreeSitter;
+using Andirit.Verse;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using System.Diagnostics;
+
+/// <summary>
+/// Lazy-initialized per-repository Andirit host, store, and services.
+/// Database and host are created on first operation, not at registration.
+/// </summary>
+internal sealed class LazyRepository : IAsyncDisposable
+{
+    private readonly string _repositoryId;
+    private readonly RepositoryRegistration _registration;
+    private readonly StorageOptions _storageOptions;
+    private readonly RefreshCoordinatorOptions _refreshOptions;
+    private readonly ILogger _logger;
+    private readonly ActivitySource _activitySource;
+    private readonly SemaphoreSlim _initLock = new(1, 1);
+    private AndiritHost? _host;
+    private LatticeCodeGraphStore? _store;
+    private RefreshCoordinator? _refreshCoordinator;
+    private SemanticService? _semanticService;
+    private bool _initialized;
+    private bool _disposed;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="LazyRepository"/> class.
+    /// </summary>
+    public LazyRepository(
+        string repositoryId,
+        RepositoryRegistration registration,
+        StorageOptions storageOptions,
+        RefreshCoordinatorOptions refreshOptions,
+        ILogger logger,
+        ActivitySource activitySource)
+    {
+        _repositoryId = repositoryId ?? throw new ArgumentNullException(nameof(repositoryId));
+        _registration = registration ?? throw new ArgumentNullException(nameof(registration));
+        _storageOptions = storageOptions ?? throw new ArgumentNullException(nameof(storageOptions));
+        _refreshOptions = refreshOptions ?? throw new ArgumentNullException(nameof(refreshOptions));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _activitySource = activitySource ?? throw new ArgumentNullException(nameof(activitySource));
+    }
+
+    /// <summary>
+    /// Gets the semantic service for this repository, initializing if necessary.
+    /// </summary>
+    public async ValueTask<SemanticService> GetSemanticServiceAsync(CancellationToken cancellationToken)
+    {
+        if (_disposed)
+            throw new ObjectDisposedException(nameof(LazyRepository), $"Repository '{_repositoryId}' has been disposed.");
+
+        if (!_initialized)
+            await InitializeAsync(cancellationToken).ConfigureAwait(false);
+
+        return _semanticService!;
+    }
+
+    /// <summary>
+    /// Gets the Andirit host for this repository, initializing if necessary.
+    /// </summary>
+    public async ValueTask<AndiritHost> GetHostAsync(CancellationToken cancellationToken)
+    {
+        if (_disposed)
+            throw new ObjectDisposedException(nameof(LazyRepository), $"Repository '{_repositoryId}' has been disposed.");
+
+        if (!_initialized)
+            await InitializeAsync(cancellationToken).ConfigureAwait(false);
+
+        return _host!;
+    }
+
+    /// <summary>
+    /// Gets the refresh coordinator for this repository, initializing if necessary.
+    /// </summary>
+    public async ValueTask<RefreshCoordinator> GetRefreshCoordinatorAsync(CancellationToken cancellationToken)
+    {
+        if (_disposed)
+            throw new ObjectDisposedException(nameof(LazyRepository), $"Repository '{_repositoryId}' has been disposed.");
+
+        if (!_initialized)
+            await InitializeAsync(cancellationToken).ConfigureAwait(false);
+
+        return _refreshCoordinator!;
+    }
+
+    /// <summary>
+    /// Checks if this repository has been initialized.
+    /// </summary>
+    public bool IsInitialized => _initialized;
+
+    /// <summary>
+    /// Gets the repository identifier.
+    /// </summary>
+    public string RepositoryId => _repositoryId;
+
+    /// <summary>
+    /// Gets the repository registration.
+    /// </summary>
+    public RepositoryRegistration Registration => _registration;
+
+    private async Task InitializeAsync(CancellationToken cancellationToken)
+    {
+        await _initLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (_initialized || _disposed)
+                return;
+
+            using var activity = _activitySource.StartActivity("repository.initialize", ActivityKind.Internal);
+            activity?.SetTag("repository.id", _repositoryId);
+
+            _logger.LogInformation("Initializing repository: {RepositoryId}", _repositoryId);
+
+            // 1. Determine database path
+            string dbPath;
+            if (!string.IsNullOrWhiteSpace(_registration.DatabasePath))
+            {
+                dbPath = _registration.DatabasePath!;
+            }
+            else
+            {
+                var databaseRoot = _storageOptions.DatabaseRoot
+                    ?? throw new InvalidOperationException("DatabaseRoot is required for persistent storage mode.");
+                var sanitizedId = SanitizePathComponent(_repositoryId);
+                dbPath = Path.Combine(databaseRoot, sanitizedId, "graph.ltdb");
+            }
+
+            // Ensure directory exists
+            var dbDirectory = Path.GetDirectoryName(dbPath);
+            if (!string.IsNullOrEmpty(dbDirectory))
+            {
+                Directory.CreateDirectory(dbDirectory);
+            }
+
+            // 2. Open/create LatticeDB store
+            var latticeOptions = _storageOptions.LatticeOptions ?? new LatticeDbStoreOptions();
+            _logger.LogDebug("Opening LatticeDB store at: {DatabasePath}", dbPath);
+
+            _store = await LatticeCodeGraphStore.OpenAsync(dbPath, latticeOptions, cancellationToken).ConfigureAwait(false);
+
+            // 3. Build AndiritHost with this store
+            _host = new AndiritHostBuilder()
+                .AddPlugin(new CSharpCodeGraphPlugin())
+                .AddPlugin(new TreeSitterTypeScriptPlugin())
+                .AddPlugin(new TreeSitterJavaScriptPlugin())
+                .AddPlugin(new TreeSitterElixirPlugin())
+                .AddVerse()
+                .UseStore(_store)
+                .Build();
+
+            // 4. Create RefreshCoordinator scoped to this host/store
+            _refreshCoordinator = new RefreshCoordinator(
+                _host,
+                _refreshOptions,
+                TimeProvider.System);
+
+            // 5. Create SemanticService
+            _semanticService = new SemanticService(
+                _host,
+                _refreshCoordinator,
+                _logger,
+                _activitySource);
+
+            // 6. Register repository with the refresh coordinator (triggers initial refresh if configured)
+            var descriptor = new CodeRepositoryDescriptor(
+                new CodeRepositoryId(_repositoryId),
+                NormalizeLocation(_registration.Location),
+                _registration.Settings);
+
+            await _refreshCoordinator.RegisterRepositoryAsync(descriptor, cancellationToken).ConfigureAwait(false);
+
+            _initialized = true;
+
+            _logger.LogInformation("Repository initialized: {RepositoryId}", _repositoryId);
+            activity?.SetTag("status", "initialized");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Failed to initialize repository: {RepositoryId}", _repositoryId);
+            await DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
+        finally
+        {
+            _initLock.Release();
+        }
+    }
+
+    private static string NormalizeLocation(string location)
+    {
+        if (location.StartsWith("file://", StringComparison.OrdinalIgnoreCase))
+        {
+            return new Uri(location).LocalPath;
+        }
+        return Path.GetFullPath(location);
+    }
+
+    private static string SanitizePathComponent(string component)
+    {
+        if (string.IsNullOrWhiteSpace(component))
+            return "unknown";
+
+        var invalidChars = Path.GetInvalidFileNameChars();
+        var result = new char[component.Length];
+        int length = 0;
+
+        foreach (var c in component)
+        {
+            if (length >= 100)
+                break;
+
+            if (Array.IndexOf(invalidChars, c) >= 0 || c == Path.DirectorySeparatorChar || c == Path.AltDirectorySeparatorChar)
+            {
+                result[length++] = '-';
+            }
+            else
+            {
+                result[length++] = c;
+            }
+        }
+
+        var sanitized = new string(result, 0, length).Trim('-', '.', ' ');
+        return string.IsNullOrEmpty(sanitized) ? "unknown" : sanitized;
+    }
+
+    /// <summary>
+    /// Asynchronously disposes the repository resources.
+    /// </summary>
+    public async ValueTask DisposeAsync()
+    {
+        if (!_disposed)
+        {
+            _disposed = true;
+
+            _logger.LogDebug("Disposing repository: {RepositoryId}", _repositoryId);
+
+            var tasks = new List<ValueTask>();
+
+            if (_semanticService is not null)
+                tasks.Add(_semanticService.DisposeAsync());
+
+            if (_refreshCoordinator is not null)
+                tasks.Add(_refreshCoordinator.DisposeAsync());
+
+            if (_host is not null)
+                tasks.Add(_host.DisposeAsync());
+
+            // Wait for all disposals
+            foreach (var task in tasks)
+            {
+                try
+                {
+                    await task.ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Error during disposal of repository {RepositoryId}", _repositoryId);
+                }
+            }
+
+            _store = null; // Disposed via host
+            _initLock.Dispose();
+        }
+    }
+}

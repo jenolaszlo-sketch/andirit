@@ -13,7 +13,7 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
 {
     private readonly AndiritHost _host;
     private readonly IRefreshCoordinator _refreshCoordinator;
-    private readonly ILogger<SemanticService> _logger;
+    private readonly ILogger _logger;
     private readonly ActivitySource _activitySource;
     private readonly Dictionary<string, Dictionary<string, (long Ticks, long Length)>> _sourceFingerprints =
         new(StringComparer.Ordinal);
@@ -67,7 +67,7 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
     public SemanticService(
         AndiritHost host,
         IRefreshCoordinator refreshCoordinator,
-        ILogger<SemanticService> logger,
+        ILogger logger,
         ActivitySource? activitySource = null)
     {
         _host = host ?? throw new ArgumentNullException(nameof(host));
