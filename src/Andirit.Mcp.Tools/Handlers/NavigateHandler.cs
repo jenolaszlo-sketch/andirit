@@ -65,14 +65,12 @@ public sealed class NavigateHandler : IToolHandler
             var freshnessPolicyStr = arguments.GetPropertyOrDefault("freshnessPolicy", "require_current");
             var detailStr = arguments.GetPropertyOrDefault("detail", "standard");
 
-            // M-02: policy values arrive in the documented snake_case form
-            // (require_current / allow_stale / reconcile); normalize before parsing
-            // so an unknown value never silently downgrades the request.
-            var normalizedPolicy = (freshnessPolicyStr ?? string.Empty).Replace("_", string.Empty);
-            if (!Enum.TryParse<FreshnessPolicy>(normalizedPolicy, true, out var freshnessPolicy))
-            {
-                freshnessPolicy = FreshnessPolicy.RequireCurrent;
-            }
+            // M-02/R-01: policy values arrive in the documented textual form
+            // (require_current / allow_stale / reconcile). The shared parser
+            // rejects numeric ordinals and defaults every invalid value
+            // conservatively to require_current so a malformed request can never
+            // silently downgrade to a more permissive policy.
+            var freshnessPolicy = FreshnessPolicyParser.Parse(freshnessPolicyStr);
 
             if (!Enum.TryParse<ResponseDetail>(detailStr, true, out var detail))
             {

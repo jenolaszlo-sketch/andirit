@@ -2,6 +2,7 @@ namespace Andirit.Mcp.Server.Services;
 
 using Andirit;
 using Andirit.Mcp.Abstractions.Contracts;
+using Andirit.Mcp.Server.Configuration;
 using Andirit.Mcp.Server.Host;
 using Andirit.Mcp.Tools.Services;
 using Andirit.Refresh;
@@ -54,19 +55,22 @@ internal sealed class RoutingSemanticService : ISemanticService, IDisposable, IA
     /// <inheritdoc />
     public RepositoryFreshnessSnapshot? GetSnapshot(string repositoryId)
     {
+        if (!_router.IsRegistered(repositoryId))
+            return null;
+
         try
         {
             var refreshCoordinator = _router.GetRefreshCoordinatorAsync(repositoryId, CancellationToken.None).AsTask().GetAwaiter().GetResult();
             return refreshCoordinator.GetSnapshot(new CodeRepositoryId(repositoryId));
         }
-        catch (KeyNotFoundException)
-        {
-            return null;
-        }
         catch (Exception ex)
         {
-            _logger.LogDebug(ex, "Failed to get snapshot for repository {RepositoryId}", repositoryId);
-            return null;
+            // R-04: a configured repository whose initialization fails must be
+            // surfaced truthfully through status rather than silently omitted.
+            _logger.LogWarning(ex,
+                "Repository {RepositoryId} failed to initialize; reporting a degraded status entry",
+                repositoryId);
+            return CreateDegradedInitializationSnapshot(repositoryId, ex);
         }
     }
 
@@ -82,22 +86,109 @@ internal sealed class RoutingSemanticService : ISemanticService, IDisposable, IA
             {
                 var refreshCoordinator = _router.GetRefreshCoordinatorAsync(repoId, CancellationToken.None).AsTask().GetAwaiter().GetResult();
                 var snapshot = refreshCoordinator.GetSnapshot(new CodeRepositoryId(repoId));
-                if (snapshot != null)
-                    snapshots.Add(snapshot);
+                snapshots.Add(snapshot ?? CreateDegradedInitializationSnapshot(
+                    repoId,
+                    new InvalidOperationException("repository snapshot is unavailable")));
             }
             catch (Exception ex)
             {
-                // A configured repository whose initialization failed must be
-                // visible in operational logs (it cannot appear in the status
-                // payload until the degraded-state contract exists); Debug-level
-                // logging hid the condition behind an empty repository list.
+                // R-04: initialization failure of a configured repository is an
+                // operational fact. It is reported as a Degraded status entry
+                // (with the true cause and no publication identity), isolated
+                // from unrelated repositories, and retried on every status call
+                // so the repository can recover once the cause is removed.
                 _logger.LogWarning(ex,
-                    "Repository {RepositoryId} is configured but has no snapshot (initialization failed); it is absent from status results until it can be initialized",
+                    "Repository {RepositoryId} failed to initialize; reporting a degraded status entry",
                     repoId);
+                snapshots.Add(CreateDegradedInitializationSnapshot(repoId, ex));
             }
         }
 
         return snapshots;
+    }
+
+    /// <summary>
+    /// Builds a synthetic Degraded snapshot for a registered repository whose
+    /// lazy initialization failed. No publication or freshness is fabricated;
+    /// the stable detail names the initialization failure so operationally
+    /// visible status output is truthful.
+    /// </summary>
+    private RepositoryFreshnessSnapshot CreateDegradedInitializationSnapshot(string repositoryId, Exception exception)
+    {
+        var registration = _router.GetRegistration(repositoryId);
+        var location = registration?.Location ?? string.Empty;
+        if (!string.IsNullOrEmpty(location) &&
+            location.StartsWith("file://", StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                location = new Uri(location).LocalPath;
+            }
+            catch
+            {
+                // Keep the configured location when it is not a valid URI.
+            }
+        }
+        else if (!string.IsNullOrEmpty(location))
+        {
+            try
+            {
+                location = Path.GetFullPath(location);
+            }
+            catch
+            {
+                // Keep the configured location when it cannot be normalized.
+            }
+        }
+
+        var cause = exception is AggregateException { InnerException: not null } aggregate
+            ? aggregate.InnerException!.Message
+            : exception.Message;
+        var detail = $"repository initialization failed: {cause}";
+        var observedAt = DateTimeOffset.UtcNow;
+        var descriptor = new CodeRepositoryDescriptor(
+            new CodeRepositoryId(repositoryId),
+            location,
+            registration?.Settings);
+
+        return new RepositoryFreshnessSnapshot(
+            descriptor,
+            RepositoryRefreshState.Degraded,
+            RefreshLifecycle.Registered,
+            RefreshActivity.Idle,
+            WatchHealth.Disabled,
+            KnownFreshness.Unknown,
+            Publication: null,
+            LastObservation: null,
+            LastSuccessfulRefreshAtUtc: null,
+            InvalidationGeneration: 0,
+            ObservedGeneration: 0,
+            PublishedGeneration: 0,
+            PendingInvalidationCount: 0,
+            PendingSinceUtc: null,
+            CurrentOperationReason: null,
+            CurrentOperationRunId: null,
+            CurrentOperationStartedAtUtc: null,
+            LastFailure: new RefreshFailure(
+                observedAt,
+                "initialization",
+                "initialization",
+                cause,
+                Retryable: true,
+                Attempt: 1),
+            HintCount: 0,
+            CoalescedHintCount: 0,
+            OverflowCount: 0,
+            ObservationCount: 0,
+            IndexingRunCount: 0,
+            PublicationChangedCount: 0,
+            UnchangedIndexingRunCount: 0,
+            FailedRefreshCount: 1,
+            RetryCount: 0,
+            ConsecutiveAutomaticCycles: 0,
+            WatcherRestartCount: 0,
+            DisposeDrainTimedOut: false,
+            Detail: detail);
     }
 
     /// <inheritdoc />

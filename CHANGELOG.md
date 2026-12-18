@@ -6,6 +6,34 @@ releases may still revise public contracts.
 
 ## Unreleased
 
+## 0.2.0-preview.10
+
+- **R-01 — strict textual `freshnessPolicy` contract.** The five query tools (`search`,
+  `explore`, `impact`, `navigate`, `inspect`) now share one canonical parser.
+  Documented values are `require_current`, `allow_stale` and `reconcile`
+  (case-insensitive, underscore optional for compatibility); numeric strings such as
+  `"1"` are no longer accepted as CLR enum ordinals. Missing, null, empty, numeric,
+  unknown and malformed values resolve conservatively to `require_current` and can
+  never silently downgrade to `allow_stale`.
+- **R-04 — failed repository initialization is visible in `status`.** A configured
+  repository whose initialization fails (invalid/unavailable storage path, missing
+  repository path, storage failure) is reported as `Degraded` with a truthful
+  initialization-failure reason and no publication identity, instead of being
+  silently omitted. Healthy repositories are unaffected, repeated status calls keep
+  reporting the failure without poisoning the retry path, and the repository recovers
+  on a later status call once the blocker is removed.
+- **Startup failure diagnostics.** A startup failure inside the host (for example
+  persistent storage mode without `DatabaseRoot`) now logs the real `DatabaseRoot`
+  diagnostic and exits non-zero instead of throwing a secondary
+  `ObjectDisposedException` while trying to resolve a logger from the disposed host.
+- **L-01 — Linux native library resolution.** The `Andirit.Mcp.Server` tool package
+  places the Linux `liblattice.so` directly in the tool content root, so Linux hosts
+  with distro-specific runtime identifiers (for example `ubuntu.26.04-x64`) resolve
+  the bundled native library without `LATTICEDBSHARP_NATIVE_LIBRARY` override.
+- Corrective release candidate prepared after
+  `ANDIRIT-MCP-FINAL-RELEASE-QUALIFICATION-AND-PUBLICATION-01`; not published by
+  the qualification commission itself (owner publication approval required).
+
 ## 0.2.0-preview.9
 
 - **Optional automatic graph refresh.** Adds the `Andirit.Refresh` package

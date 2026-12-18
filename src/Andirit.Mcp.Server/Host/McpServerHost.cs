@@ -174,7 +174,7 @@ public sealed class McpServerHost : IHostedService, IDisposable, IAsyncDisposabl
             ServerInfo = new Implementation
             {
                 Name = "andirit-mcp",
-                Version = "0.2.0-preview.9"
+                Version = "0.2.0-preview.10"
             },
             Capabilities = new ServerCapabilities
             {

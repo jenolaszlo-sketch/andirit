@@ -91,6 +91,13 @@ public static class Program
             effectiveOptions.Repositories?.Count() ?? 0,
             effectiveOptions.Storage.Mode);
 
+        // Capture the logger factory before RunAsync: when startup fails inside
+        // RunAsync the host disposes its service provider, so resolving a logger
+        // from host.Services in the catch block threw ObjectDisposedException and
+        // hid the real startup failure (for example a missing DatabaseRoot in
+        // persistent storage mode) behind an unhandled disposal error.
+        var startupFailureLogger = host.Services.GetRequiredService<ILoggerFactory>()
+            .CreateLogger("Andirit.Mcp.Server.Startup");
         try
         {
             await host.RunAsync();
@@ -98,8 +105,7 @@ public static class Program
         }
         catch (Exception ex)
         {
-            var logger = host.Services.GetRequiredService<ILogger<McpServerHost>>();
-            logger.LogCritical(ex, "MCP Server terminated unexpectedly");
+            startupFailureLogger.LogCritical(ex, "MCP Server terminated unexpectedly");
             return 1;
         }
     }

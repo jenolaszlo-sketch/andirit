@@ -14,7 +14,7 @@ andirit-mcp
 To install a specific version or update:
 
 ```bash
-dotnet tool install --global Andirit.Mcp.Server --version 0.2.0-preview.9
+dotnet tool install --global Andirit.Mcp.Server --version 0.2.0-preview.10
 dotnet tool update --global Andirit.Mcp.Server
 dotnet tool uninstall --global Andirit.Mcp.Server
 ```

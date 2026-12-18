@@ -7,7 +7,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <OutputType>Exe</OutputType>
     <PackageId>Andirit.Mcp.Server</PackageId>
-    <Version>0.2.0-preview.9</Version>
+    <Version>0.2.0-preview.10</Version>
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>andirit-mcp</ToolCommandName>
     <PackageReadmeFile>README.md</PackageReadmeFile>
@@ -41,6 +41,15 @@
     <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="9.0.0" />
     <PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="9.0.0" />
     <PackageReference Include="Microsoft.Extensions.Configuration.CommandLine" Version="9.0.0" />
+    <!-- GeneratePathProperty exposes the restored package path so the pack target
+         can place the Linux native library directly in the tool content root.
+         LatticeDbSharp resolves its native library at AppContext.BaseDirectory,
+         then under runtimes/{RuntimeIdentifier}/native. The shipped payload only
+         carries the portable linux-x64 asset, so distro-specific Linux RIDs
+         (for example ubuntu.26.04-x64) previously needed
+         LATTICEDBSHARP_NATIVE_LIBRARY. A root-level liblattice.so is found first
+         on every Linux RID while Windows keeps using lattice.dll (L-01). -->
+    <PackageReference Include="LatticeDbSharp" Version="0.2.0" GeneratePathProperty="true" />
   </ItemGroup>
 
   <ItemGroup>
@@ -53,6 +62,11 @@
 
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="$(PkgLatticeDbSharp)/runtimes/linux-x64/native/liblattice.so"
+          Link="liblattice.so"
+          Visible="false"
+          Pack="true"
+          PackagePath="tools/net10.0/any/" />
   </ItemGroup>
 
 </Project>
