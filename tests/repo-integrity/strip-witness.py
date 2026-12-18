@@ -22,8 +22,26 @@ def main() -> int:
         text = fh.read()
 
     original = text
+    # Witness ids are hyphenated (CI-05) but the harness names their functions
+    # without the hyphen (w_ci05). Mapping the id with .lower() alone produced
+    # "ci-05", which matched nothing and made this helper a silent no-op - the
+    # defect that let the CI-33 recursion survive its first "fix" (R2-F1).
+    #
+    # Three outcomes are distinguished, and two of them fail (D-4):
+    #   removed          -> 0.  The witness is gone and the copy parses.
+    #   survives         -> 3.  The witness is still referenced after splicing.
+    #   never present    -> 4.  The named witness was not in the file at all,
+    #                          so this was a request the caller did not intend
+    #                          (a typo, or the wrong harness).
+    # A no-op exit-0 is not one of them: that is what made the original defect
+    # invisible.
+    missing = []      # survived the splice
+    absent = []       # was never in the file
     for wid in args.drop:
-        body = wid.lower()
+        body = wid.lower().replace("-", "")
+        if not re.search(r"w_%s\b" % body, original):
+            absent.append(wid)
+            continue
         # The definition block: banner comment, function, closing brace.
         text = re.sub(
             r"^# =+ %s\nw_%s\(\) \{.*?^\}\n" % (wid, body),
@@ -33,11 +51,19 @@ def main() -> int:
         )
         # Any loop entry that referenced it.
         text = re.sub(r"[ \t]*\bw_%s\b[ \t]*" % body, "", text)
+        if re.search(r"w_%s\b" % body, text):
+            missing.append(wid)
 
-    if text == original:
-        print("strip-witness: nothing removed for %s" % ", ".join(args.drop))
+    if absent:
+        print("strip-witness: FAILED - %s not present in %s"
+              % (", ".join(absent), args.file))
+        return 4
+    if missing:
+        print("strip-witness: FAILED to remove %s from %s"
+              % (", ".join(missing), args.file))
+        return 3
 
-    with io.open(args.file, "w", encoding="utf-8") as fh:
+    with io.open(args.file, "w", encoding="utf-8", newline="") as fh:
         fh.write(text)
     return 0
 
