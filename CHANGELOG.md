@@ -6,7 +6,9 @@ releases may still revise public contracts.
 
 ## Unreleased
 
-### ANDIRIT-MCP-OPERATIONAL-ROBUSTNESS-AND-DIAGNOSTICS-01 (Policy Store operational failure)
+## 0.2.0-preview.11
+
+### ANDIRIT-MCP-OPERATIONAL-HOTFIX-RELEASE-01 (Policy Store operational failure)
 
 - **Root cause fixed — `NullReferenceException` in repository router.** The
   Policy Store consumer registered its repository via the `Path` configuration
@@ -43,7 +45,9 @@ releases may still revise public contracts.
   normalization, fail-fast validation, meaningful not-found errors, implicit
   first-repository selection); `StartupRegressionWitness` starts the real server
   DLL with a `Path`-only `appsettings.json` (mirroring the Policy Store
-  configuration) and verifies MCP initialization and `status` succeed.
+  configuration) and verifies MCP initialization and `status` succeed; plus
+  `ConfigurationCompatibilityTests` and `OperationalToolCoverageTests` covering
+  configuration precedence and all seven tools.
 
 ## 0.2.0-preview.10
 
