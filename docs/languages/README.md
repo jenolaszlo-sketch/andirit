@@ -1,8 +1,8 @@
-# Language documentation hub (D-LI014)
+﻿# Language documentation hub (D-LI014)
 
 **Status:** hub and maintenance strategy, recorded 2026-12-10, commission
 ANDIRIT-LANGUAGE-INTELLIGENCE-01 (Amendment 01).
-**Baseline:** commit `9f64fe7`, released package set `0.2.0-preview.9`.
+**Baseline:** commit `c31101d`, released package set `0.2.0-preview.10`.
 
 This folder is the canonical location for per-language capability profiles and
 the language-program working documents. It reconciles with, and does not
@@ -10,11 +10,11 @@ duplicate, the existing permanent documents:
 
 | Document | Canonical role |
 | --- | --- |
-| [root README](../../README.md) | Public entry; sections A–E (overview, common matrix, language-specific summary, links, limitations) |
+| [root README](../../README.md) | Public entry; sections Aâ€“E (overview, common matrix, language-specific summary, links, limitations) |
 | [capability-registry.json](capability-registry.json) | Canonical machine-readable registry (schema `1.0.0`): status, evidence, availability, dispositions |
 | [registry/](registry/README.md) | Registry package: schema, semantic contract, identity policy, ownership matrix, generation design, validator contract, lifecycle standard, successor charters |
 | [../tools/Andirit.LanguageRegistry](../../tools/Andirit.LanguageRegistry/Andirit.LanguageRegistry.csproj) | Validator/generator/controls tooling |
-| `csharp.md`, `typescript.md`, `javascript.md`, `elixir.md`, `verse.md` | Full 17-section profiles per language (§5 tables are registry-generated) |
+| `csharp.md`, `typescript.md`, `javascript.md`, `elixir.md`, `verse.md` | Full 17-section profiles per language (Â§5 tables are registry-generated) |
 | [language-feature-matrix.md](../language-feature-matrix.md) | Canonical feature catalogue: stable IDs, four dimensions, evidence anchors, per-candidate dispositions |
 | [improvement-backlog.md](improvement-backlog.md) | Prioritized improvement backlog (D-LI011) |
 | [competitive-differentiation.md](competitive-differentiation.md) | Differentiation inventory + comparative assessment backlog (D-LI012, D-LI013) |
@@ -54,17 +54,17 @@ state; "unknown" is an explicit answer class, not an empty result.
 The following must stay consistent; the consistency check (D-LI015) enumerated
 the pairs actually exercised in this commission:
 
-1. README matrices ↔ language profiles (status and evidence per capability).
-2. Language profiles ↔ canonical feature catalogue (status, identifiers,
+1. README matrices â†” language profiles (status and evidence per capability).
+2. Language profiles â†” canonical feature catalogue (status, identifiers,
    dispositions, release availability).
-3. Provider capability declarations (`CodeGraphCapabilities` per plugin) ↔
+3. Provider capability declarations (`CodeGraphCapabilities` per plugin) â†”
    documented capabilities; `TreeSitterCapabilityContractTests` enforces this
    at runtime, and documentation must track the correction history (finding 8).
-4. Qualification evidence (owner decisions, independent reviews) ↔ documented
+4. Qualification evidence (owner decisions, independent reviews) â†” documented
    acceptance status, including preserved qualifications.
-5. Released package versions ↔ documented release availability (including the
+5. Released package versions â†” documented release availability (including the
    repository-current vs. released distinction).
-6. Improvement backlog ↔ catalogue dispositions (every backlog item names its
+6. Improvement backlog â†” catalogue dispositions (every backlog item names its
    capability identifier; every CAND/PLAN disposition has a backlog home or an
    explicit agent-roadmap reference).
 
@@ -91,7 +91,7 @@ Proposed, not yet adopted:
 6. **Re-record version-coupled pins at every release.** Assertions that embed the
    package version (for example the ECMAScript export-shape graph fingerprints)
    must be re-recorded when the package version changes. A failing pin with
-   unchanged fact counts is version drift, not a graph change — investigate
+   unchanged fact counts is version drift, not a graph change â€” investigate
    before editing the value, and record the independent witness for the change.
    ANDIRIT-CANONICAL-BASELINE-01 established this obligation.
 
@@ -101,7 +101,7 @@ Evaluated as required by the commission; **no generation framework was built or
 is authorized here**.
 
 - **Feasible direction.** The catalogue already has stable feature IDs,
-  four-dimension notation, per-language matrices and evidence anchors — the
+  four-dimension notation, per-language matrices and evidence anchors â€” the
   semantics a registry would need. Backlog item `LI-ALL-01` specifies the
   candidate design: a versioned machine-readable catalog binding feature IDs to
   plugin identity/version, grammar identity/version/ABI, language/dialect,
@@ -115,7 +115,7 @@ is authorized here**.
   round-trip fidelity against the hand-written matrices before either replaces
   the other.
 - **Interim position.** Hand-maintained documents with the consistency pairs in
-  §2, documented stamps, and the periodic review proposed in §3.
+  Â§2, documented stamps, and the periodic review proposed in Â§3.
 
 ## 5. Ownership and change control
 

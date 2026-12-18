@@ -1,4 +1,4 @@
-# Andirit MCP - operational guide
+﻿# Andirit MCP - operational guide
 
 **Commission:** ANDIRIT-MCP-OPERATIONAL-ADOPTION-01 (D-OA09)
 **Baseline:** commit at commission candidate  -  `.NET 10`  -  repository-local build (no package release required)
@@ -29,14 +29,14 @@ repositories rather than the repository root (see section 11 Limitations).
 ### Tool-package route (published)
 
 The server ships as a .NET tool package, `Andirit.Mcp.Server`, which installs the command
-`andirit-mcp`. It is **published on nuget.org** (first public version `0.2.0-preview.9`,
+`andirit-mcp`. It is **published on nuget.org** (first public version `0.2.0-preview.10`,
 published from canonical `0b69a84` by `ANDIRIT-MCP-PUBLICATION-01`):
 
 ```powershell
 # install (latest)
 dotnet tool install --global Andirit.Mcp.Server
 # install version-pinned
-dotnet tool install --global Andirit.Mcp.Server --version 0.2.0-preview.9
+dotnet tool install --global Andirit.Mcp.Server --version 0.2.0-preview.10
 # upgrade / uninstall
 dotnet tool update --global Andirit.Mcp.Server
 dotnet tool uninstall --global Andirit.Mcp.Server
@@ -50,9 +50,9 @@ payload was qualified by real installation from nuget.org on Windows x64 and Lin
 at this version (see `docs/evidence/ANDIRIT-MCP-PUBLICATION-01/`).
 
 Troubleshooting: startup diagnostics go to stderr; stdout is protocol-only. If no repositories
-are configured the server logs `No repositories are configured …` on stderr and `status`
+are configured the server logs `No repositories are configured â€¦` on stderr and `status`
 returns an empty list. A configured location that does not exist reports `Uninitialized`.
-Running a server from `bin/Release` build outputs holds file locks — prefer the tool route, or
+Running a server from `bin/Release` build outputs holds file locks â€” prefer the tool route, or
 disconnect the server before rebuilding.
 
 ## 2. Client configuration
@@ -184,7 +184,7 @@ accept `freshnessPolicy` as a **textual** value and share one parser:
 | Textual aliases in any case, with or without underscores (`RequireCurrent`, `ALLOW_STALE`, `AllowStale`, `RECONCILE`) | Same policy (documented compatibility alias; surrounding whitespace ignored) |
 | Missing, `null`, empty or whitespace-only | `RequireCurrent` (conservative default) |
 | Unknown or malformed text (e.g. `require-current`, `unknown_policy`) | `RequireCurrent` (conservative default; never a more permissive policy) |
-| Numeric strings (`"0"`, `"1"`, `"2"`, `"+1"`, `" 1 "`) | **Rejected as invalid** → `RequireCurrent` (conservative default). CLR enum-ordinal parsing is never used. |
+| Numeric strings (`"0"`, `"1"`, `"2"`, `"+1"`, `" 1 "`) | **Rejected as invalid** â†’ `RequireCurrent` (conservative default). CLR enum-ordinal parsing is never used. |
 
 The contract is identical across all five tools; invalid input can never
 silently downgrade to `allow_stale`. No public numeric-ordinal compatibility

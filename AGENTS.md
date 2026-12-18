@@ -1,4 +1,4 @@
-# Andirit repository guidance
+﻿# Andirit repository guidance
 
 **Commission:** ANDIRIT-MCP-OPERATIONAL-ADOPTION-01 (deliverables D-OA18, D-OA19)
 **Scope:** repository-level guidance for coding agents and contributors working
@@ -15,8 +15,8 @@ grepping.
 - **How to enable it:** add the `mcp.servers.andirit` entry from
   `docs/mcp-operational-guide.md` to `opencode.json` (or your agent's
   equivalent). Two routes exist: the published .NET tool package
-  (`dotnet tool install --global Andirit.Mcp.Server` → `andirit-mcp`, on
-  nuget.org since 0.2.0-preview.9), or the locally built
+  (`dotnet tool install --global Andirit.Mcp.Server` â†’ `andirit-mcp`, on
+  nuget.org since 0.2.0-preview.10), or the locally built
   `src/Andirit.Mcp.Server/bin/Release/net10.0/Andirit.Mcp.Server.dll`. Both
   are stdio-only and reach no network interface.
 - **What to index:** register `src` and `tests` as two repositories. Do not
@@ -81,7 +81,7 @@ guarded by regression witnesses in
 
 Keep them passing, and prove a new witness fails before you fix a new defect.
 
-## 5. Repository integrity — mandatory agent rules
+## 5. Repository integrity â€” mandatory agent rules
 
 Established by `ANDIRIT-REPOSITORY-INTEGRITY-01`, whose incident was an agent's
 broad `git add -A` committing 2,315 pre-existing owner files to a **public**
@@ -92,7 +92,7 @@ nothing here overrides them.
 
 1. **No Git worktrees.** Do not create one. Any pre-existing worktrees are
    protected: never remove, prune, move or re-create them. Do not assume a fixed
-   count — a concurrent commission may have retired some, and a hard-coded number
+   count â€” a concurrent commission may have retired some, and a hard-coded number
    in a rule is wrong the moment the repository changes.
 2. **Single active workstream.** Work in the primary checkout. A branch other
    than `main` requires explicit commission authorization.
