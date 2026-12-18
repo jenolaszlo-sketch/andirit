@@ -150,7 +150,7 @@ if (Test-Path $OpenCodeConfig) {
 # 5. Upgrade / rollback the server package
 #-------------------------------------------------------------------------------
 Write-Record "--- Phase 5: package transition ---"
-$targetVersion = if ($Rollback) { "0.2.0-preview.10" } else { "0.2.0-preview.11" }
+$targetVersion = if ($Rollback) { "0.2.0-preview.10" } else { "0.2.0-preview.12" }
 
 if (-not ($PerformUpgrade -or $Rollback)) {
     Write-Record "  DRY RUN: neither -PerformUpgrade nor -Rollback specified; no change made."

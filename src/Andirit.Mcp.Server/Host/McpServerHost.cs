@@ -15,6 +15,7 @@ using ModelContextProtocol.Protocol.Transport;
 using ModelContextProtocol.Protocol.Types;
 using ModelContextProtocol.Server;
 using System.Diagnostics;
+using System.Reflection;
 using System.Text.Json;
 using Andirit.Mcp.Tools.Extensions;
 
@@ -187,7 +188,10 @@ public sealed class McpServerHost : IHostedService, IDisposable, IAsyncDisposabl
             ServerInfo = new Implementation
             {
                 Name = "andirit-mcp",
-                Version = "0.2.0-preview.10"
+                // Report the actual server package version to clients during
+                // MCP initialize, so the client-visible version matches the
+                // installed package rather than a stale hardcoded value.
+                Version = ServerVersion,
             },
             Capabilities = new ServerCapabilities
             {
@@ -361,6 +365,15 @@ public sealed class McpServerHost : IHostedService, IDisposable, IAsyncDisposabl
     /// </summary>
     private static string CorrelationId() =>
         Activity.Current?.Id ?? Guid.NewGuid().ToString("N")[..16];
+
+    /// <summary>
+    /// Gets the server package version reported to clients during MCP
+    /// initialize, derived from the server assembly's informational version so
+    /// the client-visible version matches the installed package.
+    /// </summary>
+    private static string ServerVersion =>
+        typeof(McpServerHost).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+            ?.InformationalVersion ?? "0.2.0-preview.11";
 
     /// <summary>
     /// Starts the MCP server on stdio transport.

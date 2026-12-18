@@ -6,6 +6,13 @@ releases may still revise public contracts.
 
 ## Unreleased
 
+## 0.2.0-preview.12
+
+- **Server version reporting.** `ServerInfo.Version` reported during MCP
+  `initialize` now reflects the installed package version
+  (`0.2.0-preview.12`) instead of a stale hardcoded value, so client-visible
+  version identity matches the installed package.
+
 ## 0.2.0-preview.11
 
 ### ANDIRIT-MCP-OPERATIONAL-HOTFIX-RELEASE-01 (Policy Store operational failure)
