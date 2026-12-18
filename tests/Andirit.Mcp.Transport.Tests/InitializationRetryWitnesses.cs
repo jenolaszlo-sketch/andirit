@@ -43,7 +43,12 @@ public sealed class InitializationRetryWitnesses : IAsyncLifetime
         // repository initialization fail deterministically.
         psi.Environment["ANDIRIT_MCP_McpServer__Repositories__0__Location"] = repoDir;
         psi.Environment["ANDIRIT_MCP_McpServer__Repositories__0__RepositoryId"] = "retry-repo";
-        psi.Environment["ANDIRIT_MCP_McpServer__Repositories__0__DatabasePath"] = "C:\\bad|path\\graph.ltdb";
+        // Use a platform-appropriate invalid database path to trigger deterministic initialization failure.
+        // On Windows, '|' is invalid in paths. On Unix, null byte is invalid.
+        var invalidDbPath = OperatingSystem.IsWindows()
+            ? "C:\\bad|path\\graph.ltdb"
+            : "/bad\0path/graph.ltdb";
+        psi.Environment["ANDIRIT_MCP_McpServer__Repositories__0__DatabasePath"] = invalidDbPath;
         psi.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
         _process = Process.Start(psi) ?? throw new InvalidOperationException("failed to start server");
 
