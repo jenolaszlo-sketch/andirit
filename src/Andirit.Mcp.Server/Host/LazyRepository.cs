@@ -121,18 +121,38 @@ internal sealed class LazyRepository : IAsyncDisposable
 
             _logger.LogInformation("Initializing repository: {RepositoryId}", _repositoryId);
 
-            // 1. Determine database path
+            // 1. Determine database path. Precedence: explicit per-repository
+            // DatabasePath, then Storage:DatabaseRoot in persistent mode. In
+            // in-memory mode the store is process-local: a per-process
+            // temporary path keeps the mode truthful (graphs do not persist
+            // across restarts) and removes the machine-specific default.
+            // An explicit DatabasePath or DatabaseRoot always wins and is
+            // honored regardless of mode.
             string dbPath;
+            var processLocalStore = false;
             if (!string.IsNullOrWhiteSpace(_registration.DatabasePath))
             {
                 dbPath = _registration.DatabasePath!;
             }
+            else if (!string.IsNullOrWhiteSpace(_storageOptions.DatabaseRoot))
+            {
+                var sanitizedId = SanitizePathComponent(_repositoryId);
+                dbPath = Path.Combine(_storageOptions.DatabaseRoot!, sanitizedId, "graph.ltdb");
+            }
+            else if (_storageOptions.Mode == StorageMode.Persistent)
+            {
+                throw new InvalidOperationException(
+                    $"A database path is required for repository '{_repositoryId}': set " +
+                    $"McpServer:Storage:DatabaseRoot (persistent mode) or " +
+                    $"McpServer:Repositories[{_repositoryId}]:DatabasePath.");
+            }
             else
             {
-                var databaseRoot = _storageOptions.DatabaseRoot
-                    ?? throw new InvalidOperationException("DatabaseRoot is required for persistent storage mode.");
+                // InMemory without an explicit path: process-local store.
+                processLocalStore = true;
                 var sanitizedId = SanitizePathComponent(_repositoryId);
-                dbPath = Path.Combine(databaseRoot, sanitizedId, "graph.ltdb");
+                dbPath = Path.Combine(
+                    Path.GetTempPath(), "andirit-inmemory", Environment.ProcessId.ToString(), sanitizedId, "graph.ltdb");
             }
 
             // Ensure directory exists
@@ -144,7 +164,16 @@ internal sealed class LazyRepository : IAsyncDisposable
 
             // 2. Open/create LatticeDB store
             var latticeOptions = _storageOptions.LatticeOptions ?? new LatticeDbStoreOptions();
-            _logger.LogDebug("Opening LatticeDB store at: {DatabasePath}", dbPath);
+            if (processLocalStore)
+            {
+                _logger.LogInformation(
+                    "Repository {RepositoryId} uses a process-local graph store (Storage.Mode=InMemory): {DatabasePath}",
+                    _repositoryId, dbPath);
+            }
+            else
+            {
+                _logger.LogDebug("Opening LatticeDB store at: {DatabasePath}", dbPath);
+            }
 
             _store = await LatticeCodeGraphStore.OpenAsync(dbPath, latticeOptions, cancellationToken).ConfigureAwait(false);
 

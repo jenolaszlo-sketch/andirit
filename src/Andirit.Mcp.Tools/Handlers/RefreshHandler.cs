@@ -76,7 +76,8 @@ public sealed class RefreshHandler : IToolHandler
             if (!result.Success)
             {
                 return CreateErrorResult(
-                    $"Refresh failed ({result.Outcome}): {result.Freshness?.State}", "refresh_failed");
+                    $"Refresh failed ({result.Outcome}): state={result.Freshness?.State}, reason={result.Freshness?.Reason ?? "none"}",
+                    "refresh_failed");
             }
 
             var response = new
