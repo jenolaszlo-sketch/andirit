@@ -1,21 +1,21 @@
 #===============================================================================
 # ANDIRIT-MCP-OPERATIONAL-HOTFIX-RELEASE-01 — Operational transition procedure
 #
-# Upgrades the owner's OpenCode Andirit MCP server installation from
-# Andirit.Mcp.Server 0.2.0-preview.10 to the verified public release
-# 0.2.0-preview.11, and provides a rollback path to 0.2.0-preview.10.
+# Upgrades the owner's OpenCode Andirit MCP server installation to the verified
+# public release Andirit.Mcp.Server 0.2.0-preview.12, and provides a rollback
+# path to 0.2.0-preview.10.
 #
 # PURPOSE:  Restore real Andirit MCP operation after the Policy Store
 #           operational failure (NullReferenceException in repository router)
-#           fixed in 0.2.0-preview.11.
+#           fixed in 0.2.0-preview.11 / 0.2.0-preview.12.
 #
 # USAGE:    Review the script, then run it from an elevated PowerShell prompt
 #           AFTER closing OpenCode (the script does NOT close OpenCode itself,
 #           per the commission constraint).
 #
 # IDEMPOTENT: Safe to re-run; makes no unnecessary configuration changes.
-#
-# OUTPUT:   Writes a transition record to the script directory next to itself.
+#           Dry-run (no -PerformUpgrade/-Rollback) performs no mutations: no
+#           processes are terminated and no packages are installed.
 #===============================================================================
 [CmdletBinding()]
 param(
@@ -68,9 +68,14 @@ else { Write-Record "  none detected" }
 
 #-------------------------------------------------------------------------------
 # 2. Terminate Andirit MCP server processes (not OpenCode, not unrelated .NET)
+#    Skipped in dry-run mode so that -PerformUpgrade/-Rollback is required to
+#    make any change to running processes.
 #-------------------------------------------------------------------------------
 Write-Record "--- Phase 2: terminate Andirit MCP server processes ---"
-if ($andiritProcesses) {
+$isMutating = $PerformUpgrade -or $Rollback
+if (-not $isMutating) {
+    Write-Record "  dry-run: skipping process termination (no mutation performed)"
+} elseif ($andiritProcesses) {
     foreach ($p in $andiritProcesses) {
         Write-Record "  terminating PID $($p.Id) ($($p.File))"
         try {
@@ -92,7 +97,13 @@ if ($andiritProcesses) {
 Write-Record "--- Phase 3: verify file locks released ---"
 $dll = "$env:USERPROFILE\.dotnet\tools\Andirit.Mcp.Server.dll"
 $locked = $false
-foreach ($path in @($dll, "$StorageRoot\appsettings.json")) {
+$pathsToCheck = @($dll)
+if ($StorageRoot -and $StorageRoot -ne "<policy-store-root>") {
+    $pathsToCheck += "$StorageRoot\appsettings.json"
+} else {
+    Write-Record "  storage root not set to a real path; skipping storage lock check"
+}
+foreach ($path in $pathsToCheck) {
     if (Test-Path $path) {
         $holders = Get-Process -ErrorAction SilentlyContinue |
             Where-Object { $_.Modules.FileName -like "*$path*" } |
@@ -209,10 +220,14 @@ Write-Record "--- Phase 7: confirm configuration and storage preserved ---"
 if (Test-Path $OpenCodeConfig) {
     Write-Record "  OpenCode config unchanged: $OpenCodeConfig (no config edits made by this script)"
 }
-if (Test-Path $StorageRoot) {
-    Write-Record "  storage root preserved:  $StorageRoot (no graph databases deleted or rebuilt)"
+if ($StorageRoot -and $StorageRoot -ne "<policy-store-root>") {
+    if (Test-Path $StorageRoot) {
+        Write-Record "  storage root preserved:  $StorageRoot (no graph databases deleted or rebuilt)"
+    } else {
+        Write-Record "  storage root not found:  $StorageRoot (persistent storage may be elsewhere)"
+    }
 } else {
-    Write-Record "  storage root not found:  $StorageRoot (persistent storage may be elsewhere)"
+    Write-Record "  storage root not set to a real path; skipping storage preservation check"
 }
 
 #-------------------------------------------------------------------------------
