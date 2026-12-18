@@ -1,7 +1,8 @@
 ﻿# Andirit MCP - operational guide
 
-**Commission:** ANDIRIT-MCP-OPERATIONAL-ADOPTION-01 (D-OA09)
-**Baseline:** commit at commission candidate  -  `.NET 10`  -  repository-local build (no package release required)
+**Commission:** ANDIRIT-MCP-OPERATIONAL-HOTFIX-RELEASE-01 (closure)
+**Baseline:** `c730c83d64b512963652968de9a35a31627c2b69` - `.NET 10` - published package
+`Andirit.Mcp.Server 0.2.0-preview.12` on nuget.org
 
 This guide is sufficient for an engineer to build, launch, configure and
 troubleshoot the Andirit MCP server against a local repository.
@@ -29,14 +30,13 @@ repositories rather than the repository root (see section 11 Limitations).
 ### Tool-package route (published)
 
 The server ships as a .NET tool package, `Andirit.Mcp.Server`, which installs the command
-`andirit-mcp`. It is **published on nuget.org** (first public version `0.2.0-preview.10`,
-published from canonical `0b69a84` by `ANDIRIT-MCP-PUBLICATION-01`):
+`andirit-mcp`. It is **published on nuget.org** (current public version `0.2.0-preview.12`):
 
 ```powershell
 # install (latest)
 dotnet tool install --global Andirit.Mcp.Server
 # install version-pinned
-dotnet tool install --global Andirit.Mcp.Server --version 0.2.0-preview.10
+dotnet tool install --global Andirit.Mcp.Server --version 0.2.0-preview.12
 # upgrade / uninstall
 dotnet tool update --global Andirit.Mcp.Server
 dotnet tool uninstall --global Andirit.Mcp.Server
@@ -47,27 +47,67 @@ Linux/macOS: the same commands (`dotnet tool install --global Andirit.Mcp.Server
 installed command is `~/.dotnet/tools/andirit-mcp` (ensure `~/.dotnet/tools` is on `PATH`).
 Point client `command` entries at the installed `andirit-mcp` executable. The published
 payload was qualified by real installation from nuget.org on Windows x64 and Linux (WSL2 x64)
-at this version (see `docs/evidence/ANDIRIT-MCP-PUBLICATION-01/`).
+at this version.
 
 Troubleshooting: startup diagnostics go to stderr; stdout is protocol-only. If no repositories
-are configured the server logs `No repositories are configured â€¦` on stderr and `status`
+are configured the server logs `No repositories are configured …` on stderr and `status`
 returns an empty list. A configured location that does not exist reports `Uninitialized`.
-Running a server from `bin/Release` build outputs holds file locks â€” prefer the tool route, or
+Running a server from `bin/Release` build outputs holds file locks — prefer the tool route, or
 disconnect the server before rebuilding.
 
 ## 2. Client configuration
 
+### OpenCode
+
+OpenCode V2 reads local MCP servers from `mcp.servers` in the global
+`~/.config/opencode/opencode.json` or a project `opencode.json(c)`. Add the
+installed tool as a local server, preserving all unrelated settings:
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "andirit": {
+        "type": "local",
+        "command": ["andirit-mcp"],
+        "protocol": "legacy",
+        "codemode": true
+      }
+    }
+  }
+}
+```
+
+`andirit-mcp` must resolve on `PATH` (normally `~/.dotnet/tools`). The command
+inherits the OpenCode workspace as its working directory, so a repository-local
+`appsettings.json` is discovered there; alternatively use repeated `ANDIRIT_MCP_`
+environment variables in the server's `environment` object. Set `cwd` explicitly
+only when that is intentional. Configuration changes apply live; `/reload` forces
+a full reload, and `/mcps` or `opencode mcp list` shows connection state. Use
+`disabled: true` to keep the registration without connecting it.
+
+The repository-local `opencode.json` in this checkout registers `src` and
+`tests` for this repository's agents. It remains valid V2 configuration and is
+not a substitute for the workstation's global registration when working in other
+repositories.
+
 ### Codex
 
-Codex reads MCP servers from `~/.codex/config.toml`. Create or edit that file -
-do not overwrite an existing one; merge the `[mcp_servers.andirit]` table into
-it:
+Codex reads MCP servers from `~/.codex/config.toml`. Preserve every existing
+setting and merge only the `[mcp_servers.andirit]` table:
 
 ```toml
 [mcp_servers.andirit]
-command = "dotnet"
-args = ["<path-to>/Andirit.Mcp.Server.dll"]
+command = "andirit-mcp"
+```
 
+The installed tool must resolve on `PATH`. Codex starts it in the active project
+directory, so a repository-local `appsettings.json` is discovered there. For
+explicit registration instead, add the environment table below (paths must be
+absolute):
+
+```toml
 [mcp_servers.andirit.env]
 ANDIRIT_MCP_McpServer__Repositories__0__Location = "<path-to>/Andirit/src"
 ANDIRIT_MCP_McpServer__Repositories__0__RepositoryId = "andirit-src"
@@ -75,9 +115,10 @@ ANDIRIT_MCP_McpServer__Repositories__1__Location = "<path-to>/Andirit/tests"
 ANDIRIT_MCP_McpServer__Repositories__1__RepositoryId = "andirit-tests"
 ```
 
-The configuration is stdio-only and reaches no network interface. Repository
-paths are absolute because the server resolves configured locations against its
-working directory (`Path.GetFullPath`).
+The configuration is stdio-only and reaches no network interface. Configuration
+inspection and direct protocol checks establish registration and discoverability;
+actual use by a separate Codex coding agent is a separate observation, not
+something configuration alone proves.
 
 ### Other agents
 
@@ -270,7 +311,7 @@ The server ships as the .NET tool package `Andirit.Mcp.Server` (command
    ```powershell
    pwsh -File tools/andirit-mcp-upgrade.ps1 -PerformUpgrade
    ```
-   This uninstalls `andirit.mcp.server` and installs `0.2.0-preview.11` from
+   This uninstalls `andirit.mcp.server` and installs `0.2.0-preview.12` from
    nuget.org, preserves your existing OpenCode MCP configuration and any
    persistent graph databases under `D:`, verifies version identity, and logs a
    transition record next to the script.
