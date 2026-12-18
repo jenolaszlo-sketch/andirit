@@ -15,6 +15,8 @@ using ModelContextProtocol.Protocol.Transport;
 using ModelContextProtocol.Protocol.Types;
 using ModelContextProtocol.Server;
 using System.Diagnostics;
+using System.Text.Json;
+using Andirit.Mcp.Tools.Extensions;
 
 /// <summary>
 /// MCP server host for Andirit semantic code intelligence.
@@ -151,13 +153,24 @@ public sealed class McpServerHost : IHostedService, IDisposable, IAsyncDisposabl
         }
 
         // RepositoryRouter constructor already validated and registered configurations.
-        // This method just logs the repositories.
+        // This method logs the repositories at startup using the same effective
+        // location resolution as the router (Location takes precedence over the
+        // accepted Path alias), so a "Path"-only configuration no longer dereferences
+        // a null Location here.
         foreach (var registration in _options.Repositories)
         {
-            var location = NormalizeLocation(registration.Location);
-            var repositoryId = registration.RepositoryId ?? GenerateRepositoryId(location);
+            var location = registration.GetEffectiveLocation() ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(location))
+            {
+                _logger.LogError("Repository registration {RepositoryId} has no location; skipping repository configuration",
+                    registration.RepositoryId ?? "(none)");
+                continue;
+            }
+            var normalized = NormalizeLocation(location);
+            var repositoryId = registration.RepositoryId ?? GenerateRepositoryId(normalized);
 
-            _logger.LogInformation("Repository configured: {RepositoryId} at {Location}", repositoryId, location);
+            _logger.LogInformation("{CorrelationId} {EventId} {Phase} repository={RepositoryId} location={Location}",
+                CorrelationId(), "mcp.server", "startup", repositoryId, location);
         }
 
         await Task.CompletedTask;
@@ -247,22 +260,107 @@ public sealed class McpServerHost : IHostedService, IDisposable, IAsyncDisposabl
         RequestContext<CallToolRequestParams> context,
         CancellationToken cancellationToken)
     {
+        var correlationId = CorrelationId();
         var name = context.Params?.Name ?? "";
-        var arguments = context.Params?.Arguments is { } args
-            ? System.Text.Json.JsonSerializer.SerializeToElement(args)
-            : default(System.Text.Json.JsonElement);
+        var requestedRepository = ExtractRepositoryId(context.Params?.Arguments);
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+
+        // Request receipt: log tool selection and requested repository without
+        // echoing the full argument payload (protocol-safe, no stdout).
+        _logger.LogInformation("{CorrelationId} {EventId} {Phase} tool={ToolName} requestedRepository={RequestedRepositoryId}",
+            correlationId, "mcp.request", "receipt", name, requestedRepository ?? "(implicit)");
 
         // Acquire request semaphore for concurrency control
         await _requestSemaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            return await _toolRegistry.InvokeAsync(name, arguments, cancellationToken).ConfigureAwait(false);
+            var arguments = context.Params?.Arguments is { } args
+                ? System.Text.Json.JsonSerializer.SerializeToElement(args)
+                : default(System.Text.Json.JsonElement);
+            var result = await _toolRegistry.InvokeAsync(name, arguments, cancellationToken).ConfigureAwait(false);
+
+            stopwatch.Stop();
+            var classification = result.IsError ? "failure" : "success";
+            _logger.LogInformation("{CorrelationId} {EventId} {Phase} tool={ToolName} requestedRepository={RequestedRepositoryId} classification={Classification} elapsedMs={ElapsedMs}",
+                correlationId, "mcp.request", "completion", name, requestedRepository ?? "(implicit)", classification, stopwatch.ElapsedMilliseconds);
+
+            return result;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            stopwatch.Stop();
+            // Record the failure in sanitized diagnostics and return an
+            // internal error response instead of propagating raw exceptions
+            // or exposing implementation details to the client.
+            _logger.LogError(ex, "{CorrelationId} {EventId} {Phase} tool={ToolName} requestedRepository={RequestedRepositoryId} exceptionType={ExceptionType} elapsedMs={ElapsedMs}",
+                correlationId, "mcp.request", "failure", name, requestedRepository ?? "(implicit)", ex.GetType().Name, stopwatch.ElapsedMilliseconds);
+            return CreateInternalErrorResponse(correlationId);
+        }
+        catch (OperationCanceledException)
+        {
+            stopwatch.Stop();
+            _logger.LogWarning("{CorrelationId} {EventId} {Phase} tool={ToolName} requestedRepository={RequestedRepositoryId} cancelled elapsedMs={ElapsedMs}",
+                correlationId, "mcp.request", "cancellation", name, requestedRepository ?? "(implicit)", stopwatch.ElapsedMilliseconds);
+            throw;
         }
         finally
         {
             _requestSemaphore.Release();
         }
     }
+
+    /// <summary>
+    /// Builds a sanitized internal error response that preserves the request
+    /// correlation identifier for log correlation without exposing stack traces
+    /// or implementation details to the client.
+    /// </summary>
+    private static CallToolResponse CreateInternalErrorResponse(string correlationId)
+    {
+        return new CallToolResponse
+        {
+            IsError = true,
+            Content =
+            {
+                new Content
+                {
+                    Type = "text",
+                    Text = JsonSerializer.Serialize(new
+                    {
+                        error = new
+                        {
+                            code = "internal_error",
+                            message = "The server encountered an unexpected error while processing the request.",
+                            diagnosticCorrelationId = correlationId
+                        }
+                    }, JsonSerialization.McpOptions)
+                }
+            }
+        };
+    }
+
+    /// <summary>
+    /// Extracts the requested repository identifier from tool arguments without
+    /// logging the full argument payload.
+    /// </summary>
+    private static string? ExtractRepositoryId(object? arguments)
+    {
+        if (arguments is System.Collections.Generic.IDictionary<string, JsonElement> dict &&
+            dict.TryGetValue("repositoryId", out var idProp) &&
+            idProp.ValueKind == JsonValueKind.String)
+        {
+            return idProp.GetString();
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Produces a request correlation identifier for structured diagnostics.
+    /// Prefers the current activity id when one is active so related events
+    /// across the request lifecycle can be joined; otherwise falls back to a
+    /// short random identifier.
+    /// </summary>
+    private static string CorrelationId() =>
+        Activity.Current?.Id ?? Guid.NewGuid().ToString("N")[..16];
 
     /// <summary>
     /// Starts the MCP server on stdio transport.
@@ -320,6 +418,8 @@ public sealed class McpServerHost : IHostedService, IDisposable, IAsyncDisposabl
     /// <returns>The normalized absolute file path.</returns>
     private static string NormalizeLocation(string location)
     {
+        if (string.IsNullOrWhiteSpace(location))
+            return string.Empty;
         if (location.StartsWith("file://", StringComparison.OrdinalIgnoreCase))
         {
             return new Uri(location).LocalPath;

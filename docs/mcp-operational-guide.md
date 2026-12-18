@@ -91,12 +91,12 @@ configuration reversible.
 
 | Setting | Meaning | Default |
 | --- | --- | --- |
-| `McpServer:Repositories` | List of `{Location, RepositoryId?, RefreshMode?, Settings?}` | **empty** |
+| `McpServer:Repositories` | List of `{Location, RepositoryId?, RefreshMode?, Settings?}`. `Path` is accepted as an alias for `Location` (useful for configuration documents authored against an earlier schema); `Location` takes precedence when both are present. | **empty** |
 | `McpServer:DefaultRefreshMode` | `Manual` / `Notifications` / `Scheduled` / `Hybrid` | `Manual` |
 | `McpServer:Transport` | `Stdio` or `Http` | `Stdio` |
 | `McpServer:MaxConcurrentRequests` | Concurrent tool-call bound | 10 |
 | `McpServer:RequestTimeout` | Per-request timeout | 00:05:00 |
-| `Logging:LogLevel:*` | Console logs go to stderr only | Information / Debug for `Andirit` and `Andirit.Mcp` |
+| `Logging:LogLevel:*` | Structured console diagnostics go to stderr only (never stdout, which carries the protocol stream) | Information / Debug for `Andirit` and `Andirit.Mcp` |
 
 Environment variables use the `ANDIRIT_MCP_` prefix; a `__` separates
 configuration levels (`ANDIRIT_MCP_McpServer__Repositories__0__Location`).
@@ -190,6 +190,49 @@ The contract is identical across all five tools; invalid input can never
 silently downgrade to `allow_stale`. No public numeric-ordinal compatibility
 exists or is promised.
 
+## 6.5 Structured diagnostics and error model
+
+The server emits structured diagnostic events on **stderr only**; stdout carries
+the MCP protocol stream and is never polluted with application diagnostics.
+Every request is assigned a correlation identifier (the current OpenTelemetry
+activity id, or a short random id when no activity is active) that connects the
+related events across the request lifecycle:
+
+| Event | Meaning |
+| --- | --- |
+| `mcp.request` receipt | Tool selected, requested repository id, request received |
+| `mcp.tool` select | Tool dispatched to its handler |
+| `mcp.tool` validation | Argument validation outcome (`missing_parameter`, `not_registered`, `no_repositories`, `cross_repository`) |
+| `repo.router` select/resolve | Repository selection, cache hit/miss, repository not found |
+| `repo.router` resolve (initializing) | Lazy repository initialization started |
+| `mcp.request` completion/failure | `success`/`failure` classification plus elapsed duration |
+| `mcp.request` cancellation | Request cancelled by the client |
+
+Each event logs timestamp, severity, server version, protocol method, tool name,
+requested vs resolved repository id, validation outcome, phase, result
+classification, elapsed duration, and — for failures — the exception type and a
+diagnostic correlation identifier. Diagnostic severity is configurable via
+`Logging:LogLevel:*`; optional diagnostic destinations never fail server
+operation when unavailable.
+
+No credentials, tokens, environment secrets, source code contents, or arbitrary
+sensitive request values are logged by default. Argument names, presence, types,
+validation outcomes and sanitized metadata are preferred.
+
+Tool execution failures return classified errors rather than unhandled
+exceptions:
+
+| Error code | Meaning | Corrective action | Retry? |
+| --- | --- | --- | --- |
+| `missing_parameter` | A required argument is absent or whitespace-only | Supply the required argument (see the tool schema) | Yes, with the argument |
+| `not_registered` | The `repositoryId` is not configured | Use a configured `repositoryId`, or omit it when one repository is registered | Yes |
+| `no_repositories` | No repositories are configured | Configure `McpServer:Repositories` before querying | Yes, after configuring |
+| `internal_error` | Unexpected server failure | Note the `diagnosticCorrelationId` and match it to the server stderr log; retry once the cause is cleared | Yes, once |
+
+An unexpected server failure returns an `internal_error` carrying a
+`diagnosticCorrelationId` (never a stack trace or implementation detail) and
+does not compromise subsequent requests.
+
 ## 7. Storage and retention
 
 - Keep graph databases, logs and scratch output out of source control; the
@@ -206,6 +249,11 @@ exists or is promised.
 | Empty results for every tool | The host registered no language plugins (DEF-OA01, fixed) or the repository location is wrong. Verify with `status` that the repository is `Current`, then `search` for a known symbol. |
 | Server exits immediately when launched from a directory with no configuration | Pre-fix behaviour (DEF-OA02); the current build warns and serves `status` with zero repositories instead. |
 | Server ignores the configured repository | Environment variables and command-line arguments override `appsettings.json`; check for a stale `appsettings.json` in the launch directory. |
+| Server crashes at startup with `NullReferenceException` in `NormalizeLocation` | The repository was configured only via `Path` while the released model bound only `Location` (ANDIRIT-MCP-OPERATIONAL-ROBUSTNESS-AND-DIAGNOSTICS-01). `Path` is now accepted as an alias for `Location`; a missing location fails fast with an actionable configuration error instead of a null reference. Regenerate or reinstall the server candidate containing the fix. |
+| `explore`/`search` return `missing_parameter` | A required argument (`symbol`, `query`, `target`, `from`) is absent or whitespace-only. Supply the required argument per the tool schema. |
+| Tool returns `not_registered` | The `repositoryId` is not configured. Use `status` to list configured repository ids, or omit `repositoryId` when one repository is registered. |
+| Tool returns `no_repositories` | No repositories are configured. Configure `McpServer:Repositories` (appsettings.json, `ANDIRIT_MCP_*` env vars, or command line) before querying. |
+| Tool returns `internal_error` | Unexpected server failure. Note the `diagnosticCorrelationId` and match it to the server stderr log; retry once the cause is cleared. Stack traces are never sent to the client. |
 | Refresh takes a long time and never reaches `Current` | Repository scope is too large (see section 11). Register `src` and `tests` instead of the root. |
 | `dotnet build` / `dotnet test` fails with `MSB3027: file locked by ".NET Host (PID)"` | A running MCP server holds its own build outputs, so the project cannot rewrite them. Disconnect the server first - in OpenCode set `"disabled": true` under `mcp.servers.andirit`, or disconnect it in `/mcps` - wait for the process to exit, then rebuild. Verified during this commission: the locks were released immediately and the full suite then passed 1,324/1,324. |
 

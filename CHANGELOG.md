@@ -6,6 +6,45 @@ releases may still revise public contracts.
 
 ## Unreleased
 
+### ANDIRIT-MCP-OPERATIONAL-ROBUSTNESS-AND-DIAGNOSTICS-01 (Policy Store operational failure)
+
+- **Root cause fixed — `NullReferenceException` in repository router.** The
+  Policy Store consumer registered its repository via the `Path` configuration
+  field while the server model bound only the canonical `Location` field. The
+  configuration binder does not enforce `required`, so `Location` bound to
+  `null` and `RepositoryRouter.NormalizeLocation(null)` dereferenced it during
+  server startup, terminating the MCP server before it accepted any request.
+  `RepositoryRegistration.Path` is now accepted as an alias for `Location`
+  (exposed through `GetEffectiveLocation()`), `NormalizeLocation` is null-safe,
+  and a missing location fails fast with an actionable configuration error
+  rather than an avoidable null reference. The same guard was applied to
+  `McpServerHost.RegisterRepositoriesAsync` and `LazyRepository.InitializeAsync`.
+- **Structured, correlated diagnostic logging.** Consistent diagnostics across
+  the MCP request lifecycle (startup/shutdown, protocol initialization, request
+  receipt, tool selection, argument validation, repository selection and
+  routing, repository initialization, completion, failure, cancellation,
+  duration) emitted to stderr only — never to protocol stdout. Each event carries
+  timestamp, severity, server version, protocol method, tool name, requested vs
+  resolved repository id, correlation identifier, validation outcome, phase,
+  result classification, elapsed duration, and (for failures) exception type and
+  diagnostic correlation id. Severity is configurable via `Logging:LogLevel:*`;
+  optional diagnostic destinations never fail server operation when unavailable.
+- **Request validation and classified errors.** Explicit validation of missing,
+  null, empty/whitespace, and unsupported arguments before domain operations and
+  repository routing, across all seven tools. Errors return stable codes
+  (`missing_parameter`, `not_registered`, `no_repositories`, `internal_error`)
+  with actionable messages, a `diagnosticCorrelationId` for log correlation, and
+  no stack traces or implementation details leaked to clients. Unexpected
+  exceptions are recorded in sanitized diagnostics, return an internal error
+  response when possible, preserve correlation, and do not compromise subsequent
+  requests.
+- **Regression witnesses.** `RepositoryRouterRegressionTests` reproduces the
+  baseline `NullReferenceException` and verifies the fix (Path alias, null-safe
+  normalization, fail-fast validation, meaningful not-found errors, implicit
+  first-repository selection); `StartupRegressionWitness` starts the real server
+  DLL with a `Path`-only `appsettings.json` (mirroring the Policy Store
+  configuration) and verifies MCP initialization and `status` succeed.
+
 ## 0.2.0-preview.10
 
 - **R-01 — strict textual `freshnessPolicy` contract.** The five query tools (`search`,

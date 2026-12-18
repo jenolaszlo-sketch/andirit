@@ -59,7 +59,15 @@ public sealed class RepositoryRouter : IAsyncDisposable
         {
             foreach (var reg in serverOptions.Repositories)
             {
-                var repoId = reg.RepositoryId ?? GenerateRepositoryId(NormalizeLocation(reg.Location));
+                var location = reg.GetEffectiveLocation() ?? string.Empty;
+                if (string.IsNullOrWhiteSpace(location))
+                {
+                    throw new InvalidOperationException(
+                        "A repository registration is missing its location. " +
+                        "Set McpServer:Repositories[].Location (or the accepted Path alias) " +
+                        "to an absolute path or file:// URI for every configured repository.");
+                }
+                var repoId = reg.RepositoryId ?? GenerateRepositoryId(NormalizeLocation(location));
 
                 // Fail closed on an invalid repository identity: an
                 // unaddressable repository must stop startup rather than
@@ -92,7 +100,10 @@ public sealed class RepositoryRouter : IAsyncDisposable
     /// <exception cref="KeyNotFoundException">Thrown when the repository ID is not found.</exception>
     public async ValueTask<SemanticService> GetSemanticServiceAsync(string? repositoryId, CancellationToken cancellationToken)
     {
+        var correlationId = CorrelationId();
         var resolvedId = ResolveRepositoryId(repositoryId);
+        _logger.LogDebug("{CorrelationId} {EventId} {Phase} requestedRepository={RequestedRepositoryId} resolvedRepository={ResolvedRepositoryId}",
+            correlationId, "repo.router", "select", repositoryId ?? "(implicit)", resolvedId);
         var repo = await GetOrCreateRepositoryAsync(resolvedId, cancellationToken).ConfigureAwait(false);
         return await repo.GetSemanticServiceAsync(cancellationToken).ConfigureAwait(false);
     }
@@ -102,7 +113,10 @@ public sealed class RepositoryRouter : IAsyncDisposable
     /// </summary>
     public async ValueTask<RefreshCoordinator> GetRefreshCoordinatorAsync(string? repositoryId, CancellationToken cancellationToken)
     {
+        var correlationId = CorrelationId();
         var resolvedId = ResolveRepositoryId(repositoryId);
+        _logger.LogDebug("{CorrelationId} {EventId} {Phase} requestedRepository={RequestedRepositoryId} resolvedRepository={ResolvedRepositoryId}",
+            correlationId, "repo.router", "select", repositoryId ?? "(implicit)", resolvedId);
         var repo = await GetOrCreateRepositoryAsync(resolvedId, cancellationToken).ConfigureAwait(false);
         return await repo.GetRefreshCoordinatorAsync(cancellationToken).ConfigureAwait(false);
     }
@@ -112,7 +126,10 @@ public sealed class RepositoryRouter : IAsyncDisposable
     /// </summary>
     public async ValueTask<AndiritHost> GetHostAsync(string? repositoryId, CancellationToken cancellationToken)
     {
+        var correlationId = CorrelationId();
         var resolvedId = ResolveRepositoryId(repositoryId);
+        _logger.LogDebug("{CorrelationId} {EventId} {Phase} requestedRepository={RequestedRepositoryId} resolvedRepository={ResolvedRepositoryId}",
+            correlationId, "repo.router", "select", repositoryId ?? "(implicit)", resolvedId);
         var repo = await GetOrCreateRepositoryAsync(resolvedId, cancellationToken).ConfigureAwait(false);
         return await repo.GetHostAsync(cancellationToken).ConfigureAwait(false);
     }
@@ -149,9 +166,14 @@ public sealed class RepositoryRouter : IAsyncDisposable
 
     private async Task<LazyRepository> GetOrCreateRepositoryAsync(string repositoryId, CancellationToken cancellationToken)
     {
+        var correlationId = CorrelationId();
         // Fast path: already created
         if (_repositories.TryGetValue(repositoryId, out var existing))
+        {
+            _logger.LogDebug("{CorrelationId} {EventId} {Phase} repository={RepositoryId} cacheHit=true",
+                correlationId, "repo.router", "resolve", repositoryId);
             return existing;
+        }
 
         // Slow path: create under lock
         await _routerLock.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -159,14 +181,24 @@ public sealed class RepositoryRouter : IAsyncDisposable
         {
             // Double-check after acquiring lock
             if (_repositories.TryGetValue(repositoryId, out existing))
+            {
+                _logger.LogDebug("{CorrelationId} {EventId} {Phase} repository={RepositoryId} cacheHit=true (after lock)",
+                    correlationId, "repo.router", "resolve", repositoryId);
                 return existing;
+            }
 
             if (!_registrations.TryGetValue(repositoryId, out var registration))
             {
+                _logger.LogWarning("{CorrelationId} {EventId} {Phase} repository={RepositoryId} notFound available={AvailableIds}",
+                    correlationId, "repo.router", "resolve", repositoryId,
+                    string.Join(", ", _registrations.Keys));
                 throw new KeyNotFoundException(
                     $"Repository '{repositoryId}' is not configured. " +
                     $"Available repositories: {string.Join(", ", _registrations.Keys)}");
             }
+
+            _logger.LogInformation("{CorrelationId} {EventId} {Phase} repository={RepositoryId} cacheHit=false initializing=true",
+                correlationId, "repo.router", "resolve", repositoryId);
 
             var repo = new LazyRepository(
                 repositoryId,
@@ -194,12 +226,23 @@ public sealed class RepositoryRouter : IAsyncDisposable
 
     private static string NormalizeLocation(string location)
     {
+        if (string.IsNullOrWhiteSpace(location))
+            return string.Empty;
         if (location.StartsWith("file://", StringComparison.OrdinalIgnoreCase))
         {
             return new Uri(location).LocalPath;
         }
         return Path.GetFullPath(location);
     }
+
+    /// <summary>
+    /// Produces a request correlation identifier for structured diagnostics.
+    /// Prefers the current OpenTelemetry activity id when one is active, so
+    /// related events across the request lifecycle can be joined; otherwise
+    /// falls back to a short random identifier.
+    /// </summary>
+    private static string CorrelationId() =>
+        Activity.Current?.Id ?? Guid.NewGuid().ToString("N")[..16];
 
     /// <summary>
     /// Asynchronously disposes all repository resources.

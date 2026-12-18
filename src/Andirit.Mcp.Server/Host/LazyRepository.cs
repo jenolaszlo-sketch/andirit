@@ -204,7 +204,7 @@ internal sealed class LazyRepository : IAsyncDisposable
             // 6. Register repository with the refresh coordinator (triggers initial refresh if configured)
             var descriptor = new CodeRepositoryDescriptor(
                 new CodeRepositoryId(_repositoryId),
-                NormalizeLocation(_registration.Location),
+                NormalizeLocation(_registration.GetEffectiveLocation() ?? string.Empty),
                 _registration.Settings);
 
             await _refreshCoordinator.RegisterRepositoryAsync(descriptor, cancellationToken).ConfigureAwait(false);
@@ -234,6 +234,8 @@ internal sealed class LazyRepository : IAsyncDisposable
 
     private static string NormalizeLocation(string location)
     {
+        if (string.IsNullOrWhiteSpace(location))
+            return string.Empty;
         if (location.StartsWith("file://", StringComparison.OrdinalIgnoreCase))
         {
             return new Uri(location).LocalPath;

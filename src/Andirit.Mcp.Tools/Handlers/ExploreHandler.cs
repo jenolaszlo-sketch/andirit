@@ -47,10 +47,14 @@ public sealed class ExploreHandler : IToolHandler
 
         try
         {
+            var correlationId = CorrelationId();
+
             // Parse arguments
             var symbol = arguments.GetPropertyOrDefault("symbol", "");
             if (string.IsNullOrWhiteSpace(symbol))
             {
+                _logger.LogDebug("{CorrelationId} {EventId} {Phase} tool={ToolName} validation=missing_parameter argument=symbol",
+                    correlationId, "mcp.tool", "validation", ToolName);
                 return CreateErrorResult("Missing required parameter: symbol", "missing_parameter");
             }
 
@@ -98,6 +102,8 @@ public sealed class ExploreHandler : IToolHandler
                 var snapshot = snapshots.FirstOrDefault(s => s.Descriptor.Id.Value == repositoryId);
                 if (snapshot == null)
                 {
+                    _logger.LogWarning("{CorrelationId} {EventId} {Phase} tool={ToolName} validation=not_registered repository={RepositoryId}",
+                        correlationId, "mcp.tool", "validation", ToolName, repositoryId);
                     return CreateErrorResult($"Repository not registered: {repositoryId}", "not_registered");
                 }
             }
@@ -105,6 +111,8 @@ public sealed class ExploreHandler : IToolHandler
             {
                 if (firstSnapshot is null)
                 {
+                    _logger.LogWarning("{CorrelationId} {EventId} {Phase} tool={ToolName} validation=no_repositories",
+                        correlationId, "mcp.tool", "validation", ToolName);
                     return CreateErrorResult("No repositories registered", "no_repositories");
                 }
 
@@ -128,6 +136,8 @@ public sealed class ExploreHandler : IToolHandler
             // repository must not be served when an explicit repository was requested.
             if (explicitRepositoryId && result.Truncation.TruncationReason == "cross_repository_symbol")
             {
+                _logger.LogWarning("{CorrelationId} {EventId} {Phase} tool={ToolName} validation=cross_repository repository={RepositoryId} symbol={Symbol}",
+                    correlationId, "mcp.tool", "validation", ToolName, repositoryId, symbol);
                 return CreateErrorResult(
                     $"Symbol '{symbol}' is not registered in repository '{repositoryId}'",
                     "not_registered");
@@ -138,6 +148,9 @@ public sealed class ExploreHandler : IToolHandler
 
             activity?.SetTag("result.truncated", result.Truncation.Truncated);
             activity?.SetTag("result.item_count", result.Declarations.Count + result.References.Count + result.Callers.Count + result.Implementations.Count);
+
+            _logger.LogInformation("{CorrelationId} {EventId} {Phase} tool={ToolName} repository={RepositoryId} symbol={Symbol} classification=success",
+                correlationId, "mcp.tool", "completion", ToolName, repositoryId, symbol);
 
             return new CallToolResponse
             {
@@ -218,4 +231,10 @@ public sealed class ExploreHandler : IToolHandler
             Content = [new Content { Type = "text", Text = JsonSerializer.Serialize(new { error = new { code, message } }, JsonSerialization.McpOptions) }]
         };
     }
+
+    /// <summary>
+    /// Produces a request correlation identifier for structured diagnostics.
+    /// </summary>
+    private static string CorrelationId() =>
+        Activity.Current?.Id ?? Guid.NewGuid().ToString("N")[..16];
 }

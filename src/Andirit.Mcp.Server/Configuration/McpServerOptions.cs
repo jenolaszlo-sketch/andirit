@@ -122,9 +122,30 @@ public enum StorageMode
 public sealed record RepositoryRegistration
 {
     /// <summary>
-    /// Repository location (absolute path or file:// URI).
+    /// Repository location (absolute path or file:// URI). This is the
+    /// canonical configuration field.
     /// </summary>
     public required string Location { get; init; }
+
+    /// <summary>
+    /// Accepted alias for <see cref="Location"/>. Consumer configurations that
+    /// use "Path" (for example appsettings.json authored against an earlier
+    /// schema) are treated identically to <see cref="Location"/>.
+    /// </summary>
+    public string? Path { get; init; }
+
+    /// <summary>
+    /// The effective repository location: <see cref="Location"/> takes
+    /// precedence, falling back to <see cref="Path"/>.
+    /// <para>
+    /// The configuration binder does not enforce the <see langword="required"/>
+    /// modifier, so <see cref="Location"/> can be absent at runtime when a
+    /// configuration document only supplies <see cref="Path"/>. This helper
+    /// centralizes the resolution so every router and host reads a single,
+    /// consistent value instead of dereferencing <see cref="Location"/> directly.
+    /// </para>
+    /// </summary>
+    public string? GetEffectiveLocation() => Location ?? Path;
 
     /// <summary>
     /// Optional repository ID (generated from location if not provided).

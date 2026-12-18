@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol.Types;
+using System.Diagnostics;
 using System.Text.Json;
 
 /// <summary>
@@ -96,10 +97,15 @@ public sealed class ToolRegistry
             };
         }
 
-        _logger.LogInformation("Invoking tool: {ToolName}", toolName);
+        _logger.LogInformation("{CorrelationId} {EventId} {Phase} tool={ToolName}", CorrelationId(), "mcp.tool", "select", toolName);
         return await handler.HandleAsync(arguments, cancellationToken);
     }
 
+    /// <summary>
+    /// Produces a request correlation identifier for structured diagnostics.
+    /// </summary>
+    private static string CorrelationId() =>
+        Activity.Current?.Id ?? Guid.NewGuid().ToString("N")[..16];
     /// <summary>
     /// Gets all registered tool names.
     /// </summary>

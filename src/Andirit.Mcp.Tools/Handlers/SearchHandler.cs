@@ -6,6 +6,7 @@ using Andirit.Mcp.Tools.Extensions;
 using Andirit.Mcp.Tools.Services;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Protocol.Types;
+using System.Diagnostics;
 using System.Text.Json;
 
 /// <summary>
@@ -42,11 +43,15 @@ public sealed class SearchHandler : IToolHandler
     /// <returns>A tool response containing the search results or an error.</returns>
     public async ValueTask<CallToolResponse> HandleAsync(JsonElement arguments, CancellationToken cancellationToken = default)
     {
+        var correlationId = CorrelationId();
+
         try
         {
             var query = arguments.GetPropertyOrDefault("query", "")!;
             if (string.IsNullOrWhiteSpace(query))
             {
+                _logger.LogDebug("{CorrelationId} {EventId} {Phase} tool={ToolName} validation=missing_parameter argument=query",
+                    correlationId, "mcp.tool", "validation", ToolName);
                 return CreateErrorResult("Missing required parameter: query", "missing_parameter");
             }
 
@@ -91,6 +96,8 @@ public sealed class SearchHandler : IToolHandler
                 var snapshot = snapshots.FirstOrDefault(s => s.Descriptor.Id.Value == repositoryId);
                 if (snapshot == null)
                 {
+                    _logger.LogWarning("{CorrelationId} {EventId} {Phase} tool={ToolName} validation=not_registered repository={RepositoryId}",
+                        correlationId, "mcp.tool", "validation", ToolName, repositoryId);
                     return CreateErrorResult($"Repository not registered: {repositoryId}", "not_registered");
                 }
             }
@@ -98,6 +105,8 @@ public sealed class SearchHandler : IToolHandler
             {
                 if (firstSnapshot is null)
                 {
+                    _logger.LogWarning("{CorrelationId} {EventId} {Phase} tool={ToolName} validation=no_repositories",
+                        correlationId, "mcp.tool", "validation", ToolName);
                     return CreateErrorResult("No repositories registered", "no_repositories");
                 }
 
@@ -122,6 +131,9 @@ public sealed class SearchHandler : IToolHandler
                 truncation = result.Truncation
             };
 
+            _logger.LogInformation("{CorrelationId} {EventId} {Phase} tool={ToolName} repository={RepositoryId} query={Query} classification=success",
+                correlationId, "mcp.tool", "completion", ToolName, repositoryId, query);
+
             return new CallToolResponse
             {
                 Content = [new Content { Type = "text", Text = JsonSerializer.Serialize(response, JsonSerialization.McpOptions) }],
@@ -130,10 +142,17 @@ public sealed class SearchHandler : IToolHandler
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Search tool failed");
+            _logger.LogError(ex, "{CorrelationId} {EventId} {Phase} tool={ToolName} exceptionType={ExceptionType}",
+                correlationId, "mcp.tool", "failure", ToolName, ex.GetType().Name);
             return CreateErrorResult($"Search failed: {ex.Message}", "execution_error");
         }
     }
+
+    /// <summary>
+    /// Produces a request correlation identifier for structured diagnostics.
+    /// </summary>
+    private static string CorrelationId() =>
+        Activity.Current?.Id ?? Guid.NewGuid().ToString("N")[..16];
 
     /// <summary>
     /// Creates an error response for the tool.
