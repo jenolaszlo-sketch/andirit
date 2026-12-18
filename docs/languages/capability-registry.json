@@ -1,13 +1,13 @@
-{
+﻿{
   "schemaVersion": "1.0.0",
   "registryVersion": "1.0.0",
   "title": "Andirit language capability registry",
   "baseline": {
     "commit": "a22dbbd",
     "branch": "commission/language-registry-01",
-    "release": "0.2.0-preview.9",
+    "release": "0.2.0-preview.10",
     "recordedDate": "2026-12-11",
-    "note": "Baseline is the integrated predecessor documentation candidate (ANDIRIT-LANGUAGE-INTELLIGENCE-01, disposition A) on canonical main. EC-6D verified present in tag v0.2.0-preview.9 and documented retrospectively in CHANGELOG.md under that release; the tag and package artifacts are unchanged."
+    "note": "Baseline is the integrated predecessor documentation candidate (ANDIRIT-LANGUAGE-INTELLIGENCE-01, disposition A) on canonical main. EC-6D verified present in tag v0.2.0-preview.10 and documented retrospectively in CHANGELOG.md under that release; the tag and package artifacts are unchanged."
   },
   "languages": [
     {
@@ -1387,8 +1387,8 @@
     { "id": "ev.grammar-pins", "type": "implementation-record", "capabilityRefs": ["source-discovery"], "reference": "src/Andirit.TreeSitter/native/grammar-pins.md; src/Andirit.TreeSitter/TreeSitterGrammarRegistry.cs", "revision": "9f64fe7", "provenance": "Exact grammar pins: Elixir v0.3.5/ABI14 commit e2d9e6e; TypeScript/TSX v0.23.2/ABI14 commit 75b3874; JavaScript v0.25.0/ABI15 commit 58404d8.", "lastVerified": "2026-12-11" },
     { "id": "ev.consumer-guide", "type": "implementation-record", "capabilityRefs": ["qualified-lookup"], "reference": "docs/consumer-guidance-qualified-name-lookup.md", "revision": "9f64fe7", "provenance": "Consumer guidance for exact qualified lookup and candidate handling (EC-4 qualification incorporated).", "lastVerified": "2026-12-11" },
     { "id": "ev.query-dogfood", "type": "fixture-assertion", "capabilityRefs": ["qualified-lookup"], "reference": "tests/Andirit.TreeSitter.Tests/QueryDogfoodTests.cs", "symbolOrTestId": "QueryDogfoodTests", "revision": "9f64fe7", "provenance": "Symbol discovery dogfood queries incl. Elixir provider-map selection.", "lastVerified": "2026-12-11" },
-    { "id": "ev.release-preview-9", "type": "release-artifact", "capabilityRefs": ["source-discovery"], "reference": "git tag v0.2.0-preview.9", "symbolOrTestId": "git ls-tree v0.2.0-preview.9; git diff v0.2.0-preview.9..HEAD -- src tests (empty)", "revision": "v0.2.0-preview.9", "provenance": "Release availability reference: eight packages at 0.2.0-preview.9; source and test state at 9f64fe7 is byte-identical to the tag.", "lastVerified": "2026-12-11" },
-    { "id": "ev.refresh-qual-01", "type": "qualification-record", "capabilityRefs": ["incremental-indexing"], "reference": "CHANGELOG.md", "symbolOrTestId": "ANDIRIT-REFRESH-QUAL-01 (disposition A)", "revision": "0.2.0-preview.9", "provenance": "Refresh coordinator qualified within refresh-v1: 1,500+ tests on Windows x64 and Linux x64 (WSL2/ext4 and hosted Ubuntu).", "limitations": ["scope limited to the qualified environments"], "lastVerified": "2026-12-11" },
+    { "id": "ev.release-preview-9", "type": "release-artifact", "capabilityRefs": ["source-discovery"], "reference": "git tag v0.2.0-preview.10", "symbolOrTestId": "git ls-tree v0.2.0-preview.10; git diff v0.2.0-preview.10..HEAD -- src tests (empty)", "revision": "v0.2.0-preview.10", "provenance": "Release availability reference: eight packages at 0.2.0-preview.10; source and test state at 9f64fe7 is byte-identical to the tag.", "lastVerified": "2026-12-11" },
+    { "id": "ev.refresh-qual-01", "type": "qualification-record", "capabilityRefs": ["incremental-indexing"], "reference": "CHANGELOG.md", "symbolOrTestId": "ANDIRIT-REFRESH-QUAL-01 (disposition A)", "revision": "0.2.0-preview.10", "provenance": "Refresh coordinator qualified within refresh-v1: 1,500+ tests on Windows x64 and Linux x64 (WSL2/ext4 and hosted Ubuntu).", "limitations": ["scope limited to the qualified environments"], "lastVerified": "2026-12-11" },
     { "id": "ev.release-recovery", "type": "qualification-record", "capabilityRefs": ["source-discovery"], "reference": "docs/reviews/ANDIRIT-CI1A-S2.5-RELEASE-RECOVERY-01.md", "revision": "0.2.0-preview.7", "provenance": "Public-feed release recovery and qualification with preserved qualifications Q-L1..Q-L8, MR-1..MR-4, GH-1..GH-4.", "lastVerified": "2026-12-11" },
 {
       "id": "ev.mcp-qual-01",
@@ -1442,3 +1442,4 @@
     { "id": "comp-06", "question": "What minimal MCP surface would an agent host need from Andirit, and what does it cost to keep Andirit an embeddable library?", "capabilityRefs": ["mcp-query"], "methodConstraints": "Design-only; MCP exposure stays behind its ROADMAP gate.", "evidenceRequirements": "Surface proposal with bounds, freshness and refusal semantics.", "status": "not-started", "knownQualifications": [] }
   ]
 }
+

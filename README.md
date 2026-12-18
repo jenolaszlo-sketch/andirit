@@ -1,4 +1,4 @@
-﻿# Andirit
+# Andirit
 
 [![CI](https://github.com/jenolaszlo-sketch/andirit/actions/workflows/ci.yml/badge.svg)](https://github.com/jenolaszlo-sketch/andirit/actions/workflows/ci.yml)
 
@@ -72,25 +72,25 @@ Legend â€” support: **S** supported within documented scope Â· **P** part
 
 | Capability | C# | TypeScript | JavaScript | Elixir | Verse |
 | --- | --- | --- | --- | --- | --- |
-| Source discovery | S Â· St | S Â· St | S Â· St | S Â· St | S Â· St |
-| Declaration discovery | S Â· St | P Â· St | P Â· St | P Â· St | P Â· St |
-| Symbol identity | S Â· R | P Â· St | P Â· St | P Â· St | P Â· St |
-| Qualified symbol lookup | S Â· R | C Â· St | C Â· St | S Â· St | C Â· St |
-| Containment | S Â· St | S Â· St | S Â· St | S Â· St | S Â· St |
-| Invocation discovery | S Â· R | S Â· St | S Â· St | S Â· St | S Â· St |
-| Resolved calls | S Â· R | N | N | N | N |
-| Reference discovery and resolution | S Â· R | N | N | N | N |
-| Import discovery | S Â· St+R | S Â· St | S Â· St | S Â· St | S Â· St |
-| Module resolution | C Â· R | S Â· R (policy-scoped file target only) | S Â· R (policy-scoped file target only) | N | N |
-| Export intelligence | NA | P Â· St | P Â· St | N | NA |
-| Type intelligence | P Â· R | N | N | N | P Â· St (written names only) |
-| Dependency relationships | S Â· St+R | N | N | N | N |
-| Project-level analysis | S Â· St+R+D | P Â· St | N | N | P Â· St |
-| Diagnostics | S Â· St | S Â· St | S Â· St | S Â· St | S Â· St |
-| Partial-source handling | C Â· St | S Â· St | S Â· St | S Â· St | S Â· St |
-| Incremental indexing | S Â· St | S Â· St | S Â· St | S Â· St | S Â· St |
-| Impact analysis | S Â· R+D | P Â· St | P Â· St | P Â· St | P Â· St |
-| MCP query applicability | S Â· St | P Â· St | P Â· St | P Â· St | P Â· St |
+| Source discovery | S · St | S · St | S · St | S · St | S · St |
+| Declaration discovery | S · St | P · St | P · St | P · St | P · St |
+| Symbol identity | S · R | P · St | P · St | P · St | P · St |
+| Qualified symbol lookup | S · R | C · St | C · St | S · St | C · St |
+| Containment | S · St | S · St | S · St | S · St | S · St |
+| Invocation discovery | S · R | S · St | S · St | S · St | S · St |
+| Resolved calls | S · R | N | N | N | N |
+| Reference discovery and resolution | S · R | N | N | N | N |
+| Import discovery | S · St+R | S · St | S · St | S · St | S · St |
+| Module resolution | C · R | S · R (policy-scoped file target only) | S · R (policy-scoped file target only) | N | N |
+| Export intelligence | NA | P · St | P · St | N | NA |
+| Type intelligence | P · R | N | N | N | P · St (written names only) |
+| Dependency relationships | S · St+R | N | N | N | N |
+| Project-level analysis | S · St+R+D | P · St | N | N | P · St |
+| Diagnostics | S · St | S · St | S · St | S · St | S · St |
+| Partial-source handling | C · St | S · St | S · St | S · St | S · St |
+| Incremental indexing | S · St | S · St | S · St | S · St | S · St |
+| Impact analysis | S · R+D | P · St | P · St | P · St | P · St |
+| MCP query applicability | S · St | P · St | P · St | P · St | P · St |
 <!-- registry:hash sha256:93da11d9018894d684a3237158fbb429783946b17d18ec74d8b3c3a9ee5bfbb5 -->
 <!-- registry:end common-matrix -->
 
