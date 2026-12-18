@@ -55,10 +55,10 @@ public sealed class SemanticWitnessTests : IAsyncDisposable
             return new RefreshCoordinator(host, timeProvider: TimeProvider.System);
         });
         services.AddSingleton<ISemanticService, SemanticService>();
-            // The production host constructs SemanticService manually with the
-            // repository router's logger; a DI-activated SemanticService needs the
-            // non-generic ILogger registered explicitly.
-            services.AddSingleton<ILogger>(sp => sp.GetRequiredService<ILoggerFactory>().CreateLogger("Andirit.Mcp.Test"));
+        // The production host constructs SemanticService manually with the
+        // repository router's logger; a DI-activated SemanticService needs the
+        // non-generic ILogger registered explicitly.
+        services.AddSingleton<ILogger>(sp => sp.GetRequiredService<ILoggerFactory>().CreateLogger("Andirit.Mcp.Test"));
         services.AddAndiritMcpTools();
         _serviceProvider = services.BuildServiceProvider();
         _toolRegistry = _serviceProvider.GetRequiredService<ToolRegistry>();
@@ -164,7 +164,7 @@ public sealed class SemanticWitnessTests : IAsyncDisposable
         var (dir, descriptor) = CreateRepo("test:wh03-pubid", "Test.cs",
             "namespace Test { public class MyClass {} }");
         var snapshot = await _semanticService.RegisterRepositoryAsync(descriptor, CancellationToken.None);
-        
+
         try
         {
             var arguments = JsonSerializer.SerializeToElement(new

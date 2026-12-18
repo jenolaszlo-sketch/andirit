@@ -366,7 +366,7 @@ public sealed class RefreshCoordinator : IRefreshCoordinator
         private long _invalidationGeneration;
         private long _observedGeneration;
         private long _publishedGeneration;
-    private bool _adoptedPublication;
+        private bool _adoptedPublication;
         private int _pendingCount;
         private DateTimeOffset? _pendingSinceUtc;
         private long _cycleCount;

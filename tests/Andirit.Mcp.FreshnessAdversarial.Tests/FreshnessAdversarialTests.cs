@@ -48,10 +48,10 @@ public sealed class FreshnessAdversarialTests : IAsyncDisposable
             return new RefreshCoordinator(host, timeProvider: TimeProvider.System);
         });
         services.AddSingleton<ISemanticService, SemanticService>();
-            // The production host constructs SemanticService manually with the
-            // repository router's logger; a DI-activated SemanticService needs the
-            // non-generic ILogger registered explicitly.
-            services.AddSingleton<ILogger>(sp => sp.GetRequiredService<ILoggerFactory>().CreateLogger("Andirit.Mcp.Test"));
+        // The production host constructs SemanticService manually with the
+        // repository router's logger; a DI-activated SemanticService needs the
+        // non-generic ILogger registered explicitly.
+        services.AddSingleton<ILogger>(sp => sp.GetRequiredService<ILoggerFactory>().CreateLogger("Andirit.Mcp.Test"));
         services.AddAndiritMcpTools();
         _sp = services.BuildServiceProvider();
         _semantic = _sp.GetRequiredService<ISemanticService>();

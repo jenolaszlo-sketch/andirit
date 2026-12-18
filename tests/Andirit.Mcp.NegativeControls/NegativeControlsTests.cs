@@ -35,10 +35,10 @@ public sealed class NegativeControlsTests : IAsyncDisposable
             return new RefreshCoordinator(host, timeProvider: TimeProvider.System);
         });
         services.AddSingleton<ISemanticService, SemanticService>();
-            // The production host constructs SemanticService manually with the
-            // repository router's logger; a DI-activated SemanticService needs the
-            // non-generic ILogger registered explicitly.
-            services.AddSingleton<ILogger>(sp => sp.GetRequiredService<ILoggerFactory>().CreateLogger("Andirit.Mcp.Test"));
+        // The production host constructs SemanticService manually with the
+        // repository router's logger; a DI-activated SemanticService needs the
+        // non-generic ILogger registered explicitly.
+        services.AddSingleton<ILogger>(sp => sp.GetRequiredService<ILoggerFactory>().CreateLogger("Andirit.Mcp.Test"));
         services.AddAndiritMcpTools();
         services.AddSingleton(new ActivitySource("Andirit.Mcp.NegativeControls"));
 
@@ -202,7 +202,7 @@ public sealed class NegativeControlsTests : IAsyncDisposable
             null);
 
         var snapshot = await _semanticService.RegisterRepositoryAsync(descriptor, CancellationToken.None);
-        
+
 
         var arguments = JsonSerializer.SerializeToElement(new
         {
