@@ -259,10 +259,41 @@ does not compromise subsequent requests.
 
 ## 9. Upgrade
 
-1. Stop the client (or remove the MCP server table from its configuration).
-2. `git pull` and rebuild the server project.
-3. Restart the client; the first query re-indexes unless a durable store is
-   configured.
+### NuGet tool package (published release)
+
+The server ships as the .NET tool package `Andirit.Mcp.Server` (command
+`andirit-mcp`). To upgrade an existing OpenCode installation:
+
+1. Close OpenCode completely (the commission does not close it for you; a
+   running server holds its own build/output files).
+2. Run the transition script with the public release:
+   ```powershell
+   pwsh -File tools/andirit-mcp-upgrade.ps1 -PerformUpgrade
+   ```
+   This uninstalls `andirit.mcp.server` and installs `0.2.0-preview.11` from
+   nuget.org, preserves your existing OpenCode MCP configuration and any
+   persistent graph databases under `D:`, verifies version identity, and logs a
+   transition record next to the script.
+3. Restart OpenCode so it loads the upgraded server.
+4. Run the MCP preflight against your repository (`<policy-store-root>`):
+   initialize succeeds, `tools/list` returns the seven Andirit tools, `status`
+   resolves the repository, `explore`/`search` return meaningful results, and
+   invalid input returns actionable classified errors.
+
+### Source build
+
+Alternatively, build and launch the server project directly (see section 1):
+
+```powershell
+dotnet build src/Andirit.Mcp.Server/Andirit.Mcp.Server.csproj -c Release
+dotnet src/Andirit.Mcp.Server/bin/Release/net10.0/Andirit.Mcp.Server.dll
+```
+
+### Rollback
+
+To roll back to `0.2.0-preview.10`, run the same script with `-Rollback`.
+Persistent graph databases are unaffected by either direction, and storage
+compatibility is unchanged (no schema or format change in this hotfix).
 
 ## 10. Removal
 
