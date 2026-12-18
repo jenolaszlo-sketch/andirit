@@ -75,14 +75,18 @@ public sealed class RefreshHandler : IToolHandler
             // Check if refresh succeeded
             if (!result.Success)
             {
-                return CreateErrorResult($"Refresh failed: {result.Freshness?.State}", "refresh_failed");
+                return CreateErrorResult(
+                    $"Refresh failed ({result.Outcome}): state={result.Freshness?.State}, reason={result.Freshness?.Reason ?? "none"}",
+                    "refresh_failed");
             }
 
             var response = new
             {
                 success = result.Success,
+                outcome = result.Outcome,
                 publicationId = result.PublicationId,
                 indexedFiles = result.IndexedFiles,
+                generation = result.Generation,
                 durationMs = result.DurationMs,
                 freshness = result.Freshness
             };

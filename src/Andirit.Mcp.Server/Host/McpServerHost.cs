@@ -25,9 +25,8 @@ public sealed class McpServerHost : IHostedService, IDisposable, IAsyncDisposabl
     private readonly Configuration.McpServerOptions _options;
     private readonly ToolRegistry _toolRegistry;
     private readonly ISemanticService _semanticService;
+    private readonly RepositoryRouter _repositoryRouter;
     private readonly ActivitySource _activitySource;
-    private readonly AndiritHost _andiritHost;
-    private readonly IRefreshCoordinator _refreshCoordinator;
     private readonly IHostApplicationLifetime? _lifetime;
     private IMcpServer? _mcpServer;
     private readonly SemaphoreSlim _requestSemaphore;
@@ -39,9 +38,8 @@ public sealed class McpServerHost : IHostedService, IDisposable, IAsyncDisposabl
     /// <param name="logger">The logger for diagnostics.</param>
     /// <param name="options">The server configuration options.</param>
     /// <param name="toolRegistry">The tool registry.</param>
-    /// <param name="semanticService">The semantic service.</param>
-    /// <param name="andiritHost">The Andirit host.</param>
-    /// <param name="refreshCoordinator">The refresh coordinator.</param>
+    /// <param name="semanticService">The semantic service (routing facade).</param>
+    /// <param name="repositoryRouter">The repository router for per-repository contexts.</param>
     /// <param name="activitySource">Optional activity source for telemetry.</param>
     /// <param name="lifetime">Optional application lifetime used to stop the host when the transport ends.</param>
     /// <exception cref="ArgumentNullException">Thrown when any required parameter is null.</exception>
@@ -50,8 +48,7 @@ public sealed class McpServerHost : IHostedService, IDisposable, IAsyncDisposabl
         IOptions<Configuration.McpServerOptions> options,
         ToolRegistry toolRegistry,
         ISemanticService semanticService,
-        AndiritHost andiritHost,
-        IRefreshCoordinator refreshCoordinator,
+        RepositoryRouter repositoryRouter,
         ActivitySource? activitySource = null,
         IHostApplicationLifetime? lifetime = null)
     {
@@ -59,8 +56,7 @@ public sealed class McpServerHost : IHostedService, IDisposable, IAsyncDisposabl
         _options = options?.Value ?? throw new ArgumentNullException(nameof(options));
         _toolRegistry = toolRegistry ?? throw new ArgumentNullException(nameof(toolRegistry));
         _semanticService = semanticService ?? throw new ArgumentNullException(nameof(semanticService));
-        _andiritHost = andiritHost ?? throw new ArgumentNullException(nameof(andiritHost));
-        _refreshCoordinator = refreshCoordinator ?? throw new ArgumentNullException(nameof(refreshCoordinator));
+        _repositoryRouter = repositoryRouter ?? throw new ArgumentNullException(nameof(repositoryRouter));
         _activitySource = activitySource ?? new ActivitySource("Andirit.Mcp.Server");
         _lifetime = lifetime;
         _requestSemaphore = new SemaphoreSlim(_options.MaxConcurrentRequests);
@@ -77,10 +73,21 @@ public sealed class McpServerHost : IHostedService, IDisposable, IAsyncDisposabl
 
         _logger.LogInformation("Starting Andirit MCP Server...");
 
-        // Create Andirit host
-        await InitializeAndiritHostAsync(cancellationToken);
+        // Validate storage configuration
+        if (_options.Storage.Mode == StorageMode.Persistent)
+        {
+            if (string.IsNullOrWhiteSpace(_options.Storage.DatabaseRoot))
+            {
+                throw new InvalidOperationException(
+                    "Storage.DatabaseRoot is required when Storage.Mode is Persistent. " +
+                    "Configure McpServer:Storage:DatabaseRoot in appsettings.json, environment variables, or command line.");
+            }
 
-        // Register repositories
+            // Ensure database root exists
+            Directory.CreateDirectory(_options.Storage.DatabaseRoot!);
+        }
+
+        // Register repositories (validates configuration, but actual initialization is lazy)
         await RegisterRepositoriesAsync(cancellationToken);
 
         // Create MCP server
@@ -118,38 +125,15 @@ public sealed class McpServerHost : IHostedService, IDisposable, IAsyncDisposabl
             _mcpServer = null;
         }
 
-        // Unregister repositories
-        var snapshots = _semanticService.GetAllSnapshots();
-        foreach (var snapshot in snapshots)
-        {
-            try
-            {
-                await _semanticService.UnregisterRepositoryAsync(snapshot.Descriptor.Id.Value, cancellationToken);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Failed to unregister repository {RepositoryId}", snapshot.Descriptor.Id.Value);
-            }
-        }
+        // Dispose repository router (which disposes all per-repository resources)
+        await _repositoryRouter.DisposeAsync().ConfigureAwait(false);
 
         _logger.LogInformation("Andirit MCP Server stopped");
         activity?.SetTag("status", "stopped");
     }
 
     /// <summary>
-    /// Initializes the Andirit host.
-    /// </summary>
-    /// <param name="cancellationToken">A token to cancel the operation.</param>
-    /// <returns>A task representing the asynchronous operation.</returns>
-    private async Task InitializeAndiritHostAsync(CancellationToken cancellationToken)
-    {
-        // AndiritHost is already created via DI
-        _logger.LogDebug("Andirit host initialized");
-        await Task.CompletedTask;
-    }
-
-    /// <summary>
-    /// Registers all configured repositories with the semantic service.
+    /// Registers all configured repositories (validates configuration only; actual initialization is lazy).
     /// </summary>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>A task representing the asynchronous operation.</returns>
@@ -161,43 +145,22 @@ public sealed class McpServerHost : IHostedService, IDisposable, IAsyncDisposabl
         if (_options.Repositories is null)
         {
             _logger.LogWarning(
-                "No repositories are configured. Set McpServer:Repositories (appsettings.json, "
-                + "the ANDIRIT_MCP_ environment variables, or command-line arguments) before querying.");
+                "No repositories are configured. Set McpServer:Repositories (appsettings.json, " +
+                "the ANDIRIT_MCP_ environment variables, or command-line arguments) before querying.");
             return;
         }
 
+        // RepositoryRouter constructor already validated and registered configurations.
+        // This method just logs the repositories.
         foreach (var registration in _options.Repositories)
         {
             var location = NormalizeLocation(registration.Location);
             var repositoryId = registration.RepositoryId ?? GenerateRepositoryId(location);
 
-            var descriptor = new CodeRepositoryDescriptor(
-                new CodeRepositoryId(repositoryId),
-                location,
-                registration.Settings);
-
-            _logger.LogInformation("Registering repository: {RepositoryId} at {Location}", repositoryId, location);
-
-            try
-            {
-                var mode = registration.RefreshMode ?? _options.DefaultRefreshMode;
-                var refreshOptions = _options.RefreshOptions with
-                {
-                    Mode = mode
-                };
-
-                // The refresh coordinator will be configured with these options
-                var snapshot = await _semanticService.RegisterRepositoryAsync(descriptor, cancellationToken);
-
-                _logger.LogInformation("Repository registered: {RepositoryId}, Freshness: {State}",
-                    repositoryId, snapshot.State);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed to register repository: {RepositoryId}", repositoryId);
-                throw;
-            }
+            _logger.LogInformation("Repository configured: {RepositoryId} at {Location}", repositoryId, location);
         }
+
+        await Task.CompletedTask;
     }
 
     /// <summary>
@@ -211,7 +174,7 @@ public sealed class McpServerHost : IHostedService, IDisposable, IAsyncDisposabl
             ServerInfo = new Implementation
             {
                 Name = "andirit-mcp",
-                Version = "0.2.0-preview.9"
+                Version = "0.2.0-preview.10"
             },
             Capabilities = new ServerCapabilities
             {
@@ -225,12 +188,11 @@ public sealed class McpServerHost : IHostedService, IDisposable, IAsyncDisposabl
             ServerInstructions = "Andirit MCP Server - Semantic code intelligence for AI agents"
         };
 
-        // Create a service provider that includes our tool registry
+        // Create a service provider that includes our tool registry and semantic service
         var services = new ServiceCollection();
         services.AddSingleton(_toolRegistry);
         services.AddSingleton(_semanticService);
-        services.AddSingleton(_andiritHost);
-        services.AddSingleton(_refreshCoordinator);
+        services.AddSingleton(_repositoryRouter);
         var serviceProvider = services.BuildServiceProvider();
 
         // Create stdio transport. All logging must go to stderr: stdout carries the
@@ -289,7 +251,17 @@ public sealed class McpServerHost : IHostedService, IDisposable, IAsyncDisposabl
         var arguments = context.Params?.Arguments is { } args
             ? System.Text.Json.JsonSerializer.SerializeToElement(args)
             : default(System.Text.Json.JsonElement);
-        return await _toolRegistry.InvokeAsync(name, arguments, cancellationToken);
+
+        // Acquire request semaphore for concurrency control
+        await _requestSemaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await _toolRegistry.InvokeAsync(name, arguments, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _requestSemaphore.Release();
+        }
     }
 
     /// <summary>

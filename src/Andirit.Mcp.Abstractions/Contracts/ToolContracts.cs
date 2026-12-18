@@ -117,12 +117,18 @@ public enum ResponseDetail
 /// <param name="PendingInvalidations">Number of pending invalidation events not yet processed.</param>
 /// <param name="LastRefresh">Timestamp of the last successful refresh operation.</param>
 /// <param name="LastObservation">Timestamp of the last filesystem observation, if available.</param>
+/// <param name="Reason">
+/// Human-readable reason for the reported state (for example the coordinator's
+/// detail for an incomplete analysis or a failed cycle), or null when the
+/// state carries no specific reason.
+/// </param>
 public sealed record FreshnessInfo(
     FreshnessState State,
     string Generation,
     int PendingInvalidations,
     DateTimeOffset LastRefresh,
-    DateTimeOffset? LastObservation = null
+    DateTimeOffset? LastObservation = null,
+    string? Reason = null
 );
 
 /// <summary>
@@ -316,13 +322,20 @@ public sealed record TestImpact(
 /// <param name="IndexedFiles">Number of files in the index, if available.</param>
 /// <param name="IndexSizeBytes">Size of the index in bytes, if available.</param>
 /// <param name="LastIndexed">Timestamp of the last successful indexing, if available.</param>
+/// <param name="PublicationId">
+/// Durable identity of the published graph currently in force, or null when no
+/// publication exists. This is the stable cross-restart publication identity;
+/// the generation counter in <see cref="FreshnessInfo"/> is the publication
+/// sequence observed by the running server process.
+/// </param>
 public sealed record RepositoryStatus(
     string RepositoryId,
     string Location,
     FreshnessInfo Freshness,
     int? IndexedFiles = null,
     long? IndexSizeBytes = null,
-    DateTimeOffset? LastIndexed = null
+    DateTimeOffset? LastIndexed = null,
+    string? PublicationId = null
 );
 
 /// <summary>

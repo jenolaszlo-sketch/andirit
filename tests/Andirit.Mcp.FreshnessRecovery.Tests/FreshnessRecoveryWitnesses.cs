@@ -60,6 +60,10 @@ public sealed class FreshnessRecoveryWitnesses : IAsyncDisposable
             return new RefreshCoordinator(host, timeProvider: TimeProvider.System);
         });
         services.AddSingleton<ISemanticService, SemanticService>();
+        // The production host constructs SemanticService manually with the
+        // repository router's logger; a DI-activated SemanticService needs the
+        // non-generic ILogger registered explicitly.
+        services.AddSingleton<ILogger>(sp => sp.GetRequiredService<ILoggerFactory>().CreateLogger("Andirit.Mcp.Test"));
         services.AddAndiritMcpTools();
         _sp = services.BuildServiceProvider();
         _tools = _sp.GetRequiredService<ToolRegistry>();

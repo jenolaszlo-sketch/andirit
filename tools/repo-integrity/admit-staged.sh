@@ -57,6 +57,11 @@ fi
 # captured before classification.
 GI_STAGED_ALL=$(git diff --cached --name-only -z 2>/dev/null | tr '\0' '\n')
 GI_STAGED_NONWS=$(git diff --cached --ignore-all-space --name-only -z 2>/dev/null | tr '\0' '\n')
+# The same list on disk, so the content scan can read it repeatedly without
+# re-forking git for every file.
+GI_STAGED_ALL_FILE=$(mktemp "${TMPDIR:-/tmp}/gi-staged-XXXXXX")
+printf '%s\n' "$GI_STAGED_ALL" > "$GI_STAGED_ALL_FILE"
+trap 'rm -f "$GI_STAGED_ALL_FILE"' EXIT
 
 # Staged payload size, in ONE git process for the whole population.
 # The previous per-path `git cat-file -s` loop spawned a process per staged file,
@@ -81,6 +86,12 @@ gi_consume_name_status < <(gi_staged_name_status)
 # Line-ending / BOM-only changes are a distinct class: detected and rejected
 # unless the manifest explicitly allows them.
 gi_check_whitespace_only
+
+# Content sanitization: a report that is admissible BY PATH can still leak the
+# workstation's private topology. Staged text files are scanned for absolute
+# workstation paths, and any hit is reported with the file and the pattern class
+# but never the matched content.
+gi_check_staged_content
 
 gi_check_limits
 if [ -n "$GI_LIMIT_BYTES" ] && [ "$STAGED_BYTES" -gt "$GI_LIMIT_BYTES" ]; then

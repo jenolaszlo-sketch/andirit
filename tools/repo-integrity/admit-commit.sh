@@ -26,14 +26,16 @@ SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]:-$0}")" && pwd)
 MODE=""
 MANIFEST=""
 COMMIT=""
+COMMISSION_ID=""
 
-[ $# -ge 1 ] || gi_fatal "usage: admit-commit.sh {admit|reconcile} --manifest <file> [--commit <rev>]"
+[ $# -ge 1 ] || gi_fatal "usage: admit-commit.sh {admit|reconcile} --manifest <file> [--commission <id>] [--commit <rev>]"
 MODE="$1"; shift
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        --manifest) [ $# -ge 2 ] || gi_fatal "--manifest requires a value"; MANIFEST="$2"; shift 2 ;;
-        --commit)   [ $# -ge 2 ] || gi_fatal "--commit requires a value"; COMMIT="$2"; shift 2 ;;
+        --manifest)   [ $# -ge 2 ] || gi_fatal "--manifest requires a value"; MANIFEST="$2"; shift 2 ;;
+        --commission) [ $# -ge 2 ] || gi_fatal "--commission requires a value"; COMMISSION_ID="$2"; shift 2 ;;
+        --commit)     [ $# -ge 2 ] || gi_fatal "--commit requires a value"; COMMIT="$2"; shift 2 ;;
         *) gi_fatal "unknown argument: $1" ;;
     esac
 done
@@ -42,13 +44,56 @@ done
 ROOT=$(gi_repo_root)
 RECEIPT="$ROOT/.git/integrity-admission.receipt"
 
+# ---------------------------------------------------------------- ownership gate
+# A commission operating under a declared admission manifest is a MUTATING
+# commission and must hold exclusive repository mutation ownership before its
+# commits are admitted. Without a manifest the caller is ordinary owner or
+# maintenance work, which needs no claim. This is the technically enforced part
+# of the ownership contract; the pre-commit hook's default-policy path and
+# direct git use remain cooperative.
+gi_check_ownership() {
+    local verdict holder
+    [ -f "$SCRIPT_DIR/claim-ownership.sh" ] || gi_fatal "ownership control missing: $SCRIPT_DIR/claim-ownership.sh"
+    [ -n "$MANIFEST" ] || gi_fatal "ownership gate requires --manifest (there is no config fallback)"
+    # The manifest path and the commission it names are passed as ARGUMENTS.
+    # Reading them from `git config integrity.manifest` made the gate bypassable
+    # by leaving one config value unset while still passing --manifest.
+    verdict=$(bash "$SCRIPT_DIR/claim-ownership.sh" requires --manifest "$MANIFEST" --commission "$GI_COMMISSION" 2>/dev/null) ||
+        gi_fatal "ownership control failed to run"
+    case "$verdict" in
+        not-required|required-and-free|required-and-stale|held-by-self) return 0 ;;
+        held-by:*)
+            holder=${verdict#held-by:}
+            gi_reject "mutation ownership is held by $holder; a mutating commission may not commit concurrently"
+            return 1 ;;
+        *) gi_fatal "unexpected ownership verdict: $verdict" ;;
+    esac
+}
+
 case "$MODE" in
     admit)
         gi_load_manifest "$MANIFEST"
-        GI_WHITESPACE_ONLY_NAMES=$(git diff --cached --ignore-all-space --name-only -z 2>/dev/null | tr '\0' '\n')
+        gi_check_ownership || exit 1
+        # The commission path must apply the SAME checks as the default path.
+        # An earlier version ran only the scope classification here, so a
+        # staged file could be admitted by scope while carrying an absolute
+        # workstation path in its CONTENT, or a line-ending-only change - the
+        # default policy caught both, the commission path caught neither.
+        GI_STAGED_ALL=$(git diff --cached --name-only -z 2>/dev/null | tr '\0' '\n')
+        GI_STAGED_NONWS=$(git diff --cached --ignore-all-space --name-only -z 2>/dev/null | tr '\0' '\n')
+        GI_STAGED_ALL_FILE=$(mktemp "${TMPDIR:-/tmp}/gi-staged-XXXXXX")
+        printf '%s\n' "$GI_STAGED_ALL" > "$GI_STAGED_ALL_FILE"
+        trap 'rm -f "$GI_STAGED_ALL_FILE"' EXIT
+        # Initialise BEFORE the checks so their rejections are counted, then capture
+        # that verdict and restore it after classification, which resets the flag.
+        GI_REJECTED=0
+        gi_check_whitespace_only
+        gi_check_staged_content
+        PRESANITIZE_REJECTED=$GI_REJECTED
         GI_BYTES=0
         gi_consume_name_status < <(gi_staged_name_status)
         gi_check_limits
+        [ "$PRESANITIZE_REJECTED" -ne 0 ] && GI_REJECTED=1
 
         if [ "$GI_REJECTED" -ne 0 ]; then
             printf '[commit admission] PROPOSED TREE REJECTED - do not commit\n'

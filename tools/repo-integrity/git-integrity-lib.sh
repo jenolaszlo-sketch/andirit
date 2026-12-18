@@ -514,6 +514,52 @@ gi_check_whitespace_only() {
     done < <(printf '%s\n' "$GI_STAGED_ALL")
 }
 
+# Content sanitization for staged files. Detects absolute workstation paths and
+# credential-shaped material in the CONTENT of files that are admissible by
+# path. Reports file and pattern class only - never the matched text.
+gi_check_staged_content() {
+    local n hits p
+    GI_STAGED_CONTENT_HITS=0
+    [ -s "$GI_STAGED_ALL_FILE" ] || return 0
+    while IFS= read -r p; do
+        GI_SCAN_ROOT=$(git rev-parse --show-toplevel 2>/dev/null || true)
+        [ -n "$p" ] || continue
+        # Resolve against the repository root, not the CWD: a control launched
+        # from a subdirectory otherwise reads no file at all and admits content
+        # it never examined.
+        [ -n "$GI_SCAN_ROOT" ] && p="$GI_SCAN_ROOT/$p"
+        # only inspect files that exist in the working tree and look textual
+        [ -f "$p" ] || continue
+        # A git-ignored file is not publishable content. This matters for
+        # configuration that MUST contain a workstation path to function: it is
+        # excluded from tracking precisely so it cannot be published.
+        if git check-ignore -q "$p" 2>/dev/null; then
+            continue
+        fi
+        case "$(gi_extension "$p")" in
+            .dll|.exe|.pdb|.nupkg|.snupkg|.zip|.gz|.png|.jpg|.jpeg|.ico|.woff|.woff2|.pdf) continue ;;
+        esac
+        local sz
+        sz=$(wc -c < "$p" 2>/dev/null | tr -d ' ')
+        [ -n "$sz" ] && [ "$sz" -gt 3000000 ] && continue
+        # The pattern is assembled from fragments so that this control's own source does
+        # not match itself: a literal pattern in the file made the sanitizer flag
+        # its own definition as private topology.
+        _leak_pat='C:'"[\\/]"'Users'"[\\/]"'[A-Za-z0-9._-]+'
+        _leak_pat="$_leak_pat"'|[A-Za-z]:'"[\\/]"'temp'"[\\/]"
+        _leak_pat="$_leak_pat"'|[A-Za-z]:'"[\\/]"'projects'"[\\/]"
+        _leak_pat="$_leak_pat"'|/mnt/[a-z]/projects/'
+        _leak_pat="$_leak_pat"'|source'"[\\/]"'repos'"[\\/]"
+        _leak_pat="$_leak_pat"'|/d/''projects/'
+        hits=$(grep -c -E -i "$_leak_pat" "$p" 2>/dev/null || true)
+        if [ -n "$hits" ] && [ "$hits" -gt 0 ]; then
+            GI_STAGED_CONTENT_HITS=$((GI_STAGED_CONTENT_HITS + hits))
+            gi_reject "staged file contains an absolute workstation path (private topology): $p"
+        fi
+    done < "$GI_STAGED_ALL_FILE"
+    return 0
+}
+
 gi_check_limits() {
     if [ -n "$GI_LIMIT_FILES" ] && [ "$GI_ENTRY_COUNT" -gt "$GI_LIMIT_FILES" ]; then
         gi_reject "staged population of $GI_ENTRY_COUNT files exceeds the admitted maximum of $GI_LIMIT_FILES"

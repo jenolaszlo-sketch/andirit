@@ -13,7 +13,7 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
 {
     private readonly AndiritHost _host;
     private readonly IRefreshCoordinator _refreshCoordinator;
-    private readonly ILogger<SemanticService> _logger;
+    private readonly ILogger _logger;
     private readonly ActivitySource _activitySource;
     private readonly Dictionary<string, Dictionary<string, (long Ticks, long Length)>> _sourceFingerprints =
         new(StringComparer.Ordinal);
@@ -41,10 +41,9 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
         Partial,
     }
 
-    // Verse provider publication contract (docs/languages): the repository-level
-    // projection node carries verse.coverage ∈ {supported-syntax, partial, unavailable}.
-    private const string ReconciliationCoverageNodeName = "Verse source scope";
-    private const string ReconciliationCoverageProperty = "verse.coverage";
+    // Language-independent completeness contract: every frontend publishes its
+    // own analysis completeness through the indexing pipeline; the host
+    // freshness result aggregates it (see VerifyReconciliationCoverageAsync).
 
     /// <summary>
     /// Gets the Andirit host instance.
@@ -67,7 +66,7 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
     public SemanticService(
         AndiritHost host,
         IRefreshCoordinator refreshCoordinator,
-        ILogger<SemanticService> logger,
+        ILogger logger,
         ActivitySource? activitySource = null)
     {
         _host = host ?? throw new ArgumentNullException(nameof(host));
@@ -207,12 +206,17 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
     }
 
     /// <summary>
-    /// Reads the provider-published completeness of the indexed sources, rate-limited
-    /// to the same cadence as the fingerprint verification. A repository whose
-    /// provider publishes no coverage signal is reported <see cref="ReconciliationCoverage.Unknown"/>
-    /// (recorded as a provider limitation); a verification failure fails closed to
-    /// <see cref="ReconciliationCoverage.Partial"/> so an unverifiable index can never
-    /// be presented as authoritative current state.
+    /// Reads the analysis completeness of the published graph, rate-limited to the
+    /// same cadence as the fingerprint verification. The verdict is
+    /// language-independent: every language frontend reports its own analysis
+    /// completeness through the indexing pipeline and the host freshness result
+    /// aggregates it, so no frontend is required to emit another frontend's
+    /// metadata to establish freshness (finding M-01). A repository whose
+    /// analysis is incomplete is <see cref="ReconciliationCoverage.Partial"/> and
+    /// can never be certified current; a repository with no publication is
+    /// <see cref="ReconciliationCoverage.Unknown"/>; a verification failure fails
+    /// closed to <see cref="ReconciliationCoverage.Partial"/> so an unverifiable
+    /// index can never be presented as authoritative current state.
     /// </summary>
     private async ValueTask<ReconciliationCoverage> VerifyReconciliationCoverageAsync(
         CodeRepositoryId repoId,
@@ -232,23 +236,25 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
         ReconciliationCoverage coverage;
         try
         {
-            var nodes = await _host.Queries.FindNodesByNamePatternAsync(
-                repoId, ReconciliationCoverageNodeName, 5, cancellationToken).ConfigureAwait(false);
-            var node = nodes.Candidates.FirstOrDefault(n => n.Name == ReconciliationCoverageNodeName);
-            var value = node?.Properties.TryGetValue(ReconciliationCoverageProperty, out var property) == true
-                ? property switch
-                {
-                    CodeTextProperty text => text.Value,
-                    _ => property?.ToString(),
-                }
-                : null;
-            coverage = value switch
+            var descriptor = _refreshCoordinator.GetSnapshot(repoId)?.Descriptor;
+            if (descriptor is null)
             {
-                "supported-syntax" => ReconciliationCoverage.Complete,
-                "partial" => ReconciliationCoverage.Partial,
-                "unavailable" => ReconciliationCoverage.Partial,
-                _ => ReconciliationCoverage.Unknown, // provider publishes no signal
-            };
+                coverage = ReconciliationCoverage.Unknown;
+            }
+            else
+            {
+                var freshness = await _host.CheckFreshnessAsync(
+                    descriptor, null, cancellationToken).ConfigureAwait(false);
+                coverage = freshness.Status switch
+                {
+                    CodeFreshnessStatus.Fresh => ReconciliationCoverage.Complete,
+                    CodeFreshnessStatus.IncompleteAnalysis => ReconciliationCoverage.Partial,
+                    CodeFreshnessStatus.Unknown => ReconciliationCoverage.Unknown,
+                    // Stale or source-conflict: fail closed; the fingerprint
+                    // verification independently detects source changes.
+                    _ => ReconciliationCoverage.Partial,
+                };
+            }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -526,6 +532,24 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                 );
             }
 
+            // M-02: require_current is enforced at the consumer boundary, not
+            // silently downgraded: a graph that cannot establish the required
+            // freshness yields a contract-compliant failure carrying the true
+            // state, never stale results presented as current.
+            if (freshnessPolicy == FreshnessPolicy.RequireCurrent &&
+                freshness.State != FreshnessState.Current)
+            {
+                return new ExploreResult(
+                    new SymbolInfo("", "", "", "", ""),
+                    Array.Empty<DeclarationInfo>(),
+                    Array.Empty<ReferenceInfo>(),
+                    Array.Empty<CallerInfo>(),
+                    Array.Empty<ImplementationInfo>(),
+                    freshness,
+                    new TruncationInfo(true, "freshness_not_met", 0, 0, false)
+                );
+            }
+
             // Open publication for bounded queries
             var publication = await _host.Reader.GetLatestPublicationAsync(repoId, cancellationToken);
             if (publication is null)
@@ -693,6 +717,20 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
 
             var freshness = await CheckFreshnessWithPolicyAsync(repoId, freshnessPolicy, cancellationToken);
             if (freshness.State == FreshnessState.Degraded || freshness.State == FreshnessState.Uninitialized)
+            {
+                return new ImpactResult(
+                    Array.Empty<AffectedEntity>(),
+                    Array.Empty<AffectedEntity>(),
+                    Array.Empty<BreakingChange>(),
+                    Array.Empty<TestImpact>(),
+                    freshness,
+                    new TruncationInfo(true, "freshness_not_met", 0, 0, false),
+                    0);
+            }
+
+            // M-02: require_current is enforced, never silently downgraded.
+            if (freshnessPolicy == FreshnessPolicy.RequireCurrent &&
+                freshness.State != FreshnessState.Current)
             {
                 return new ImpactResult(
                     Array.Empty<AffectedEntity>(),
@@ -875,6 +913,17 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                     new TruncationInfo(true, "freshness_not_met", 0, 0, false));
             }
 
+            // M-02: require_current is enforced, never silently downgraded.
+            if (freshnessPolicy == FreshnessPolicy.RequireCurrent &&
+                freshness.State != FreshnessState.Current)
+            {
+                return new NavigateResult(
+                    Array.Empty<NodeInfo>(),
+                    Array.Empty<EdgeInfo>(),
+                    freshness,
+                    new TruncationInfo(true, "freshness_not_met", 0, 0, false));
+            }
+
             // Open publication for bounded queries
             var publication = await _host.Reader.GetLatestPublicationAsync(repoId, cancellationToken);
             if (publication is null)
@@ -1047,6 +1096,17 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                     new TruncationInfo(true, "freshness_not_met", 0, 0, false));
             }
 
+            // M-02: require_current is enforced, never silently downgraded.
+            if (freshnessPolicy == FreshnessPolicy.RequireCurrent &&
+                freshness.State != FreshnessState.Current)
+            {
+                return new SearchResult(
+                    Array.Empty<Andirit.Mcp.Abstractions.Contracts.SearchResult>(),
+                    0,
+                    freshness,
+                    new TruncationInfo(true, "freshness_not_met", 0, 0, false));
+            }
+
             // Open publication for bounded queries
             var publication = await _host.Reader.GetLatestPublicationAsync(repoId, cancellationToken);
             if (publication is null)
@@ -1164,6 +1224,17 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
 
             var freshness = await CheckFreshnessWithPolicyAsync(repoId, freshnessPolicy, cancellationToken);
             if (freshness.State == FreshnessState.Degraded || freshness.State == FreshnessState.Uninitialized)
+            {
+                return new InspectResult(
+                    new PublicApiInfo("", Array.Empty<string>(), Array.Empty<string>(), Array.Empty<MemberInfo>()),
+                    Array.Empty<MemberInfo>(),
+                    freshness,
+                    new TruncationInfo(true, "freshness_not_met", 0, 0, false));
+            }
+
+            // M-02: require_current is enforced, never silently downgraded.
+            if (freshnessPolicy == FreshnessPolicy.RequireCurrent &&
+                freshness.State != FreshnessState.Current)
             {
                 return new InspectResult(
                     new PublicApiInfo("", Array.Empty<string>(), Array.Empty<string>(), Array.Empty<MemberInfo>()),
@@ -1312,17 +1383,29 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
             cts.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
 
             var previousPublicationId = _refreshCoordinator.GetSnapshot(repoId)?.Publication?.IndexRunId.Value;
+            var refreshStartedUtc = DateTimeOffset.UtcNow;
 
             var snapshot = await _refreshCoordinator.RefreshNowAsync(repoId, "mcp-refresh", cts.Token);
 
+            // Truthful publication identity: the durable publication in force
+            // after the operation, or null when none exists. A fabricated run
+            // identity is never reported as if it were a publication.
             var publicationId = snapshot.Publication?.IndexRunId.Value;
-            if (string.IsNullOrEmpty(publicationId) || publicationId == previousPublicationId)
-            {
-                // When the authoritative observation finds no source changes the engine
-                // deliberately reuses the last publication. An explicit refresh still gets
-                // its own run identity so clients can detect that a refresh cycle ran.
-                publicationId = $"run:refresh:{repoId.Value}:{Guid.NewGuid():N}";
-            }
+
+            // A cycle that failed during the requested operation reports
+            // failure: the last valid publication is preserved, never hidden.
+            var cycleFailed = snapshot.LastFailure is not null &&
+                snapshot.LastFailure.ObservedAtUtc >= refreshStartedUtc.AddSeconds(-2);
+
+            string outcome;
+            if (cycleFailed)
+                outcome = "failed";
+            else if (publicationId is null)
+                outcome = "no-publication";
+            else if (string.Equals(publicationId, previousPublicationId, StringComparison.Ordinal))
+                outcome = "no-changes";
+            else
+                outcome = "published";
 
             // DEF-H03-E: a refresh only "reconciles" when the index actually represents
             // the sources. When the language provider publishes partial coverage,
@@ -1353,28 +1436,35 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
             }
 
             var reportedState = reconciled ? MapFreshnessState(snapshot.State) : FreshnessState.Stale;
+            _logger.LogInformation(
+                "Refresh outcome for repository {RepositoryId}: reconciled={Reconciled}, coverage={Coverage}, reportedState={ReportedState}, outcome={Outcome}, publishedGeneration={Generation}",
+                repoId.Value, reconciled, coverage, reportedState, outcome, snapshot.PublishedGeneration);
             return new RefreshResult(
-                true,
+                outcome != "failed",
                 publicationId,
-                0, // IndexedFiles not available in CodeGraphPublication
+                null, // per-file indexed counts are not exposed by the publication pipeline
                 (int)stopwatch.ElapsedMilliseconds,
                 new FreshnessInfo(
                     reportedState,
-                    $"gen:{snapshot.ObservedGeneration}",
+                    $"gen:{snapshot.PublishedGeneration}",
                     snapshot.PendingInvalidationCount,
                     snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow,
-                    snapshot.LastObservation?.ObservedAtUtc));
+                    snapshot.LastObservation?.ObservedAtUtc, snapshot.Detail),
+                outcome,
+                snapshot.Publication is null ? null : snapshot.PublishedGeneration);
         }
         catch (OperationCanceledException)
         {
-            return new RefreshResult(false, "", 0, (int)stopwatch.ElapsedMilliseconds,
-                new FreshnessInfo(FreshnessState.Degraded, "gen:0", 0, DateTimeOffset.UtcNow));
+            return new RefreshResult(false, null, null, (int)stopwatch.ElapsedMilliseconds,
+                new FreshnessInfo(FreshnessState.Degraded, "gen:0", 0, DateTimeOffset.UtcNow),
+                "cancelled");
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Refresh failed for repository {RepositoryId}", repositoryId);
-            return new RefreshResult(false, "", 0, (int)stopwatch.ElapsedMilliseconds,
-                new FreshnessInfo(FreshnessState.Degraded, "gen:0", 0, DateTimeOffset.UtcNow));
+            return new RefreshResult(false, null, null, (int)stopwatch.ElapsedMilliseconds,
+                new FreshnessInfo(FreshnessState.Degraded, "gen:0", 0, DateTimeOffset.UtcNow),
+                "failed");
         }
         finally
         {
@@ -1501,14 +1591,14 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
             case FreshnessPolicy.RequireCurrent:
                 if (state != FreshnessState.Current)
                 {
-                    return new FreshnessInfo(state, $"gen:{snapshot.ObservedGeneration}", snapshot.PendingInvalidationCount, snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow, snapshot.LastObservation?.ObservedAtUtc);
+                    return new FreshnessInfo(state, $"gen:{snapshot.PublishedGeneration}", snapshot.PendingInvalidationCount, snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow, snapshot.LastObservation?.ObservedAtUtc, snapshot.Detail);
                 }
                 break;
             case FreshnessPolicy.AllowStale:
                 // Allow any state except degraded/uninitialized
                 if (state == FreshnessState.Degraded || state == FreshnessState.Uninitialized)
                 {
-                    return new FreshnessInfo(state, $"gen:{snapshot.ObservedGeneration}", snapshot.PendingInvalidationCount, snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow, snapshot.LastObservation?.ObservedAtUtc);
+                    return new FreshnessInfo(state, $"gen:{snapshot.PublishedGeneration}", snapshot.PendingInvalidationCount, snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow, snapshot.LastObservation?.ObservedAtUtc, snapshot.Detail);
                 }
                 break;
             case FreshnessPolicy.Reconcile:
@@ -1517,12 +1607,12 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                 snapshot = _refreshCoordinator.GetSnapshot(repositoryId);
                 if (snapshot != null)
                 {
-                    return new FreshnessInfo(MapFreshnessState(snapshot.State), $"gen:{snapshot.ObservedGeneration}", snapshot.PendingInvalidationCount, snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow, snapshot.LastObservation?.ObservedAtUtc);
+                    return new FreshnessInfo(MapFreshnessState(snapshot.State), $"gen:{snapshot.PublishedGeneration}", snapshot.PendingInvalidationCount, snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow, snapshot.LastObservation?.ObservedAtUtc, snapshot.Detail);
                 }
                 return new FreshnessInfo(FreshnessState.Degraded, "gen:0", 0, DateTimeOffset.UtcNow);
         }
 
-        return new FreshnessInfo(state, $"gen:{snapshot.ObservedGeneration}", snapshot.PendingInvalidationCount, snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow, snapshot.LastObservation?.ObservedAtUtc);
+        return new FreshnessInfo(state, $"gen:{snapshot.PublishedGeneration}", snapshot.PendingInvalidationCount, snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow, snapshot.LastObservation?.ObservedAtUtc, snapshot.Detail);
     }
 
     private static FreshnessState MapFreshnessState(RepositoryRefreshState state)

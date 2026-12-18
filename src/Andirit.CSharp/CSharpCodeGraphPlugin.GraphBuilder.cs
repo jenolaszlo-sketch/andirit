@@ -31,6 +31,7 @@ public sealed partial class CSharpCodeGraphPlugin
             new(StringComparer.Ordinal);
         private readonly SortedDictionary<string, SortedDictionary<string, SortedSet<string>>> _documentation =
             new(StringComparer.Ordinal);
+        private readonly List<(string Canonical, string Path)> _conflictingSymbols = [];
 
         private const int MaxMergedDocumentationLength = 2048;
         private static readonly string[] MergedDocumentationKeys =
@@ -54,6 +55,13 @@ public sealed partial class CSharpCodeGraphPlugin
         public IReadOnlyDictionary<string, RelationshipCounters> Counters => _counters;
 
         public IReadOnlyCollection<string> ContributingSourcePaths => _contributingSources;
+
+        /// <summary>
+        /// Canonical symbols whose duplicate source declarations disagreed on
+        /// their facts. The first declaration in plan order kept the node facts;
+        /// each entry records the conflicting later declaration.
+        /// </summary>
+        public IReadOnlyList<(string Canonical, string Path)> ConflictingSymbols => _conflictingSymbols;
 
         public void AddProject()
         {
@@ -322,20 +330,22 @@ public sealed partial class CSharpCodeGraphPlugin
                 properties);
             if (_nodes.TryGetValue(nodeId.Value, out var existing) && !NodesEquivalent(existing, node))
             {
-                var differingKeys = existing.Properties.Keys
-                    .Union(node.Properties.Keys)
-                    .Where(key => !Equals(
-                        existing.Properties.TryGetValue(key, out var firstValue) ? firstValue : null,
-                        node.Properties.TryGetValue(key, out var secondValue) ? secondValue : null))
-                    .Order(StringComparer.Ordinal)
-                    .ToArray();
-                var differingValues = string.Join(", ", differingKeys.Select(key =>
-                    $"{key}=[existing:{FormatProperty(existing.Properties, key)}|new:{FormatProperty(node.Properties, key)}]"));
-                throw new InvalidOperationException(
-                    $"Roslyn produced inconsistent facts for symbol '{canonical}'; " +
-                    $"differing: [{differingValues}].");
+                // Two source declarations of the same canonical symbol disagree
+                // on their facts (for example duplicate loose-source declarations
+                // with different constant values). The first declaration in
+                // deterministic plan order keeps the canonical node facts; the
+                // conflict is recorded so the analysis is never certified
+                // complete (DEF-H03-E) and the ambiguity stays visible to
+                // consumers. Throwing here would fail the whole repository
+                // publication over one ambiguous symbol, which is neither
+                // truthful nor recoverable.
+                _conflictingSymbols.Add((canonical, path));
+                node = existing;
             }
-            _nodes[nodeId.Value] = node;
+            else
+            {
+                _nodes[nodeId.Value] = node;
+            }
             AccumulateDocumentation(nodeId, declarationDocumentation);
 
             var declarationId = new CodeDeclarationId(

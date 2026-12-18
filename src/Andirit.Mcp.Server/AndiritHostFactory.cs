@@ -2,8 +2,10 @@ namespace Andirit.Mcp.Server.Host;
 
 using Andirit;
 using Andirit.CSharp;
+using Andirit.LatticeDb;
 using Andirit.TreeSitter;
 using Andirit.Verse;
+using Andirit.Mcp.Server.Configuration;
 
 /// <summary>
 /// Builds the Andirit host used by the MCP server.
@@ -21,6 +23,10 @@ public static class AndiritHostFactory
     /// Creates an Andirit host with every supported language plugin registered:
     /// C# (Roslyn), TypeScript, JavaScript and Elixir (Tree-sitter), and the
     /// opt-in experimental Verse structural frontend.
+    /// <para>
+    /// This creates an in-memory host (non-persistent). For persistent storage,
+    /// use <see cref="CreateWithLatticeStore"/>.
+    /// </para>
     /// </summary>
     public static AndiritHost Create() =>
         new AndiritHostBuilder()
@@ -30,4 +36,32 @@ public static class AndiritHostFactory
             .AddPlugin(new TreeSitterElixirPlugin())
             .AddVerse()
             .Build();
+
+    /// <summary>
+    /// Creates an Andirit host with persistent LatticeDB storage.
+    /// </summary>
+    /// <param name="databasePath">Path to the LatticeDB database file.</param>
+    /// <param name="options">Optional LatticeDB store options.</param>
+    /// <returns>An Andirit host configured with the specified persistent store.</returns>
+    public static AndiritHost CreateWithLatticeStore(string databasePath, LatticeDbStoreOptions? options = null) =>
+        new AndiritHostBuilder()
+            .AddPlugin(new CSharpCodeGraphPlugin())
+            .AddPlugin(new TreeSitterTypeScriptPlugin())
+            .AddPlugin(new TreeSitterJavaScriptPlugin())
+            .AddPlugin(new TreeSitterElixirPlugin())
+            .AddVerse()
+            .UseLatticeStore(databasePath, options)
+            .Build();
+
+    /// <summary>
+    /// Creates an AndiritHostBuilder pre-configured with all supported language plugins.
+    /// Callers can further customize (e.g., add custom plugins, configure store) before calling Build().
+    /// </summary>
+    public static AndiritHostBuilder CreateBuilder() =>
+        new AndiritHostBuilder()
+            .AddPlugin(new CSharpCodeGraphPlugin())
+            .AddPlugin(new TreeSitterTypeScriptPlugin())
+            .AddPlugin(new TreeSitterJavaScriptPlugin())
+            .AddPlugin(new TreeSitterElixirPlugin())
+            .AddVerse();
 }

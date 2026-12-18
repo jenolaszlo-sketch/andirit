@@ -1,7 +1,7 @@
 # Verse language profile
 
 **Status:** current capability profile, recorded 2026-12-10.
-**Baseline:** commit `9f64fe7`, released package `Andirit.Verse` `0.2.0-preview.9`
+**Baseline:** commit `9f64fe7`, released package `Andirit.Verse` `0.2.0-preview.10`
 (experimental, opt-in edition).
 
 This page consolidates the standalone
@@ -26,8 +26,8 @@ admitted by your repository provider; the default host stays language-neutral.
 ## 2. Installation and configuration
 
 ```sh
-dotnet add package Andirit --version 0.2.0-preview.9
-dotnet add package Andirit.Verse --version 0.2.0-preview.9
+dotnet add package Andirit --version 0.2.0-preview.10
+dotnet add package Andirit.Verse --version 0.2.0-preview.10
 ```
 
 ```csharp
@@ -45,7 +45,7 @@ package.
 1. **Lexer** (`VerseLexer.cs`): UTF-8 aware tokenization; ordinate
    one-based UTF-16 inclusive-start/exclusive-end locations; LF and CRLF parse
    equivalently; comments and interpolation are bounded.
-2. **Parser** (`VerseParser.cs`): a bounded, admitted-grammar descent parser —
+2. **Parser** (`VerseParser.cs`): a bounded, admitted-grammar descent parser â€”
    indented and braced forms, written specifiers, complete parenthesized
    argument lists for admitted invocation forms.
 3. **Projection** (`VerseGraphProjection.cs`): maps admitted declarations to
@@ -67,11 +67,11 @@ digest files are excluded by the file matcher.
 
 ## 5. Comprehensive capability matrix
 
-Legend — **S**upported (structurally) · **P**artially supported ·
-**R**ecognized but not extracted · **D**eferred · **U**nsupported.
+Legend â€” **S**upported (structurally) Â· **P**artially supported Â·
+**R**ecognized but not extracted Â· **D**eferred Â· **U**nsupported.
 Evidence: all emitted facts are **St**ructural unless stated.
 
-This table is generated from the canonical capability registry (capability-registry.json, schema 1.0.0) by dotnet run --project tools/Andirit.LanguageRegistry -- generate. Do not hand-edit it; edit the registry and regenerate. Legend — support: **S**upported within documented scope · **P**artially supported · **N**ot implemented · **C**ontext-dependent · **NA** not applicable · **U**nassessed. Evidence: **St**ructural, **R**esolved, **D**erived, **I**nferred, recorded independently of support.
+This table is generated from the canonical capability registry (capability-registry.json, schema 1.0.0) by dotnet run --project tools/Andirit.LanguageRegistry -- generate. Do not hand-edit it; edit the registry and regenerate. Legend â€” support: **S**upported within documented scope Â· **P**artially supported Â· **N**ot implemented Â· **C**ontext-dependent Â· **NA** not applicable Â· **U**nassessed. Evidence: **St**ructural, **R**esolved, **D**erived, **I**nferred, recorded independently of support.
 <!-- registry:begin feature-matrix -->
 
 **Common capabilities** (full legend and cross-language matrix: [README section B](../../README.md#b-common-language-capability-matrix)):
@@ -151,7 +151,7 @@ Not applicable to Verse: Namespace declaration (`declaration.namespace`); Trait 
 <!-- registry:end feature-matrix -->
 
 Particularly useful: (1) an accountably bounded frontend for a language whose
-real toolchain is unavailable — diagnostics plus partial regions instead of
+real toolchain is unavailable â€” diagnostics plus partial regions instead of
 silent omission; (2) duplicate/ambiguous declarations retain physical rows with
 an ambiguity report rather than a guessed identity; (3) revision comparison over
 two independently indexed snapshots with explicit change classes.
@@ -174,7 +174,7 @@ remain unkeyed.
 | Written imports | `imports` to unresolved written paths | Structural |
 | Invocations | `invokes-name` at exact callee ranges | Structural |
 | Mentions | `verse-mentions-name` source mentions | Structural |
-| Nothing else | — | no `calls`, `references`, resolved types |
+| Nothing else | â€” | no `calls`, `references`, resolved types |
 
 ## 9. Representative source examples
 
@@ -212,7 +212,7 @@ surface (`FindSymbolAsync` for uniquely established symbols,
 
 ## 11. Partial and unsupported features
 
-See the §5 matrix and the CSV. Never available: resolved calls, semantic
+See the Â§5 matrix and the CSV. Never available: resolved calls, semantic
 references, resolved imports, compiler-equivalent validation, gameplay-behaviour
 analysis, extension/parametric function identity, enumerator binding, event
 edges, local/closure identity, digest files.
@@ -259,6 +259,7 @@ support, each behind a separately scoped gate.
 
 ## 17. Released version availability
 
-`0.2.0-preview.9` on the public feed (initial release `0.2.0-preview.8`,
-verified at tag `v0.2.0-preview.9`). External MCP transport is not
+`0.2.0-preview.10` on the public feed (initial release `0.2.0-preview.8`,
+verified at tag `v0.2.0-preview.10`). External MCP transport is not
 independently qualified.
+

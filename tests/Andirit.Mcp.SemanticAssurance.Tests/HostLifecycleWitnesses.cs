@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Andirit;
 using Andirit.Mcp.Server.Configuration;
 using Andirit.Mcp.Server.Host;
@@ -35,6 +36,10 @@ public sealed class HostLifecycleWitnesses : IAsyncDisposable
             return new RefreshCoordinator(host, timeProvider: TimeProvider.System);
         });
         services.AddSingleton<ISemanticService, SemanticService>();
+        // The production host constructs SemanticService manually with the
+        // repository router's logger; a DI-activated SemanticService needs the
+        // non-generic ILogger registered explicitly.
+        services.AddSingleton<ILogger>(sp => sp.GetRequiredService<ILoggerFactory>().CreateLogger("Andirit.Mcp.Test"));
         services.AddAndiritMcpTools();
         _sp = services.BuildServiceProvider();
         _semantic = _sp.GetRequiredService<ISemanticService>();
@@ -45,13 +50,16 @@ public sealed class HostLifecycleWitnesses : IAsyncDisposable
     private McpServerHost CreateHost(McpServerOptions options)
     {
         var logger = _sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<McpServerHost>>();
+        var router = new RepositoryRouter(
+            new OptionsWrapper<McpServerOptions>(options),
+            _sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<RepositoryRouter>>(),
+            new ActivitySource("Andirit.Mcp.Test.HostLifecycle"));
         return new McpServerHost(
             logger,
             new OptionsWrapper<McpServerOptions>(options),
             _tools,
             _semantic,
-            _host,
-            _sp.GetRequiredService<IRefreshCoordinator>(),
+            router,
             activitySource: null,
             lifetime: null);
     }
@@ -81,9 +89,13 @@ public sealed class HostLifecycleWitnesses : IAsyncDisposable
                     }
                 }
             };
-            var host = CreateHost(options);
+            // Fail-closed: an invalid repository identity must stop startup — at
+            // configuration binding (router construction) or at start.
             await Assert.ThrowsAnyAsync<Exception>(async () =>
-                await host.StartAsync(CancellationToken.None));
+            {
+                var host = CreateHost(options);
+                await host.StartAsync(CancellationToken.None);
+            });
         }
         finally
         {

@@ -34,6 +34,10 @@ public sealed class SecurityTests : IAsyncDisposable
             return new RefreshCoordinator(host, timeProvider: TimeProvider.System);
         });
         services.AddSingleton<ISemanticService, SemanticService>();
+        // The production host constructs SemanticService manually with the
+        // repository router's logger; a DI-activated SemanticService needs the
+        // non-generic ILogger registered explicitly.
+        services.AddSingleton<ILogger>(sp => sp.GetRequiredService<ILoggerFactory>().CreateLogger("Andirit.Mcp.Test"));
         services.AddAndiritMcpTools();
         services.AddSingleton(new ActivitySource("Andirit.Mcp.Test"));
 
@@ -51,7 +55,7 @@ public sealed class SecurityTests : IAsyncDisposable
         // Try to register a repository with path traversal
         var descriptor = new CodeRepositoryDescriptor(
             new CodeRepositoryId("test:traversal"),
-            @"D:\projects\Andirit\..\..\Windows",
+            Path.Combine(Path.GetTempPath(), "andirit-security-" + Guid.NewGuid().ToString("N")[..8], "..", "..", "Windows"),
             null);
 
         // The registration should either reject or normalize to a safe path
@@ -60,7 +64,7 @@ public sealed class SecurityTests : IAsyncDisposable
         // If it succeeds, the path should be normalized and within expected boundaries
         // For now, verify the path is canonicalized
         Assert.NotNull(snapshot);
-        Assert.True(snapshot.Descriptor.Location.StartsWith("D:\\") || snapshot.Descriptor.Location.StartsWith("C:\\"));
+        Assert.True(Path.IsPathRooted(snapshot.Descriptor.Location));
     }
 
     [Fact]

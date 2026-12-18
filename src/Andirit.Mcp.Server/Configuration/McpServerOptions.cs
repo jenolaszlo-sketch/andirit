@@ -2,6 +2,7 @@ namespace Andirit.Mcp.Server.Configuration;
 
 using Andirit;
 using Andirit.Refresh;
+using Andirit.LatticeDb;
 using Andirit.Mcp.Abstractions.Contracts;
 using AndiritMcpRefreshMode = Andirit.Refresh.RefreshMode;
 
@@ -74,6 +75,45 @@ public sealed record McpServerOptions
     /// Request timeout.
     /// </summary>
     public TimeSpan RequestTimeout { get; init; } = TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// Storage configuration (persistence mode, database root, LatticeDB options).
+    /// </summary>
+    public StorageOptions Storage { get; init; } = new();
+}
+
+/// <summary>
+/// Storage configuration for the MCP server.
+/// </summary>
+public sealed record StorageOptions
+{
+    /// <summary>
+    /// Storage mode: InMemory (default) or Persistent (LatticeDB).
+    /// </summary>
+    public StorageMode Mode { get; init; } = StorageMode.InMemory;
+
+    /// <summary>
+    /// Root directory for persistent databases. Required when Mode is Persistent.
+    /// Each repository gets a subdirectory: {DatabaseRoot}/{RepositoryId}/graph.ltdb
+    /// </summary>
+    public string? DatabaseRoot { get; init; }
+
+    /// <summary>
+    /// Optional LatticeDB store tuning options.
+    /// </summary>
+    public LatticeDbStoreOptions? LatticeOptions { get; init; }
+}
+
+/// <summary>
+/// Storage mode.
+/// </summary>
+public enum StorageMode
+{
+    /// <summary>In-memory store (default, non-persistent).</summary>
+    InMemory = 0,
+
+    /// <summary>Persistent LatticeDB store.</summary>
+    Persistent = 1
 }
 
 /// <summary>
@@ -88,6 +128,7 @@ public sealed record RepositoryRegistration
 
     /// <summary>
     /// Optional repository ID (generated from location if not provided).
+    /// Must be unique across all configured repositories.
     /// </summary>
     public string? RepositoryId { get; init; }
 
@@ -100,6 +141,12 @@ public sealed record RepositoryRegistration
     /// Optional settings.
     /// </summary>
     public Dictionary<string, string>? Settings { get; init; }
+
+    /// <summary>
+    /// Optional explicit database path. Overrides the DatabaseRoot convention.
+    /// If not set, the database will be at {DatabaseRoot}/{RepositoryId}/graph.ltdb
+    /// </summary>
+    public string? DatabasePath { get; init; }
 }
 
 /// <summary>
