@@ -56,6 +56,7 @@ public sealed partial class CSharpCodeGraphPlugin : ICodeGraphPlugin
         CodeGraphCapabilities.Diagnostics;
 
     public bool CanHandle(string path) =>
+        Path.GetFileName(path) == "project.assets.json" ||
         FileExtensions.Any(extension =>
             path.EndsWith(extension, StringComparison.OrdinalIgnoreCase));
 
