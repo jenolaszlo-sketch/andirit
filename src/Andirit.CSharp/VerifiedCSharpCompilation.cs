@@ -6,13 +6,13 @@ using Microsoft.CodeAnalysis.CSharp;
 
 namespace Andirit;
 
-internal sealed class VerifiedMetadataReference
+public sealed class VerifiedMetadataReference
 {
     private VerifiedMetadataReference(PortableExecutableReference reference, string identity)
     { Reference = reference; Identity = identity; }
-    internal PortableExecutableReference Reference { get; }
-    internal string Identity { get; }
-    internal static VerifiedMetadataReference Capture(string path, CancellationToken cancellationToken = default)
+    public PortableExecutableReference Reference { get; }
+    public string Identity { get; }
+    public static VerifiedMetadataReference Capture(string path, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var fullPath = Path.GetFullPath(path);
@@ -58,6 +58,88 @@ internal sealed class VerifiedMetadataReference
         }
         cancellationToken.ThrowIfCancellationRequested();
         return new(reference, "file|" + fullPath.Replace('\\', '/') + "|" + digest);
+    }
+
+    /// <summary>
+    /// Captures a NuGet package assembly as a verified metadata reference.
+    /// Includes package identity in the provenance chain for traceability.
+    /// </summary>
+    public static VerifiedMetadataReference CapturePackage(
+        string assemblyPath,
+        string packageId,
+        string packageVersion,
+        string targetFramework,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var fullPath = Path.GetFullPath(assemblyPath);
+
+        // Validate within NuGet package root
+        if (!IsWithinNuGetPackageRoot(fullPath))
+            throw new InvalidDataException("AssemblyOutsidePackageRoot");
+
+        using var stream = File.OpenRead(fullPath);
+        if (stream.Length > 128L * 1024 * 1024)
+            throw new InvalidDataException("Metadata reference exceeds 128 MiB bound.");
+
+        using var output = new MemoryStream();
+        var buffer = new byte[81920];
+        int count;
+        while ((count = stream.Read(buffer)) != 0)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (output.Length + count > 128L * 1024 * 1024)
+                throw new InvalidDataException("Metadata reference exceeds 128 MiB bound.");
+            output.Write(buffer, 0, count);
+        }
+
+        var image = ImmutableArray.Create(output.ToArray());
+        var digest = Convert.ToHexStringLower(SHA256.HashData(image.AsSpan()));
+
+        PortableExecutableReference reference;
+        try
+        {
+            reference = MetadataReference.CreateFromImage(image, filePath: fullPath);
+            // Materialize assembly metadata and validate the bounded Q-F3 name/signature
+            // surface before returning identity. This does not verify all PE sections,
+            // metadata tables, IL bodies or successful semantic binding.
+            using var metadata = reference.GetMetadata();
+            if (metadata is not AssemblyMetadata assembly)
+                throw new InvalidDataException("UnsupportedMetadataReference");
+            foreach (var module in assembly.GetModules())
+            {
+                var reader = module.GetMetadataReader();
+                // A netmodule has no assembly manifest and must not back a
+                // captured assembly identity.
+                if (!reader.IsAssembly)
+                    throw new InvalidDataException("UnsupportedMetadataReference");
+                _ = reader.GetAssemblyDefinition();
+                MetadataReferenceValidation.Validate(reader, cancellationToken);
+            }
+        }
+        catch (Exception exception) when (exception is BadImageFormatException or InvalidOperationException)
+        {
+            throw new InvalidDataException("UnsupportedMetadataReference", exception);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        // Identity format: package|<packageId>|<version>|<targetFramework>|<normalizedPath>|<sha256>
+        var identity = $"package|{packageId}|{packageVersion}|{targetFramework}|{fullPath.Replace('\\', '/')}|{digest}";
+        return new(reference, identity);
+    }
+
+    public static bool IsWithinNuGetPackageRoot(string fullPath)
+    {
+        var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var nugetRoots = new[]
+        {
+            Path.Combine(userProfile, ".nuget", "packages"),
+            Environment.GetEnvironmentVariable("NUGET_PACKAGES"),
+            Environment.GetEnvironmentVariable("NUGET_FALLBACK_PACKAGES")
+        }.Where(r => !string.IsNullOrEmpty(r)).Select(r => Path.GetFullPath(r!)).ToArray();
+
+        return nugetRoots.Any(root => fullPath.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
     }
 }
 

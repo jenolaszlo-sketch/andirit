@@ -12,7 +12,8 @@ public sealed partial class CSharpCodeGraphPlugin
 {
     private sealed class Session(
         CodeGraphPluginContext context,
-        CSharpCodeGraphPlugin plugin) : ICodeGraphExtractionSession, IVerifiedCSharpSession
+        CSharpCodeGraphPlugin plugin,
+        INuGetDependencyResolver nuGetResolver) : ICodeGraphExtractionSession, IVerifiedCSharpSession
     {
         public VerifiedCSharpAnalysis? Provenance { get; private set; }
         public async ValueTask<CodeGraphExtractionResult> ExtractAsync(
@@ -21,7 +22,7 @@ public sealed partial class CSharpCodeGraphPlugin
         {
             ArgumentNullException.ThrowIfNull(sink);
             Provenance = null;
-            var analysis = await PrepareAnalysisAsync(context, cancellationToken).ConfigureAwait(false);
+            var analysis = await PrepareAnalysisAsync(context, nuGetResolver, cancellationToken).ConfigureAwait(false);
             var sourcesByPath = context.Sources.ToDictionary(source => source.Path, StringComparer.Ordinal);
             var projects = analysis.Projects.Select(p => p.Project).ToArray();
             var allDiagnostics = new List<Diagnostic>();

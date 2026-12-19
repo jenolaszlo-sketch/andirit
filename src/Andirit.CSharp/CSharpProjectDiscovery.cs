@@ -1,7 +1,315 @@
+using System.Collections.Immutable;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using Microsoft.CodeAnalysis;
 
 namespace Andirit;
+
+/// <summary>
+/// Currency state of restored assets relative to project configuration.
+/// </summary>
+internal enum RestoreCurrency
+{
+    /// <summary>Assets present, up-to-date, all assemblies found.</summary>
+    Current = 0,
+
+    /// <summary>Assets present but project configuration newer (non-limiting warning).</summary>
+    Stale = 1,
+
+    /// <summary>Assets missing or unreadable (limiting refusal).</summary>
+    Missing = 2,
+
+    /// <summary>Declared packages differ from resolved packages (warning).</summary>
+    Inconsistent = 3,
+}
+
+/// <summary>
+/// Result of resolving package references for a project.
+/// </summary>
+internal sealed record PackageResolutionResult(
+    ImmutableArray<VerifiedMetadataReference> References,
+    RestoreCurrency Currency,
+    ImmutableArray<string> Warnings);
+
+/// <summary>
+/// Resolves NuGet package metadata references from restored project assets.
+/// Read-only: does not restore, download, or execute build targets.
+/// </summary>
+internal interface INuGetDependencyResolver
+{
+    /// <summary>
+    /// Resolves compile-time metadata references for a project's declared package dependencies.
+    /// </summary>
+    /// <param name="project">The discovered C# project model.</param>
+    /// <param name="repositoryLocation">The absolute path to the repository root, used to resolve relative project paths.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>
+    /// <list type="bullet">
+    /// <item>Null — restored assets missing or unreadable (project cannot be analyzed).</item>
+    /// <item>Non-empty result — resolved metadata references for all direct + transitive packages.</item>
+    /// </list>
+    /// </returns>
+    ValueTask<PackageResolutionResult?> ResolvePackageReferencesAsync(
+        CSharpProjectModel project,
+        string? repositoryLocation,
+        CancellationToken ct = default);
+}
+
+/// <summary>
+/// Default implementation using <c>project.assets.json</c> for read-only dependency resolution.
+/// </summary>
+internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
+{
+    private const long MaxAssetsJsonSize = 10 * 1024 * 1024; // 10 MiB
+    private const long MaxTotalPackageBytes = 512L * 1024 * 1024; // 512 MiB
+
+    public async ValueTask<PackageResolutionResult?> ResolvePackageReferencesAsync(
+        CSharpProjectModel project,
+        string? repositoryLocation,
+        CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+
+        if (project.PackageReferences.Count == 0)
+            return new(ImmutableArray<VerifiedMetadataReference>.Empty, RestoreCurrency.Current, []);
+
+        string basePath = repositoryLocation ?? "";
+        if (string.IsNullOrWhiteSpace(basePath))
+        {
+            // Try to derive base path from project directory
+            if (!string.IsNullOrEmpty(project.Directory))
+            {
+                try
+                {
+                    var fullProjectDir = Path.GetFullPath(project.Directory);
+                    basePath = Path.GetDirectoryName(fullProjectDir) ?? AppContext.BaseDirectory;
+                }
+                catch
+                {
+                    basePath = AppContext.BaseDirectory;
+                }
+            }
+            else
+            {
+                basePath = AppContext.BaseDirectory;
+            }
+        }
+        
+        // Ensure basePath is a valid absolute path
+        if (!Path.IsPathRooted(basePath))
+        {
+            basePath = AppContext.BaseDirectory;
+        }
+        
+        var projectDir = Path.GetFullPath(project.Directory, basePath);
+        if (string.IsNullOrEmpty(projectDir))
+            return null; // Loose project - missing assets
+
+        var assetsPath = Path.Combine(projectDir, "obj", "project.assets.json");
+        if (!File.Exists(assetsPath))
+            return null; // MissingRestoredAssets handled by caller
+
+        // Size check
+        var assetsInfo = new FileInfo(assetsPath);
+        if (assetsInfo.Length > 10 * 1024 * 1024)
+            throw new InvalidDataException("project.assets.json exceeds 10 MiB limit");
+
+        string json;
+        try
+        {
+            json = await File.ReadAllTextAsync(assetsPath, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidDataException($"Failed to read project.assets.json: {ex.Message}", ex);
+        }
+
+        JsonDocument doc;
+        try
+        {
+            doc = JsonDocument.Parse(json);
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidDataException($"Malformed project.assets.json: {ex.Message}", ex);
+        }
+
+        // Resolve target framework
+        var targetFramework = project.TargetFramework ?? "net10.0";
+
+        if (!doc.RootElement.TryGetProperty("targets", out var targets) ||
+            !targets.TryGetProperty(targetFramework, out var tfmTargets))
+        {
+            return null; // MissingTargetFramework
+        }
+
+        // Extract library paths from "libraries" section
+        var libraryPaths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (doc.RootElement.TryGetProperty("libraries", out var libraries))
+        {
+            foreach (var libProp in libraries.EnumerateObject())
+            {
+                // libProp.Name = "PackageId/Version"
+                var parts = libProp.Name.Split('/', 2);
+                if (parts.Length == 2 && libProp.Value.TryGetProperty("path", out var pathProp))
+                {
+                    libraryPaths[parts[0]] = pathProp.GetString()!;
+                }
+            }
+        }
+
+        // Resolve compile assemblies
+        var references = ImmutableArray.CreateBuilder<VerifiedMetadataReference>();
+        var warnings = ImmutableArray.CreateBuilder<string>();
+        long totalBytes = 0;
+
+        foreach (var targetProp in tfmTargets.EnumerateObject())
+        {
+            // targetProp.Name = "PackageId/Version"
+            var parts = targetProp.Name.Split('/', 2);
+            if (parts.Length != 2) continue;
+
+            var packageId = parts[0];
+            var version = parts[1];
+
+            if (!targetProp.Value.TryGetProperty("compile", out var compile))
+                continue;
+
+            if (!libraryPaths.TryGetValue(packageId, out var libPath))
+            {
+                warnings.Add($"Library path not found for package {packageId}");
+                continue;
+            }
+
+            foreach (var asmProp in compile.EnumerateObject())
+            {
+                var relativeAsmPath = asmProp.Name; // e.g., "lib/net10.0/CedarSharp.dll"
+                var fullAsmPath = ResolveAssemblyPath(libPath, packageId, version, relativeAsmPath);
+
+                if (!File.Exists(fullAsmPath))
+                {
+                    // Missing assembly - will be caught by returning null overall
+                    return null;
+                }
+
+                var asmInfo = new FileInfo(fullAsmPath);
+                totalBytes += asmInfo.Length;
+                if (totalBytes > 512L * 1024 * 1024)
+                    throw new InvalidDataException("Package metadata exceeds 512 MiB bound");
+
+                try
+                {
+                    var vRef = VerifiedMetadataReference.CapturePackage(
+                        fullAsmPath, packageId, version, targetFramework, ct);
+                    references.Add(vRef);
+                }
+                catch (InvalidDataException)
+                {
+                    // Invalid assembly - treat as missing
+                    return null;
+                }
+            }
+        }
+
+        // Currency check
+        var currency = DetermineCurrency(project, assetsPath, doc.RootElement);
+
+        // Cross-validation: declared vs resolved
+        var declaredNames = project.PackageReferences.Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var resolvedNames = references.Select(r =>
+        {
+            var identityParts = r.Identity.Split('|', 5);
+            return identityParts.Length >= 2 ? identityParts[1] : string.Empty;
+        }).Where(n => !string.IsNullOrEmpty(n)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        if (!declaredNames.SetEquals(resolvedNames))
+        {
+            warnings.Add($"csharp.nuget.declared-mismatch:{project.Path}");
+        }
+
+        return new(references.ToImmutable(), currency, warnings.ToImmutable());
+    }
+
+    private static string ResolveAssemblyPath(string libPath, string packageId, string version, string relativeAsmPath)
+    {
+        // libPath format: "cedarsharp/1.1.0-rc.1" (relative to NuGet package root)
+        var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var nugetRootCandidates = new[]
+        {
+            Path.Combine(userProfile, ".nuget", "packages"),
+            Environment.GetEnvironmentVariable("NUGET_PACKAGES"),
+            Environment.GetEnvironmentVariable("NUGET_FALLBACK_PACKAGES")
+        };
+        var nugetRoots = new List<string>();
+        foreach (var candidate in nugetRootCandidates)
+        {
+            if (!string.IsNullOrEmpty(candidate))
+            {
+                nugetRoots.Add(candidate);
+            }
+        }
+
+        string? foundRoot = null;
+        foreach (var root in nugetRoots)
+        {
+            var candidate = Path.Combine(root, libPath, relativeAsmPath);
+            if (File.Exists(candidate))
+            {
+                foundRoot = root;
+                return Path.GetFullPath(candidate);
+            }
+        }
+
+        // Fallback: try relative to common locations
+        if (foundRoot != null)
+        {
+            return Path.GetFullPath(Path.Combine(foundRoot, libPath, relativeAsmPath));
+        }
+        // If no root found, try the first nuget root as fallback
+        if (nugetRoots.Count > 0)
+        {
+            return Path.GetFullPath(Path.Combine(nugetRoots[0], libPath, relativeAsmPath));
+        }
+        throw new InvalidDataException("No NuGet package root found");
+    }
+
+    private static RestoreCurrency DetermineCurrency(
+        CSharpProjectModel project,
+        string assetsPath,
+        JsonElement assetsRoot)
+    {
+        var assetsTime = File.GetLastWriteTimeUtc(assetsPath);
+        var projectTime = File.GetLastWriteTimeUtc(project.Path);
+
+        var projectDir = Path.GetDirectoryName(project.Path)!;
+        var lockPath = Path.Combine(projectDir, "packages.lock.json");
+        var lockTime = File.Exists(lockPath) ? File.GetLastWriteTimeUtc(lockPath) : DateTime.MinValue;
+
+        var centralPath = FindCentralPackagesProps(projectDir);
+        var centralTime = centralPath != null ? File.GetLastWriteTimeUtc(centralPath) : DateTime.MinValue;
+
+        if (projectTime > assetsTime || lockTime > assetsTime || centralTime > assetsTime)
+            return RestoreCurrency.Stale;
+
+        return RestoreCurrency.Current;
+    }
+
+    private static string? FindCentralPackagesProps(string startDir)
+    {
+        var dir = startDir;
+        while (!string.IsNullOrEmpty(dir))
+        {
+            var candidate = Path.Combine(dir, "Directory.Packages.props");
+            if (File.Exists(candidate))
+                return candidate;
+            var parent = Path.GetDirectoryName(dir);
+            if (parent == dir) break;
+            dir = parent;
+        }
+        return null;
+    }
+}
 
 internal sealed record CSharpPackageReference(
     string Name,
@@ -16,6 +324,7 @@ internal sealed record CSharpProjectModel(
     IReadOnlyList<string> ProjectReferences,
     IReadOnlyList<CSharpPackageReference> PackageReferences,
     string? TargetFramework,
+    ImmutableArray<string>? TargetFrameworks,
     string? LanguageVersion,
     string? Nullable,
     IReadOnlyList<string> DefineConstants,
@@ -283,6 +592,18 @@ internal static partial class CSharpProjectDiscovery
             .Order(StringComparer.Ordinal)
             .ToArray();
         var name = System.IO.Path.GetFileNameWithoutExtension(path);
+        var targetFramework = Property("TargetFramework");
+        var targetFrameworks = Property("TargetFrameworks");
+        ImmutableArray<string>? targetFrameworksArray = null;
+        if (!string.IsNullOrEmpty(targetFrameworks))
+        {
+            targetFrameworksArray = targetFrameworks
+                .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Distinct(StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal)
+                .ToImmutableArray();
+        }
+        var effectiveTargetFramework = targetFramework ?? targetFrameworksArray?.FirstOrDefault() ?? "net10.0";
         return new(
             path,
             name,
@@ -290,7 +611,8 @@ internal static partial class CSharpProjectDiscovery
             selected.Distinct(PathComparer).Order(StringComparer.Ordinal).ToArray(),
             references,
             packages,
-            Property("TargetFramework") ?? Property("TargetFrameworks")?.Split(';')[0],
+            effectiveTargetFramework,
+            targetFrameworksArray,
             Property("LangVersion"),
             Property("Nullable"),
             constants,
@@ -307,6 +629,7 @@ internal static partial class CSharpProjectDiscovery
             sources,
             [],
             [],
+            null,
             null,
             null,
             null,

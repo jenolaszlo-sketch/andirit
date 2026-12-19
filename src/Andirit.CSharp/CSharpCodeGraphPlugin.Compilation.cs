@@ -68,8 +68,12 @@ public sealed partial class CSharpCodeGraphPlugin
     }
 
     internal static async ValueTask<VerifiedCSharpAnalysis> PrepareAnalysisAsync(
-        CodeGraphPluginContext context, CancellationToken cancellationToken = default)
+        CodeGraphPluginContext context,
+        INuGetDependencyResolver? nuGetResolver = null,
+        CancellationToken cancellationToken = default)
     {
+        nuGetResolver ??= new DefaultNuGetDependencyResolver();
+
         var sources = new List<VerifiedCSharpSource>();
         long standaloneTotal = 0;
         foreach (var source in context.Sources.OrderBy(s => s.Path, StringComparer.Ordinal))
@@ -140,7 +144,33 @@ public sealed partial class CSharpCodeGraphPlugin
             if (project.WarningCodes.Contains("csharp.project.invalid-xml"))
                 refusals.Add("InvalidProjectXml:" + project.Path);
             if (project.PackageReferences.Count > 0)
-                refusals.Add("UnsupportedPackageResolution:" + project.Path);
+            {
+                var resolution = await nuGetResolver.ResolvePackageReferencesAsync(project, context.RepositoryLocation, cancellationToken);
+
+                if (resolution is null)
+                {
+                    refusals.Add("MissingRestoredAssets:" + project.Path);
+                }
+                else
+                {
+                    refs.AddRange(resolution.References.Select(m => (MetadataReference)m.Reference));
+
+                    switch (resolution.Currency)
+                    {
+                        case RestoreCurrency.Stale:
+                            warnings.Add("csharp.nuget.assets-stale:" + project.Path);
+                            break;
+                        case RestoreCurrency.Missing:
+                            refusals.Add("MissingRestoredAssets:" + project.Path);
+                            break;
+                        case RestoreCurrency.Inconsistent:
+                            warnings.Add("csharp.nuget.declared-mismatch:" + project.Path);
+                            break;
+                    }
+
+                    warnings.UnionWith(resolution.Warnings);
+                }
+            }
             if (content.TryGetValue(project.Path, out var xml) && !project.WarningCodes.Contains("csharp.project.invalid-xml"))
             {
                 var document = XDocument.Parse(xml);

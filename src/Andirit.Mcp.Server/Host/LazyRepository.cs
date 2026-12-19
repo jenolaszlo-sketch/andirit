@@ -22,6 +22,7 @@ internal sealed class LazyRepository : IAsyncDisposable
     private readonly RepositoryRegistration _registration;
     private readonly StorageOptions _storageOptions;
     private readonly RefreshCoordinatorOptions _refreshOptions;
+    private readonly IndexingOptions _indexingOptions;
     private readonly ILogger _logger;
     private readonly ActivitySource _activitySource;
     private readonly SemaphoreSlim _initLock = new(1, 1);
@@ -40,6 +41,7 @@ internal sealed class LazyRepository : IAsyncDisposable
         RepositoryRegistration registration,
         StorageOptions storageOptions,
         RefreshCoordinatorOptions refreshOptions,
+        IndexingOptions indexingOptions,
         ILogger logger,
         ActivitySource activitySource)
     {
@@ -47,6 +49,7 @@ internal sealed class LazyRepository : IAsyncDisposable
         _registration = registration ?? throw new ArgumentNullException(nameof(registration));
         _storageOptions = storageOptions ?? throw new ArgumentNullException(nameof(storageOptions));
         _refreshOptions = refreshOptions ?? throw new ArgumentNullException(nameof(refreshOptions));
+        _indexingOptions = indexingOptions ?? throw new ArgumentNullException(nameof(indexingOptions));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _activitySource = activitySource ?? throw new ArgumentNullException(nameof(activitySource));
     }
@@ -178,8 +181,9 @@ internal sealed class LazyRepository : IAsyncDisposable
             _store = await LatticeCodeGraphStore.OpenAsync(dbPath, latticeOptions, cancellationToken).ConfigureAwait(false);
 
             // 3. Build AndiritHost with this store
+            var nuGetResolver = CreateNuGetResolver(_indexingOptions.NuGet);
             _host = new AndiritHostBuilder()
-                .AddPlugin(new CSharpCodeGraphPlugin())
+                .AddPlugin(new CSharpCodeGraphPlugin(nuGetResolver))
                 .AddPlugin(new TreeSitterTypeScriptPlugin())
                 .AddPlugin(new TreeSitterJavaScriptPlugin())
                 .AddPlugin(new TreeSitterElixirPlugin())
@@ -320,6 +324,32 @@ internal sealed class LazyRepository : IAsyncDisposable
             }
 
             _store = null; // Disposed via host
+        }
+    }
+
+    private static INuGetDependencyResolver CreateNuGetResolver(NuGetIndexingOptions options)
+    {
+        if (!options.Enabled)
+        {
+            // Return a resolver that always returns null (triggering MissingRestoredAssets refusal)
+            return new DisabledNuGetDependencyResolver();
+        }
+
+        return new DefaultNuGetDependencyResolver();
+    }
+
+    /// <summary>
+    /// NuGet resolver that always returns null, triggering the MissingRestoredAssets refusal.
+    /// Used when NuGet.Enabled is false.
+    /// </summary>
+    private sealed class DisabledNuGetDependencyResolver : INuGetDependencyResolver
+    {
+        public ValueTask<PackageResolutionResult?> ResolvePackageReferencesAsync(
+            CSharpProjectModel project,
+            string? repositoryLocation,
+            CancellationToken ct = default)
+        {
+            return ValueTask.FromResult<PackageResolutionResult?>(null);
         }
     }
 }

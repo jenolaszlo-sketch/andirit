@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Reflection;
 using System.Text;
@@ -5,6 +6,8 @@ using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+[assembly: InternalsVisibleTo("Andirit.Mcp.Server")]
 
 namespace Andirit;
 
@@ -24,6 +27,17 @@ public sealed partial class CSharpCodeGraphPlugin : ICodeGraphPlugin
             "CS1061"  // member or extension method cannot be found
         };
     private static readonly string PackageVersion = GetPackageVersion();
+
+    private readonly INuGetDependencyResolver _nuGetResolver;
+
+    internal CSharpCodeGraphPlugin(INuGetDependencyResolver? nuGetResolver = null)
+    {
+        _nuGetResolver = nuGetResolver ?? new DefaultNuGetDependencyResolver();
+    }
+
+    public CSharpCodeGraphPlugin() : this(null)
+    {
+    }
 
     public CodePluginId Id { get; } = new("penghou.hetu.csharp");
     public string Version => PackageVersion;
@@ -51,7 +65,7 @@ public sealed partial class CSharpCodeGraphPlugin : ICodeGraphPlugin
     {
         ArgumentNullException.ThrowIfNull(context);
         cancellationToken.ThrowIfCancellationRequested();
-        return new(new Session(context, this));
+        return new(new Session(context, this, _nuGetResolver));
     }
 
     private static string GetPackageVersion()

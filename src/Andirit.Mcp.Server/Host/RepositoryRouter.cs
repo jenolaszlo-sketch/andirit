@@ -17,6 +17,7 @@ public sealed class RepositoryRouter : IAsyncDisposable
     private readonly IReadOnlyDictionary<string, RepositoryRegistration> _registrations;
     private readonly StorageOptions _storageOptions;
     private readonly RefreshCoordinatorOptions _refreshOptions;
+    private readonly IndexingOptions _indexingOptions;
     private readonly ILogger<RepositoryRouter> _logger;
     private readonly ActivitySource _activitySource;
     private readonly Dictionary<string, LazyRepository> _repositories = new(StringComparer.Ordinal);
@@ -52,6 +53,7 @@ public sealed class RepositoryRouter : IAsyncDisposable
 
         _storageOptions = serverOptions.Storage;
         _refreshOptions = serverOptions.RefreshOptions;
+        _indexingOptions = serverOptions.Indexing;
 
         // Build registration map
         var registrations = new Dictionary<string, RepositoryRegistration>(StringComparer.Ordinal);
@@ -205,6 +207,7 @@ public sealed class RepositoryRouter : IAsyncDisposable
                 registration,
                 _storageOptions,
                 _refreshOptions,
+                _indexingOptions,
                 _logger,
                 _activitySource);
 

@@ -80,6 +80,11 @@ public sealed record McpServerOptions
     /// Storage configuration (persistence mode, database root, LatticeDB options).
     /// </summary>
     public StorageOptions Storage { get; init; } = new();
+
+    /// <summary>
+    /// Indexing configuration.
+    /// </summary>
+    public IndexingOptions Indexing { get; init; } = new();
 }
 
 /// <summary>
@@ -184,4 +189,57 @@ public enum TransportMode
     /// HTTP transport.
     /// </summary>
     Http
+}
+
+/// <summary>
+/// Indexing configuration.
+/// </summary>
+public sealed record IndexingOptions
+{
+    /// <summary>
+    /// NuGet dependency resolution configuration.
+    /// </summary>
+    public NuGetIndexingOptions NuGet { get; init; } = new();
+}
+
+/// <summary>
+/// NuGet dependency resolution configuration.
+/// </summary>
+public sealed record NuGetIndexingOptions
+{
+    /// <summary>
+    /// Enables NuGet dependency resolution. Default: true.
+    /// When false, projects with PackageReference are rejected with UnsupportedPackageResolution.
+    /// </summary>
+    public bool Enabled { get; init; } = true;
+
+    /// <summary>
+    /// Relative path to project.assets.json from the project directory. Default: "obj/project.assets.json".
+    /// </summary>
+    public string AssetsPath { get; init; } = "obj/project.assets.json";
+
+    /// <summary>
+    /// Requires packages.lock.json for deterministic resolution. Default: true.
+    /// </summary>
+    public bool RequireLockFile { get; init; } = true;
+
+    /// <summary>
+    /// Override target framework for multi-targeted projects. Default: null (auto).
+    /// </summary>
+    public string? TargetFramework { get; init; }
+
+    /// <summary>
+    /// Maximum size per package assembly in bytes. Default: 50 MiB.
+    /// </summary>
+    public long MaxPackageAssemblyBytes { get; init; } = 52428800;
+
+    /// <summary>
+    /// Maximum total package metadata size per project in bytes. Default: 512 MiB.
+    /// </summary>
+    public long MaxTotalPackageBytes { get; init; } = 536870912;
+
+    /// <summary>
+    /// Emits warning when assets file is stale. Default: true.
+    /// </summary>
+    public bool WarnOnStaleAssets { get; init; } = true;
 }

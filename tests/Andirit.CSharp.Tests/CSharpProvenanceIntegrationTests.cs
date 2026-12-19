@@ -99,7 +99,7 @@ public static int Value() => 1;
     [InlineData("<Project><ItemGroup><ProjectReference Include=\"../Missing/Missing.csproj\"/></ItemGroup></Project>", "MissingOrCyclicProjectDependency")]
     [InlineData("<Project><ItemGroup><Compile Include=\"Absent.cs\"/></ItemGroup></Project>", "MissingDeclaredSource")]
     [InlineData("<Project><PropertyGroup><LangVersion>invalid</LangVersion></PropertyGroup></Project>", "UnsupportedLanguageVersion")]
-    [InlineData("<Project><ItemGroup><PackageReference Include=\"Unresolved\" Version=\"1\"/></ItemGroup></Project>", "UnsupportedPackageResolution")]
+    [InlineData("<Project><ItemGroup><PackageReference Include=\"Unresolved\" Version=\"1\"/></ItemGroup></Project>", "MissingRestoredAssets")]
     [InlineData("<Project><Import Project=\"unknown.props\"/></Project>", "UnsupportedProjectEvaluation")]
     public async Task UnsupportedProjectInputsRefuseStrongProvenance(string project, string reason)
     {

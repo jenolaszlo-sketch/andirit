@@ -15,7 +15,8 @@ public sealed class CSharpPublicApiContractTests
         var expected = new[]
         {
             "Andirit.CSharp.AndiritHostBuilderExtensions",
-            "Andirit.CSharpCodeGraphPlugin"
+            "Andirit.CSharpCodeGraphPlugin",
+            "Andirit.VerifiedMetadataReference"
         }.Order(StringComparer.Ordinal).ToArray();
 
         Assert.Equal(expected, actual);
