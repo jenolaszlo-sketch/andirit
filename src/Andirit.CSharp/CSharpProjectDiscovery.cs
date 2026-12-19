@@ -279,6 +279,15 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
         string assetsPath,
         JsonElement assetsRoot)
     {
+        // Primary check: content-based comparison of declared vs resolved packages.
+        // Timestamps are hints only; they must not be the sole basis for currency.
+        var declaredNames = project.PackageReferences.Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var resolvedNames = GetResolvedPackageNames(assetsRoot, project.TargetFramework ?? "net10.0");
+
+        if (!declaredNames.SetEquals(resolvedNames))
+            return RestoreCurrency.Stale;
+
+        // Secondary check: timestamps as hints only.
         var assetsTime = File.GetLastWriteTimeUtc(assetsPath);
         var projectTime = File.GetLastWriteTimeUtc(project.Path);
 
@@ -293,6 +302,26 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
             return RestoreCurrency.Stale;
 
         return RestoreCurrency.Current;
+    }
+
+    private static HashSet<string> GetResolvedPackageNames(JsonElement assetsRoot, string targetFramework)
+    {
+        var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!assetsRoot.TryGetProperty("targets", out var targets) ||
+            !targets.TryGetProperty(targetFramework, out var tfmTargets))
+        {
+            return result;
+        }
+
+        foreach (var prop in tfmTargets.EnumerateObject())
+        {
+            // prop.Name = "PackageId/Version"
+            var parts = prop.Name.Split('/', 2);
+            if (parts.Length == 2)
+                result.Add(parts[0]);
+        }
+
+        return result;
     }
 
     private static string? FindCentralPackagesProps(string startDir)
