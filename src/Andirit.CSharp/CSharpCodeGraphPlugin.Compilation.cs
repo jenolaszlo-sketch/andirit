@@ -158,13 +158,13 @@ public sealed partial class CSharpCodeGraphPlugin
                     switch (resolution.Currency)
                     {
                         case RestoreCurrency.Stale:
-                            warnings.Add("csharp.nuget.assets-stale:" + project.Path);
+                            refusals.Add("MissingRestoredAssets:" + project.Path);
                             break;
                         case RestoreCurrency.Missing:
                             refusals.Add("MissingRestoredAssets:" + project.Path);
                             break;
                         case RestoreCurrency.Inconsistent:
-                            warnings.Add("csharp.nuget.declared-mismatch:" + project.Path);
+                            refusals.Add("MissingRestoredAssets:" + project.Path);
                             break;
                     }
 
