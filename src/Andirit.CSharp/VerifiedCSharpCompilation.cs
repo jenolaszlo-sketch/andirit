@@ -6,13 +6,13 @@ using Microsoft.CodeAnalysis.CSharp;
 
 namespace Andirit;
 
-public sealed class VerifiedMetadataReference
+internal sealed class VerifiedMetadataReference
 {
     private VerifiedMetadataReference(PortableExecutableReference reference, string identity)
     { Reference = reference; Identity = identity; }
-    public PortableExecutableReference Reference { get; }
-    public string Identity { get; }
-    public static VerifiedMetadataReference Capture(string path, CancellationToken cancellationToken = default)
+    internal PortableExecutableReference Reference { get; }
+    internal string Identity { get; }
+    internal static VerifiedMetadataReference Capture(string path, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var fullPath = Path.GetFullPath(path);
@@ -64,7 +64,7 @@ public sealed class VerifiedMetadataReference
     /// Captures a NuGet package assembly as a verified metadata reference.
     /// Includes package identity in the provenance chain for traceability.
     /// </summary>
-    public static VerifiedMetadataReference CapturePackage(
+    internal static VerifiedMetadataReference CapturePackage(
         string assemblyPath,
         string packageId,
         string packageVersion,
@@ -129,7 +129,7 @@ public sealed class VerifiedMetadataReference
         return new(reference, identity);
     }
 
-    public static bool IsWithinNuGetPackageRoot(string fullPath)
+    internal static bool IsWithinNuGetPackageRoot(string fullPath)
     {
         var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var nugetRoots = new[]

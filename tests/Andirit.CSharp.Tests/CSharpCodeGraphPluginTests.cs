@@ -197,14 +197,11 @@ public sealed partial class CSharpCodeGraphPluginTests
         var exported = typeof(CSharpCodeGraphPlugin).Assembly.GetExportedTypes();
 
         Assert.Equal(
-            [typeof(AndiritHostBuilderExtensions), typeof(CSharpCodeGraphPlugin), typeof(VerifiedMetadataReference)],
+            [typeof(AndiritHostBuilderExtensions), typeof(CSharpCodeGraphPlugin)],
             exported.OfType<Type>().OrderBy(type => type.FullName).ToArray());
 
-        // VerifiedMetadataReference legitimately exposes Roslyn types (PortableExecutableReference) in its public API.
-        // Exclude it from the Roslyn exposure check.
-        var nonVerifiedMetadataTypes = exported.Where(t => t != typeof(VerifiedMetadataReference));
         Assert.DoesNotContain(
-            nonVerifiedMetadataTypes.SelectMany(type => type.GetMembers()),
+            exported.SelectMany(type => type.GetMembers()),
             member => member.ToString()?.Contains("Microsoft.CodeAnalysis", StringComparison.Ordinal) == true);
     }
 
