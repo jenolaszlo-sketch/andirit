@@ -12,7 +12,8 @@ public sealed record CodeGraphPluginContext
         IReadOnlyList<CodeGraphSource> sources,
         IReadOnlyDictionary<string, string>? settings = null,
         IReadOnlyList<CodeGraphSourceChange>? changes = null,
-        IReadOnlyCollection<CodeIndexUnitId>? previousIndexUnits = null)
+        IReadOnlyCollection<CodeIndexUnitId>? previousIndexUnits = null,
+        IReadOnlyDictionary<string, string>? previousFingerprints = null)
     {
         RepositoryId = repositoryId ??
             throw new ArgumentNullException(nameof(repositoryId));
@@ -53,6 +54,7 @@ public sealed record CodeGraphPluginContext
             .Distinct()
             .OrderBy(unit => unit.Value, StringComparer.Ordinal)
             .ToArray());
+        PreviousFingerprints = previousFingerprints ?? new Dictionary<string, string>();
     }
 
     public CodeRepositoryId RepositoryId { get; }
@@ -67,6 +69,14 @@ public sealed record CodeGraphPluginContext
     public IReadOnlyDictionary<string, string> Settings { get; }
     /// <summary>Gets the plugin-owned units in the previous successful publication.</summary>
     public IReadOnlyCollection<CodeIndexUnitId> PreviousIndexUnits { get; }
+
+    /// <summary>
+    /// Gets the semantic context fingerprints from the previous successful publication,
+    /// keyed by index unit ID. Used to detect changes in effective semantic inputs
+    /// (dependency versions, compiler context, central package management, etc.)
+    /// since the last generation.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> PreviousFingerprints { get; }
 
     private static IReadOnlyDictionary<string, string> CopySettings(
         IReadOnlyDictionary<string, string>? settings)
@@ -274,7 +284,8 @@ public sealed record CodeGraphExtractionResult
         int unresolvedRelationships = 0,
         IReadOnlyCollection<string>? warningCodes = null,
         IReadOnlyCollection<CodeRelationshipCoverage>? relationshipCoverage = null,
-        IReadOnlyCollection<CodeIndexUnitCoverage>? indexUnitCoverage = null)
+        IReadOnlyCollection<CodeIndexUnitCoverage>? indexUnitCoverage = null,
+        IReadOnlyDictionary<string, string>? semanticContextFingerprints = null)
     {
         if (obsoleteIndexUnits?.Any(id => id is null) == true)
             throw new ArgumentException("Obsolete units cannot contain null identities.", nameof(obsoleteIndexUnits));
@@ -328,6 +339,9 @@ public sealed record CodeGraphExtractionResult
             throw new ArgumentException(
                 "Extraction results cannot report more than 100,000 index-unit coverage entries.",
                 nameof(indexUnitCoverage));
+        SemanticContextFingerprints = semanticContextFingerprints
+            ?.ToDictionary(kvp => kvp.Key, kvp => kvp.Value, StringComparer.Ordinal)
+            ?? new Dictionary<string, string>();
     }
 
     public IReadOnlyCollection<CodeIndexUnitId> ObsoleteIndexUnits { get; }
@@ -335,6 +349,12 @@ public sealed record CodeGraphExtractionResult
     public int SourcesContributingFacts { get; }
     public int UnresolvedRelationships { get; }
     public IReadOnlyCollection<string> WarningCodes { get; }
+
+    /// <summary>
+    /// Per-project semantic context fingerprints, keyed by project path.
+    /// Used to detect changes in effective semantic inputs across runs.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> SemanticContextFingerprints { get; }
 
     /// <summary>
     /// Per-kind relationship coverage. Every kind the plugin is specified to

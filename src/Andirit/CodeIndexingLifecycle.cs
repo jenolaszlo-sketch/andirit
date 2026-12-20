@@ -703,6 +703,20 @@ public sealed class CodeIndexingService
                 }
             }
 
+            // Propagate semantic context fingerprints from extraction results so they
+            // persist in CodeRepositoryIndexState for cross-run currency comparison.
+            var semanticContextFingerprints = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var (plugin, result) in successes)
+            {
+                if (result?.SemanticContextFingerprints is not null)
+                {
+                    foreach (var kvp in result.SemanticContextFingerprints)
+                    {
+                        semanticContextFingerprints[kvp.Key] = kvp.Value;
+                    }
+                }
+            }
+
             var completedAt = _timeProvider.GetUtcNow();
             var completed = new CodeIndexRunManifest(
                 descriptor.Id,
@@ -719,7 +733,8 @@ public sealed class CodeIndexingService
                 previousState,
                 finalPlan,
                 finalSelectedPlugins,
-                pluginDiagnostics.ToArray());
+                pluginDiagnostics.ToArray(),
+                semanticContextFingerprints);
             // Cross-run ownership hygiene: a published unit whose owner holds
             // no path in the new state is displaced. The takeover path is one
             // producer (a recovered preferred provider displacing fallback
@@ -849,6 +864,22 @@ public sealed class CodeIndexingService
             .Where(unit => unit.Origin.PluginId == plugin.Id)
             .Select(unit => unit.Origin.IndexUnitId)
             .ToArray();
+
+        // Build previous fingerprints from the persisted index state so the
+        // plugin can detect changes in effective semantic inputs across runs.
+        var previousFingerprints = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (previousState is not null)
+        {
+            foreach (var source in previousState.Sources)
+            {
+                if (source.PluginId == plugin.Id &&
+                    !string.IsNullOrEmpty(source.SemanticContextFingerprint))
+                {
+                    previousFingerprints[source.SourcePath] = source.SemanticContextFingerprint;
+                }
+            }
+        }
+
         return new(
             descriptor.Id,
             descriptor.Location,
@@ -856,7 +887,8 @@ public sealed class CodeIndexingService
             sources,
             descriptor.Settings,
             changes,
-            previousUnits);
+            previousUnits,
+            previousFingerprints);
     }
 
     /// <summary>
@@ -984,7 +1016,8 @@ public sealed class CodeIndexingService
         CodeRepositoryIndexState? previousState,
         CodeIndexPlan plan,
         IReadOnlyList<ICodeGraphPlugin> selectedPlugins,
-        IReadOnlyList<CodePluginIndexingDiagnostics> pluginDiagnostics)
+        IReadOnlyList<CodePluginIndexingDiagnostics> pluginDiagnostics,
+        IReadOnlyDictionary<string, string>? semanticContextFingerprints = null)
     {
         var selectedIds = selectedPlugins.Select(plugin => plugin.Id).ToHashSet();
         // Retention is path-aware: a previous source is retained only when its
@@ -1000,7 +1033,21 @@ public sealed class CodeIndexingService
             !currentPaths.Contains(source.SourcePath)) ?? [];
         var current = plan.Items
             .Where(item => item.Status != CodeIndexPlanStatus.Deleted)
-            .Select(item => item.Manifest);
+            .Select(item =>
+            {
+                var manifest = item.Manifest;
+                if (semanticContextFingerprints is not null &&
+                    semanticContextFingerprints.TryGetValue(manifest.SourcePath, out var fingerprint))
+                {
+                    manifest = new CodeSourceManifest(
+                        manifest.PluginId,
+                        manifest.PluginVersion,
+                        manifest.SourcePath,
+                        manifest.SourceHash,
+                        fingerprint);
+                }
+                return manifest;
+            });
 
         // DEF-H03-E: a provider's warning codes are its own channel for limitations in
         // its analysis. The convention is documented in CodeAnalysisCompleteness: a code

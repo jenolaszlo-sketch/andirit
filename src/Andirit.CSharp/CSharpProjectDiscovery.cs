@@ -37,7 +37,8 @@ internal sealed record PackageResolutionResult(
     ImmutableArray<VerifiedMetadataReference> References,
     RestoreCurrency Currency,
     ImmutableArray<string> Warnings,
-    string? DiagnosticReason = null);
+    string? DiagnosticReason = null,
+    string? SemanticContextFingerprint = null);
 
 /// <summary>
 /// Resolves NuGet package metadata references from restored project assets.
@@ -60,6 +61,7 @@ internal interface INuGetDependencyResolver
     ValueTask<PackageResolutionResult?> ResolvePackageReferencesAsync(
         CSharpProjectModel project,
         string? repositoryLocation,
+        string? previousFingerprint = null,
         CancellationToken ct = default);
 }
 
@@ -74,12 +76,13 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
     public async ValueTask<PackageResolutionResult?> ResolvePackageReferencesAsync(
         CSharpProjectModel project,
         string? repositoryLocation,
+        string? previousFingerprint = null,
         CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
 
         if (project.PackageReferences.Count == 0)
-            return new(ImmutableArray<VerifiedMetadataReference>.Empty, RestoreCurrency.Current, []);
+            return new(ImmutableArray<VerifiedMetadataReference>.Empty, RestoreCurrency.Current, [], null, null);
 
         string basePath = repositoryLocation ?? "";
         if (string.IsNullOrWhiteSpace(basePath))
@@ -220,7 +223,10 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
         }
 
         // Currency check
-        var currency = DetermineCurrency(project, assetsPath, doc.RootElement, out var diagnosticReason);
+        var projectUnitId = CSharpProjectDiscovery.IndexUnitId(project.Path);
+        var currency = DetermineCurrency(
+            project, assetsPath, doc.RootElement, previousFingerprint,
+            out var diagnosticReason, out var currentFingerprint);
 
         // Cross-validation: declared vs resolved
         var declaredNames = project.PackageReferences.Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -235,7 +241,7 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
             warnings.Add($"csharp.nuget.declared-mismatch:{project.Path}");
         }
 
-        return new(references.ToImmutable(), currency, warnings.ToImmutable(), diagnosticReason);
+        return new(references.ToImmutable(), currency, warnings.ToImmutable(), diagnosticReason, currentFingerprint);
     }
 
     private static string ResolveAssemblyPath(string libPath, string packageId, string version, string relativeAsmPath)
@@ -285,10 +291,14 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
         CSharpProjectModel project,
         string assetsPath,
         JsonElement assetsRoot,
-        out string? diagnosticReason)
+        string? previousFingerprint,
+        out string? diagnosticReason,
+        out string? currentFingerprint)
     {
         diagnosticReason = null;
+        currentFingerprint = null;
 
+        var projectDir = Path.GetDirectoryName(assetsPath) ?? string.Empty;
         var targetFramework = project.TargetFramework ?? "net10.0";
 
         // 1. Check that the target framework exists in restored assets.
@@ -325,17 +335,7 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
             }
         }
 
-        // 5. Check for resolved packages not declared in project references.
-        foreach (var name in resolvedPackages.Keys)
-        {
-            if (!declaredPackages.ContainsKey(name))
-            {
-                diagnosticReason = $"Resolved package '{name}' is not declared in project references";
-                return RestoreCurrency.Inconsistent;
-            }
-        }
-
-        // 6. Check transitive dependency graph consistency.
+        // 6. Check transitive dependency graph consistency (presence + version compatibility).
         var transitiveCheck = CheckTransitiveDependencies(tfmTargets, resolvedPackages);
         if (transitiveCheck.diagnosticReason is not null)
         {
@@ -344,7 +344,9 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
         }
 
         // 7. Check central package management and imported configuration.
-        var centralCheck = CheckCentralPackageManagement(projectDir: Path.GetDirectoryName(project.Path)!,
+        //    Use the absolute project directory derived from assetsPath (F-02 fix:
+        //    never resolve from the potentially relative project.Path / CWD).
+        var centralCheck = CheckCentralPackageManagement(projectDir,
             declaredPackages, resolvedPackages);
         if (centralCheck.diagnosticReason is not null)
         {
@@ -355,9 +357,9 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
         // 8. Timestamps as hints only (non-authoritative; never the sole basis for currency).
         var assetsTime = File.GetLastWriteTimeUtc(assetsPath);
         var projectTime = File.GetLastWriteTimeUtc(project.Path);
-        var lockPath = Path.Combine(Path.GetDirectoryName(project.Path)!, "packages.lock.json");
+        var lockPath = Path.Combine(projectDir, "packages.lock.json");
         var lockTime = File.Exists(lockPath) ? File.GetLastWriteTimeUtc(lockPath) : DateTime.MinValue;
-        var centralPath = FindCentralPackagesProps(Path.GetDirectoryName(project.Path)!);
+        var centralPath = FindCentralPackagesProps(projectDir);
         var centralTime = centralPath != null ? File.GetLastWriteTimeUtc(centralPath) : DateTime.MinValue;
 
         if (projectTime > assetsTime || lockTime > assetsTime || centralTime > assetsTime)
@@ -366,12 +368,30 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
             return RestoreCurrency.Stale;
         }
 
-        // 9. Compiler context currency (independent of restoration currency).
-        var compilerCheck = CheckCompilerContextCurrency(project);
-        if (compilerCheck.diagnosticReason is not null)
+        // 9. Build the semantic context fingerprint from all material inputs.
+        currentFingerprint = BuildSemanticContextFingerprint(
+            projectUnitId: CSharpProjectDiscovery.IndexUnitId(project.Path),
+            targetFramework: targetFramework,
+            languageVersion: project.LanguageVersion,
+            nullable: project.Nullable,
+            defineConstants: project.DefineConstants,
+            directPackages: declaredPackages,
+            resolvedPackages: resolvedPackages,
+            tfmTargets: tfmTargets,
+            centralPackagePins: centralCheck.centralPins,
+            projectReferences: project.ProjectReferences);
+
+        // 10. Compare against the previous fingerprint (if available).
+        //     Absence of previous evidence does not establish currency; a mismatch
+        //     establishes staleness. Only a match between current and previous
+        //     fingerprints supports a Current verdict.
+        if (previousFingerprint is not null)
         {
-            diagnosticReason = compilerCheck.diagnosticReason;
-            return compilerCheck.currency;
+            if (!string.Equals(currentFingerprint, previousFingerprint, StringComparison.Ordinal))
+            {
+                diagnosticReason = "Semantic context fingerprint changed since last indexed generation; effective compilation inputs no longer match.";
+                return RestoreCurrency.Stale;
+            }
         }
 
         diagnosticReason = null;
@@ -523,7 +543,8 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
 
     /// <summary>
     /// Checks that transitive dependencies listed in the restore assets are themselves
-    /// resolved and present in the resolved package set for the target framework.
+    /// resolved and present in the resolved package set for the target framework,
+    /// including version compatibility.
     /// </summary>
     private static (RestoreCurrency currency, string? diagnosticReason) CheckTransitiveDependencies(
         JsonElement tfmTargets,
@@ -544,10 +565,24 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
             foreach (var dep in deps.EnumerateObject())
             {
                 var depName = dep.Name;
-                if (!resolvedPackages.ContainsKey(depName))
+                var depVersion = dep.Value.TryGetProperty("version", out var depVersionProp)
+                    ? depVersionProp.GetString()
+                    : null;
+
+                if (!resolvedPackages.TryGetValue(depName, out var resolvedVersion))
                 {
                     return (RestoreCurrency.Stale,
                         $"Transitive dependency '{depName}' required by '{packageName}' is not present in restored assets");
+                }
+
+                // Version compatibility: a transitive dependency whose resolved
+                // version changed (even though the name remains) is a material
+                // semantic input change that must invalidate currency.
+                if (depVersion is not null &&
+                    !VersionSatisfiesConstraint(resolvedVersion, depVersion))
+                {
+                    return (RestoreCurrency.Stale,
+                        $"Transitive dependency '{depName}' required by '{packageName}' resolved version {resolvedVersion} does not satisfy declared constraint {depVersion}");
                 }
             }
         }
@@ -559,14 +594,18 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
     /// Checks central package management (<see cref="Directory.Packages.props"/>) and
     /// effective imported configuration against resolved package versions.
     /// </summary>
-    private static (RestoreCurrency currency, string? diagnosticReason) CheckCentralPackageManagement(
+    /// <returns>
+    /// The currency result, diagnostic reason, and the central package pins extracted
+    /// (for inclusion in the semantic context fingerprint).
+    /// </returns>
+    private static (RestoreCurrency currency, string? diagnosticReason, ImmutableArray<CentralPackagePin> centralPins) CheckCentralPackageManagement(
         string projectDir,
         IReadOnlyDictionary<string, string?> declaredPackages,
         IReadOnlyDictionary<string, string> resolvedPackages)
     {
         var centralPath = FindCentralPackagesProps(projectDir);
         if (centralPath is null)
-            return (RestoreCurrency.Current, null);
+            return (RestoreCurrency.Current, null, ImmutableArray<CentralPackagePin>.Empty);
 
         string centralXml;
         try
@@ -577,7 +616,8 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
         {
             // Unreadable central props: cannot verify central versions, treat as unverifiable.
             return (RestoreCurrency.Unverifiable,
-                $"Central package management file '{centralPath}' exists but cannot be read");
+                $"Central package management file '{centralPath}' exists but cannot be read",
+                ImmutableArray<CentralPackagePin>.Empty);
         }
 
         try
@@ -585,64 +625,122 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
             var doc = XDocument.Parse(centralXml);
             var packageVersions = doc.Descendants()
                 .Where(e => e.Name.LocalName == "PackageVersion")
-                .ToDictionary(
-                    e => e.Attribute("Include")?.Value ?? string.Empty,
-                    e => e.Attribute("Version")?.Value,
-                    StringComparer.OrdinalIgnoreCase);
+                .Select(e => new CentralPackagePin(
+                    e.Attribute("Include")?.Value ?? string.Empty,
+                    e.Attribute("Version")?.Value))
+                .Where(p => !string.IsNullOrEmpty(p.Name))
+                .ToImmutableArray();
 
-            foreach (var (pkgName, centralVersion) in packageVersions)
+            foreach (var pin in packageVersions)
             {
-                if (string.IsNullOrEmpty(centralVersion))
+                if (string.IsNullOrEmpty(pin.Version))
                     continue;
 
                 // If the package is declared and resolved, check that the central version
                 // is consistent with the resolved version (when the package pins via central management).
-                if (declaredPackages.TryGetValue(pkgName, out var declaredConstraint) &&
-                    resolvedPackages.TryGetValue(pkgName, out var resolvedVersion))
+                if (declaredPackages.TryGetValue(pin.Name, out var declaredConstraint) &&
+                    resolvedPackages.TryGetValue(pin.Name, out var resolvedVersion))
                 {
                     // Central version is a constraint; the resolved version should satisfy it.
-                    if (!VersionSatisfiesConstraint(resolvedVersion, centralVersion))
+                    if (!VersionSatisfiesConstraint(resolvedVersion, pin.Version))
                     {
                         return (RestoreCurrency.Stale,
-                            $"Central package '{pkgName}' version {centralVersion} is inconsistent with resolved version {resolvedVersion}");
+                            $"Central package '{pin.Name}' version {pin.Version} is inconsistent with resolved version {resolvedVersion}",
+                            packageVersions);
                     }
                 }
             }
+
+            return (RestoreCurrency.Current, null, packageVersions);
         }
         catch
         {
             // Malformed central props: cannot verify, treat as unverifiable.
             return (RestoreCurrency.Unverifiable,
-                $"Central package management file '{centralPath}' is malformed and cannot be parsed");
+                $"Central package management file '{centralPath}' is malformed and cannot be parsed",
+                ImmutableArray<CentralPackagePin>.Empty);
         }
-
-        return (RestoreCurrency.Current, null);
     }
 
     /// <summary>
-    /// Checks compiler-context currency independently of restoration currency.
-    /// Compiler-context changes (language version, nullable, preprocessor symbols,
-    /// target framework) can alter semantic binding even when dependencies are unchanged.
+    /// Builds the semantic context fingerprint from all material inputs that
+    /// govern the correctness of a project's semantic analysis. The fingerprint
+    /// captures dependency resolution, compiler context, project configuration,
+    /// and central package management. Any change to these inputs produces a
+    /// different fingerprint, which invalidates previously indexed semantic
+    /// contributions.
     /// </summary>
-    private static (RestoreCurrency currency, string? diagnosticReason) CheckCompilerContextCurrency(
-        CSharpProjectModel project)
+    private static string BuildSemanticContextFingerprint(
+        string projectUnitId,
+        string targetFramework,
+        string? languageVersion,
+        string? nullable,
+        IReadOnlyList<string> defineConstants,
+        IReadOnlyDictionary<string, string?> directPackages,
+        IReadOnlyDictionary<string, string> resolvedPackages,
+        JsonElement tfmTargets,
+        ImmutableArray<CentralPackagePin> centralPackagePins,
+        IReadOnlyList<string> projectReferences)
     {
-        var targetFramework = project.TargetFramework ?? "net10.0";
-
-        // Target framework must be a known, supported value.
-        if (string.IsNullOrWhiteSpace(targetFramework))
+        // Direct packages: declared name → resolved version (only for packages
+        // that appear in both declared and resolved sets).
+        var directPackageList = new List<ResolvedPackage>();
+        foreach (var (name, constraint) in directPackages)
         {
-            return (RestoreCurrency.Unsupported,
-                "Project does not specify a target framework");
+            if (resolvedPackages.TryGetValue(name, out var resolvedVersion))
+                directPackageList.Add(new ResolvedPackage(name, resolvedVersion));
         }
 
-        // Compiler context (language version, nullable, preprocessor symbols) affects
-        // semantic binding but is evaluated at compilation time, not restoration time.
-        // Without historical compiler context to compare against, we cannot confirm the
-        // previous analysis used identical settings. The compilation plugin rebuilds with
-        // current settings regardless, so compiler-context currency does not by itself
-        // refuse completeness; it is flagged here for awareness.
-        return (RestoreCurrency.Current, null);
+        // Transitive packages: all dependencies declared in the targets section,
+        // with their resolved versions.
+        var transitivePackageList = new List<ResolvedPackage>();
+        foreach (var prop in tfmTargets.EnumerateObject())
+        {
+            var parts = prop.Name.Split('/', 2);
+            if (parts.Length != 2)
+                continue;
+
+            if (!prop.Value.TryGetProperty("dependencies", out var deps))
+                continue;
+
+            foreach (var dep in deps.EnumerateObject())
+            {
+                var depName = dep.Name;
+                var depVersion = dep.Value.TryGetProperty("version", out var depVersionProp)
+                    ? depVersionProp.GetString()
+                    : null;
+
+                if (resolvedPackages.TryGetValue(depName, out var resolvedVersion))
+                    transitivePackageList.Add(new ResolvedPackage(depName, resolvedVersion));
+                else if (depVersion is not null)
+                    transitivePackageList.Add(new ResolvedPackage(depName, depVersion));
+            }
+        }
+
+        var fingerprint = new SemanticContextFingerprint
+        {
+            ProjectUnitId = projectUnitId,
+            TargetFramework = targetFramework,
+            LanguageVersion = languageVersion,
+            Nullable = nullable,
+            DefineConstants = defineConstants
+                .Order(StringComparer.Ordinal)
+                .ToImmutableArray(),
+            DirectPackages = directPackageList
+                .OrderBy(p => p.Name, StringComparer.Ordinal)
+                .ToImmutableArray(),
+            TransitivePackages = transitivePackageList
+                .OrderBy(p => p.Name, StringComparer.Ordinal)
+                .ToImmutableArray(),
+            CentralPackagePins = centralPackagePins
+                .OrderBy(p => p.Name, StringComparer.Ordinal)
+                .ToImmutableArray(),
+            ProjectReferences = projectReferences
+                .Order(StringComparer.Ordinal)
+                .ToImmutableArray()
+        };
+
+        return fingerprint.ComputeDigest();
     }
 
     private static string? FindCentralPackagesProps(string startDir)

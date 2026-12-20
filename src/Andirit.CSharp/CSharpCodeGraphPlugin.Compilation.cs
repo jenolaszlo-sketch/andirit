@@ -143,9 +143,14 @@ public sealed partial class CSharpCodeGraphPlugin
                 refusals.Add("UnsupportedNullableConfiguration:" + project.Path);
             if (project.WarningCodes.Contains("csharp.project.invalid-xml"))
                 refusals.Add("InvalidProjectXml:" + project.Path);
+            string? currentFingerprint = null;
             if (project.PackageReferences.Count > 0)
             {
-                var resolution = await nuGetResolver.ResolvePackageReferencesAsync(project, context.RepositoryLocation, cancellationToken);
+                var previousFingerprint = context.PreviousFingerprints.TryGetValue(project.Path, out var prev)
+                    ? prev
+                    : null;
+                var resolution = await nuGetResolver.ResolvePackageReferencesAsync(
+                    project, context.RepositoryLocation, previousFingerprint, cancellationToken);
 
                 if (resolution is null)
                 {
@@ -180,7 +185,9 @@ public sealed partial class CSharpCodeGraphPlugin
                     }
 
                     warnings.UnionWith(resolution.Warnings);
+                    currentFingerprint = resolution.SemanticContextFingerprint;
                 }
+
             }
             if (content.TryGetValue(project.Path, out var xml) && !project.WarningCodes.Contains("csharp.project.invalid-xml"))
             {
@@ -209,7 +216,8 @@ public sealed partial class CSharpCodeGraphPlugin
                     verified = VerifiedCSharpCompilation.Create(context.RepositoryId.Value,
                         CSharpProjectDiscovery.IndexUnitId(project.Path), compilation,
                         project.SourcePaths.Select(p => byPath[p]).ToArray(), metadata,
-                        project.ProjectReferences.Select(p => prepared[p].Verified!).ToArray(), cancellationToken);
+                        project.ProjectReferences.Select(p => prepared[p].Verified!).ToArray(), cancellationToken,
+                        currentFingerprint);
                 }
                 catch (InvalidDataException error) { refusals.Add(error.Message); }
             }

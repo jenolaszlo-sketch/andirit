@@ -146,6 +146,14 @@ public sealed partial class CSharpCodeGraphPlugin
                 .ToArray();
             cancellationToken.ThrowIfCancellationRequested();
             Provenance = analysis;
+
+            var semanticContextFingerprints = analysis.Projects
+                .Where(p => p.Verified is not null && p.Verified.SemanticContextFingerprint is not null)
+                .ToDictionary(
+                    p => p.Project.Path,
+                    p => p.Verified!.SemanticContextFingerprint!,
+                    StringComparer.Ordinal);
+
             return new CodeGraphExtractionResult(
                 obsoleteUnits,
                 sourcesExamined: context.Sources.Count,
@@ -155,7 +163,8 @@ public sealed partial class CSharpCodeGraphPlugin
                     UnresolvedDiagnosticIds.Contains(diagnostic.Id)),
                 warningCodes: warningCodes.Order(StringComparer.Ordinal).Take(100).ToArray(),
                 relationshipCoverage: BuildCoverage(relationshipTotals, hasSources: projects.Length > 0),
-                indexUnitCoverage: indexUnitCoverage);
+                indexUnitCoverage: indexUnitCoverage,
+                semanticContextFingerprints: semanticContextFingerprints);
         }
 
         private static IReadOnlyCollection<CodeRelationshipCoverage> BuildCoverage(

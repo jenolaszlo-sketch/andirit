@@ -10,18 +10,21 @@ public sealed record CodeSourceManifest
         CodePluginId pluginId,
         string pluginVersion,
         string sourcePath,
-        string sourceHash)
+        string sourceHash,
+        string? semanticContextFingerprint = null)
     {
         PluginId = pluginId ?? throw new ArgumentNullException(nameof(pluginId));
         PluginVersion = ValidateIdentifier(pluginVersion, nameof(pluginVersion));
         SourcePath = CodeRepositoryEntry.NormalizeRelativePath(sourcePath);
         SourceHash = ValidateIdentifier(sourceHash, nameof(sourceHash));
+        SemanticContextFingerprint = semanticContextFingerprint;
     }
 
     public CodePluginId PluginId { get; }
     public string PluginVersion { get; }
     public string SourcePath { get; }
     public string SourceHash { get; }
+    public string? SemanticContextFingerprint { get; }
 
     private static string ValidateIdentifier(string value, string parameterName)
     {

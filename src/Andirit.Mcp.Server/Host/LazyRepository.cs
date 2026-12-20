@@ -347,6 +347,7 @@ internal sealed class LazyRepository : IAsyncDisposable
         public ValueTask<PackageResolutionResult?> ResolvePackageReferencesAsync(
             CSharpProjectModel project,
             string? repositoryLocation,
+            string? previousFingerprint = null,
             CancellationToken ct = default)
         {
             return ValueTask.FromResult<PackageResolutionResult?>(null);

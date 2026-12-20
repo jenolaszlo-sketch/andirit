@@ -147,12 +147,17 @@ internal sealed class VerifiedCSharpCompilation
 {
     private VerifiedCSharpCompilation(CSharpCompilation compilation,
         CompilationProvenanceDescriptor descriptor, ImmutableArray<VerifiedCSharpSource> sources,
-        ImmutableArray<VerifiedCSharpCompilation> dependencies)
-    { Compilation = compilation; Descriptor = descriptor; Sources = sources; Dependencies = dependencies; }
+        ImmutableArray<VerifiedCSharpCompilation> dependencies, string? semanticContextFingerprint = null)
+    { Compilation = compilation; Descriptor = descriptor; Sources = sources; Dependencies = dependencies; SemanticContextFingerprint = semanticContextFingerprint; }
     internal CSharpCompilation Compilation { get; }
     internal CompilationProvenanceDescriptor Descriptor { get; }
     internal ImmutableArray<VerifiedCSharpSource> Sources { get; }
     internal ImmutableArray<VerifiedCSharpCompilation> Dependencies { get; }
+    /// <summary>
+    /// Semantic context fingerprint for this compilation, capturing all material
+    /// semantic inputs. Used for cross-run currency comparison.
+    /// </summary>
+    internal string? SemanticContextFingerprint { get; }
     // R2 stays exact where no CompilationReference occurs. Never upgrade a relayed descriptor to live proof.
     internal CompilationProvenanceDescriptor? LegacyDescriptor => Dependencies.IsEmpty
         ? Legacy(Descriptor) : null;
@@ -166,7 +171,8 @@ internal sealed class VerifiedCSharpCompilation
         CSharpCompilation compilation, IReadOnlyCollection<VerifiedCSharpSource> sources,
         IReadOnlyCollection<VerifiedMetadataReference> metadata,
         IReadOnlyCollection<VerifiedCSharpCompilation> dependencies,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? semanticContextFingerprint = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentException.ThrowIfNullOrWhiteSpace(repositoryId);
@@ -264,7 +270,7 @@ internal sealed class VerifiedCSharpCompilation
             referenceIdentities.Order(StringComparer.Ordinal).ToImmutableArray(), string.Empty);
         descriptor = descriptor with { DescriptorDigest = descriptor.ComputeDigest() };
         cancellationToken.ThrowIfCancellationRequested();
-        return new(compilation, descriptor.Verified(), accepted.ToImmutableArray(), dependencies.ToImmutableArray());
+        return new(compilation, descriptor.Verified(), accepted.ToImmutableArray(), dependencies.ToImmutableArray(), semanticContextFingerprint);
     }
 
     internal void ValidateExpectedDescriptor(CompilationProvenanceDescriptor expected)
