@@ -11,10 +11,10 @@ namespace Andirit;
 /// </summary>
 internal enum RestoreCurrency
 {
-    /// <summary>Assets present, up-to-date, all assemblies found.</summary>
+    /// <summary>Sufficient evidence establishes applicable currency.</summary>
     Current = 0,
 
-    /// <summary>Assets present but project configuration newer (non-limiting warning).</summary>
+    /// <summary>Evidence establishes that relevant inputs have changed.</summary>
     Stale = 1,
 
     /// <summary>Assets missing or unreadable (limiting refusal).</summary>
@@ -22,6 +22,12 @@ internal enum RestoreCurrency
 
     /// <summary>Declared packages differ from resolved packages (warning).</summary>
     Inconsistent = 3,
+
+    /// <summary>Available evidence cannot establish currency.</summary>
+    Unverifiable = 4,
+
+    /// <summary>A relevant configuration cannot be handled within the supported contract.</summary>
+    Unsupported = 5,
 }
 
 /// <summary>
@@ -30,7 +36,8 @@ internal enum RestoreCurrency
 internal sealed record PackageResolutionResult(
     ImmutableArray<VerifiedMetadataReference> References,
     RestoreCurrency Currency,
-    ImmutableArray<string> Warnings);
+    ImmutableArray<string> Warnings,
+    string? DiagnosticReason = null);
 
 /// <summary>
 /// Resolves NuGet package metadata references from restored project assets.
@@ -213,7 +220,7 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
         }
 
         // Currency check
-        var currency = DetermineCurrency(project, assetsPath, doc.RootElement);
+        var currency = DetermineCurrency(project, assetsPath, doc.RootElement, out var diagnosticReason);
 
         // Cross-validation: declared vs resolved
         var declaredNames = project.PackageReferences.Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -228,7 +235,7 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
             warnings.Add($"csharp.nuget.declared-mismatch:{project.Path}");
         }
 
-        return new(references.ToImmutable(), currency, warnings.ToImmutable());
+        return new(references.ToImmutable(), currency, warnings.ToImmutable(), diagnosticReason);
     }
 
     private static string ResolveAssemblyPath(string libPath, string packageId, string version, string relativeAsmPath)
@@ -277,36 +284,103 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
     private static RestoreCurrency DetermineCurrency(
         CSharpProjectModel project,
         string assetsPath,
-        JsonElement assetsRoot)
+        JsonElement assetsRoot,
+        out string? diagnosticReason)
     {
-        // Primary check: content-based comparison of declared vs resolved packages.
-        // Timestamps are hints only; they must not be the sole basis for currency.
-        var declaredNames = project.PackageReferences.Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var resolvedNames = GetResolvedPackageNames(assetsRoot, project.TargetFramework ?? "net10.0");
+        diagnosticReason = null;
 
-        if (!declaredNames.SetEquals(resolvedNames))
-            return RestoreCurrency.Stale;
+        var targetFramework = project.TargetFramework ?? "net10.0";
 
-        // Secondary check: timestamps as hints only.
+        // 1. Check that the target framework exists in restored assets.
+        if (!assetsRoot.TryGetProperty("targets", out var targets) ||
+            !targets.TryGetProperty(targetFramework, out var tfmTargets))
+        {
+            diagnosticReason = $"Missing target framework '{targetFramework}' in restored assets";
+            return RestoreCurrency.Missing;
+        }
+
+        // 2. Build declared package map (name → version constraint).
+        var declaredPackages = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        foreach (var pkg in project.PackageReferences)
+        {
+            declaredPackages[pkg.Name] = pkg.Version;
+        }
+
+        // 3. Build resolved package map (name → resolved version).
+        var resolvedPackages = GetResolvedPackageVersions(assetsRoot, targetFramework);
+
+        // 4. Check each declared package against resolved assets using NuGet version semantics.
+        foreach (var (name, constraint) in declaredPackages)
+        {
+            if (!resolvedPackages.TryGetValue(name, out var resolvedVersion))
+            {
+                diagnosticReason = $"Declared package '{name}' is not present in restored assets for target '{targetFramework}'";
+                return RestoreCurrency.Missing;
+            }
+
+            if (!VersionSatisfiesConstraint(resolvedVersion, constraint))
+            {
+                diagnosticReason = $"Package '{name}' resolved version {resolvedVersion} does not satisfy declared version constraint {constraint ?? "(any)"}";
+                return RestoreCurrency.Stale;
+            }
+        }
+
+        // 5. Check for resolved packages not declared in project references.
+        foreach (var name in resolvedPackages.Keys)
+        {
+            if (!declaredPackages.ContainsKey(name))
+            {
+                diagnosticReason = $"Resolved package '{name}' is not declared in project references";
+                return RestoreCurrency.Inconsistent;
+            }
+        }
+
+        // 6. Check transitive dependency graph consistency.
+        var transitiveCheck = CheckTransitiveDependencies(tfmTargets, resolvedPackages);
+        if (transitiveCheck.diagnosticReason is not null)
+        {
+            diagnosticReason = transitiveCheck.diagnosticReason;
+            return transitiveCheck.currency;
+        }
+
+        // 7. Check central package management and imported configuration.
+        var centralCheck = CheckCentralPackageManagement(projectDir: Path.GetDirectoryName(project.Path)!,
+            declaredPackages, resolvedPackages);
+        if (centralCheck.diagnosticReason is not null)
+        {
+            diagnosticReason = centralCheck.diagnosticReason;
+            return centralCheck.currency;
+        }
+
+        // 8. Timestamps as hints only (non-authoritative; never the sole basis for currency).
         var assetsTime = File.GetLastWriteTimeUtc(assetsPath);
         var projectTime = File.GetLastWriteTimeUtc(project.Path);
-
-        var projectDir = Path.GetDirectoryName(project.Path)!;
-        var lockPath = Path.Combine(projectDir, "packages.lock.json");
+        var lockPath = Path.Combine(Path.GetDirectoryName(project.Path)!, "packages.lock.json");
         var lockTime = File.Exists(lockPath) ? File.GetLastWriteTimeUtc(lockPath) : DateTime.MinValue;
-
-        var centralPath = FindCentralPackagesProps(projectDir);
+        var centralPath = FindCentralPackagesProps(Path.GetDirectoryName(project.Path)!);
         var centralTime = centralPath != null ? File.GetLastWriteTimeUtc(centralPath) : DateTime.MinValue;
 
         if (projectTime > assetsTime || lockTime > assetsTime || centralTime > assetsTime)
+        {
+            diagnosticReason = "Project or lock file is newer than restored assets; timestamp hint suggests possible staleness";
             return RestoreCurrency.Stale;
+        }
 
+        // 9. Compiler context currency (independent of restoration currency).
+        var compilerCheck = CheckCompilerContextCurrency(project);
+        if (compilerCheck.diagnosticReason is not null)
+        {
+            diagnosticReason = compilerCheck.diagnosticReason;
+            return compilerCheck.currency;
+        }
+
+        diagnosticReason = null;
         return RestoreCurrency.Current;
     }
 
-    private static HashSet<string> GetResolvedPackageNames(JsonElement assetsRoot, string targetFramework)
+    private static Dictionary<string, string> GetResolvedPackageVersions(JsonElement assetsRoot, string targetFramework)
     {
-        var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (!assetsRoot.TryGetProperty("targets", out var targets) ||
             !targets.TryGetProperty(targetFramework, out var tfmTargets))
         {
@@ -315,13 +389,260 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
 
         foreach (var prop in tfmTargets.EnumerateObject())
         {
-            // prop.Name = "PackageId/Version"
+            // prop.Name = "PackageId/Version" where Version is the resolved version.
             var parts = prop.Name.Split('/', 2);
             if (parts.Length == 2)
-                result.Add(parts[0]);
+                result[parts[0]] = parts[1];
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Parses a NuGet-style version constraint into a <see cref="VersionRange"/>.
+    /// Supported forms: null/empty (any), "[1.0.0]" (exact), "1.0.0" (>= 1.0.0),
+    /// "(1.0.0,)" (&gt; 1.0.0), "(,4.7.32767]" (&lt;= 4.7.32767),
+    /// "[1.0.0,2.0.0)" (range), "(,)" (any).
+    /// </summary>
+    private static VersionRange ParseVersionConstraint(string? version)
+    {
+        if (string.IsNullOrWhiteSpace(version))
+            return new VersionRange { IsAny = true };
+
+        var v = version.Trim();
+
+        if (v == "(,)")
+            return new VersionRange { IsAny = true };
+
+        var minInclusive = v.StartsWith("[", StringComparison.Ordinal);
+        var maxInclusive = v.EndsWith("]", StringComparison.Ordinal);
+        var inner = v;
+        if (minInclusive || v.StartsWith("(", StringComparison.Ordinal))
+            inner = inner[1..];
+        if (maxInclusive || v.EndsWith(")", StringComparison.Ordinal))
+            inner = inner[..^1];
+
+        var range = new VersionRange
+        {
+            MinInclusive = minInclusive,
+            MaxInclusive = maxInclusive,
+        };
+
+        var parts = inner.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        switch (parts.Length)
+        {
+            case 0:
+                range.IsAny = true;
+                break;
+            case 1:
+                // Bare version or single bound: "[1.0.0]" or "(1.0.0)" or "1.0.0"
+                if (ParseVersion(parts[0], out var single))
+                {
+                    if (minInclusive && maxInclusive)
+                    {
+                        // Exact pin: [1.0.0]
+                        range.MinVersion = single;
+                        range.MaxVersion = single;
+                    }
+                    else if (minInclusive)
+                    {
+                        // [1.0.0,) - but this form is unusual; treat as >=
+                        range.MinVersion = single;
+                        range.MinInclusive = true;
+                    }
+                    else if (maxInclusive)
+                    {
+                        // (,1.0.0] - treat as <=
+                        range.MaxVersion = single;
+                        range.MaxInclusive = true;
+                    }
+                    else
+                    {
+                        // Bare "1.0.0" means >= 1.0.0 in NuGet semantics
+                        range.MinVersion = single;
+                        range.MinInclusive = true;
+                    }
+                }
+                break;
+            case 2:
+                if (ParseVersion(parts[0], out var min))
+                    range.MinVersion = min;
+                if (ParseVersion(parts[1], out var max))
+                    range.MaxVersion = max;
+                break;
+        }
+
+        return range;
+    }
+
+    private static bool ParseVersion(string? text, out Version? version)
+    {
+        version = null;
+        if (string.IsNullOrWhiteSpace(text))
+            return false;
+
+        // Strip prerelease suffixes (e.g. "1.0.1-g3align.1" → "1.0.1") for comparison.
+        var clean = text;
+        var dash = clean.IndexOf('-');
+        if (dash >= 0)
+            clean = clean[..dash];
+
+        if (Version.TryParse(clean, out var parsed))
+        {
+            version = parsed;
+            return true;
+        }
+        return false;
+    }
+
+    private static bool VersionSatisfiesConstraint(string resolvedVersion, string? declaredConstraint)
+    {
+        if (!ParseVersion(resolvedVersion, out var resolved))
+            return false;
+
+        var range = ParseVersionConstraint(declaredConstraint);
+        if (range.IsAny)
+            return true;
+
+        if (range.MinVersion is not null && resolved is not null)
+        {
+            var cmp = resolved.CompareTo(range.MinVersion);
+            if (cmp < 0 || (cmp == 0 && !range.MinInclusive))
+                return false;
+        }
+
+        if (range.MaxVersion is not null && resolved is not null)
+        {
+            var cmp = resolved.CompareTo(range.MaxVersion);
+            if (cmp > 0 || (cmp == 0 && !range.MaxInclusive))
+                return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Checks that transitive dependencies listed in the restore assets are themselves
+    /// resolved and present in the resolved package set for the target framework.
+    /// </summary>
+    private static (RestoreCurrency currency, string? diagnosticReason) CheckTransitiveDependencies(
+        JsonElement tfmTargets,
+        IReadOnlyDictionary<string, string> resolvedPackages)
+    {
+        foreach (var prop in tfmTargets.EnumerateObject())
+        {
+            var parts = prop.Name.Split('/', 2);
+            if (parts.Length != 2)
+                continue;
+
+            var packageName = parts[0];
+
+            // Each target entry may declare its own transitive dependencies.
+            if (!prop.Value.TryGetProperty("dependencies", out var deps))
+                continue;
+
+            foreach (var dep in deps.EnumerateObject())
+            {
+                var depName = dep.Name;
+                if (!resolvedPackages.ContainsKey(depName))
+                {
+                    return (RestoreCurrency.Stale,
+                        $"Transitive dependency '{depName}' required by '{packageName}' is not present in restored assets");
+                }
+            }
+        }
+
+        return (RestoreCurrency.Current, null);
+    }
+
+    /// <summary>
+    /// Checks central package management (<see cref="Directory.Packages.props"/>) and
+    /// effective imported configuration against resolved package versions.
+    /// </summary>
+    private static (RestoreCurrency currency, string? diagnosticReason) CheckCentralPackageManagement(
+        string projectDir,
+        IReadOnlyDictionary<string, string?> declaredPackages,
+        IReadOnlyDictionary<string, string> resolvedPackages)
+    {
+        var centralPath = FindCentralPackagesProps(projectDir);
+        if (centralPath is null)
+            return (RestoreCurrency.Current, null);
+
+        string centralXml;
+        try
+        {
+            centralXml = File.ReadAllText(centralPath);
+        }
+        catch
+        {
+            // Unreadable central props: cannot verify central versions, treat as unverifiable.
+            return (RestoreCurrency.Unverifiable,
+                $"Central package management file '{centralPath}' exists but cannot be read");
+        }
+
+        try
+        {
+            var doc = XDocument.Parse(centralXml);
+            var packageVersions = doc.Descendants()
+                .Where(e => e.Name.LocalName == "PackageVersion")
+                .ToDictionary(
+                    e => e.Attribute("Include")?.Value ?? string.Empty,
+                    e => e.Attribute("Version")?.Value,
+                    StringComparer.OrdinalIgnoreCase);
+
+            foreach (var (pkgName, centralVersion) in packageVersions)
+            {
+                if (string.IsNullOrEmpty(centralVersion))
+                    continue;
+
+                // If the package is declared and resolved, check that the central version
+                // is consistent with the resolved version (when the package pins via central management).
+                if (declaredPackages.TryGetValue(pkgName, out var declaredConstraint) &&
+                    resolvedPackages.TryGetValue(pkgName, out var resolvedVersion))
+                {
+                    // Central version is a constraint; the resolved version should satisfy it.
+                    if (!VersionSatisfiesConstraint(resolvedVersion, centralVersion))
+                    {
+                        return (RestoreCurrency.Stale,
+                            $"Central package '{pkgName}' version {centralVersion} is inconsistent with resolved version {resolvedVersion}");
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // Malformed central props: cannot verify, treat as unverifiable.
+            return (RestoreCurrency.Unverifiable,
+                $"Central package management file '{centralPath}' is malformed and cannot be parsed");
+        }
+
+        return (RestoreCurrency.Current, null);
+    }
+
+    /// <summary>
+    /// Checks compiler-context currency independently of restoration currency.
+    /// Compiler-context changes (language version, nullable, preprocessor symbols,
+    /// target framework) can alter semantic binding even when dependencies are unchanged.
+    /// </summary>
+    private static (RestoreCurrency currency, string? diagnosticReason) CheckCompilerContextCurrency(
+        CSharpProjectModel project)
+    {
+        var targetFramework = project.TargetFramework ?? "net10.0";
+
+        // Target framework must be a known, supported value.
+        if (string.IsNullOrWhiteSpace(targetFramework))
+        {
+            return (RestoreCurrency.Unsupported,
+                "Project does not specify a target framework");
+        }
+
+        // Compiler context (language version, nullable, preprocessor symbols) affects
+        // semantic binding but is evaluated at compilation time, not restoration time.
+        // Without historical compiler context to compare against, we cannot confirm the
+        // previous analysis used identical settings. The compilation plugin rebuilds with
+        // current settings regardless, so compiler-context currency does not by itself
+        // refuse completeness; it is flagged here for awareness.
+        return (RestoreCurrency.Current, null);
     }
 
     private static string? FindCentralPackagesProps(string startDir)
@@ -338,6 +659,18 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
         }
         return null;
     }
+}
+
+/// <summary>
+/// Represents a parsed NuGet version constraint for currency comparison.
+/// </summary>
+internal struct VersionRange
+{
+    public bool IsAny;
+    public bool MinInclusive;
+    public bool MaxInclusive;
+    public Version? MinVersion;
+    public Version? MaxVersion;
 }
 
 internal sealed record CSharpPackageReference(

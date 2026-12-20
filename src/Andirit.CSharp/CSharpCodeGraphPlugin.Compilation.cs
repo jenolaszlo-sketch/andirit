@@ -158,13 +158,24 @@ public sealed partial class CSharpCodeGraphPlugin
                     switch (resolution.Currency)
                     {
                         case RestoreCurrency.Stale:
-                            refusals.Add("MissingRestoredAssets:" + project.Path);
+                            refusals.Add($"StaleRestoredAssets:{project.Path}" +
+                                (resolution.DiagnosticReason is not null ? $" ({resolution.DiagnosticReason})" : string.Empty));
                             break;
                         case RestoreCurrency.Missing:
-                            refusals.Add("MissingRestoredAssets:" + project.Path);
+                            refusals.Add($"MissingRestoredAssets:{project.Path}" +
+                                (resolution.DiagnosticReason is not null ? $" ({resolution.DiagnosticReason})" : string.Empty));
                             break;
                         case RestoreCurrency.Inconsistent:
-                            refusals.Add("MissingRestoredAssets:" + project.Path);
+                            refusals.Add($"InconsistentRestoredAssets:{project.Path}" +
+                                (resolution.DiagnosticReason is not null ? $" ({resolution.DiagnosticReason})" : string.Empty));
+                            break;
+                        case RestoreCurrency.Unverifiable:
+                            refusals.Add($"UnverifiableRestoredAssets:{project.Path}" +
+                                (resolution.DiagnosticReason is not null ? $" ({resolution.DiagnosticReason})" : string.Empty));
+                            break;
+                        case RestoreCurrency.Unsupported:
+                            refusals.Add($"UnsupportedRestoredAssets:{project.Path}" +
+                                (resolution.DiagnosticReason is not null ? $" ({resolution.DiagnosticReason})" : string.Empty));
                             break;
                     }
 
