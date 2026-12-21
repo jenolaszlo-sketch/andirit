@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
+using NuGet.Versioning;
 
 namespace Andirit;
 
@@ -169,7 +170,35 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
             }
         }
 
-        // Resolve compile assemblies
+        // Build declared package map (name → version constraint).
+        var declaredPackages = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        foreach (var pkg in project.PackageReferences)
+            declaredPackages[pkg.Name] = pkg.Version;
+
+        // Build resolved package map (name → resolved version) from assets.
+        var resolvedPackages = GetResolvedPackageVersions(doc.RootElement, targetFramework);
+
+        // Preliminary version constraint check, performed BEFORE assembly resolution.
+        // This ensures that valid restored package versions are not excluded merely
+        // because the corresponding assembly file is not present on the local disk.
+        // Currency is established by the project.assets.json manifest data.
+        foreach (var (name, constraint) in declaredPackages)
+        {
+            if (!resolvedPackages.TryGetValue(name, out var resolvedVersion))
+            {
+                return null; // Missing - package not present in restored assets
+            }
+            if (!VersionSatisfiesConstraint(resolvedVersion, constraint))
+            {
+                return new(ImmutableArray<VerifiedMetadataReference>.Empty, RestoreCurrency.Stale,
+                    [], $"Package '{name}' resolved version {resolvedVersion} does not satisfy declared version constraint {constraint ?? "(any)"}", null);
+            }
+        }
+
+        // Resolve compile assemblies (for compilation metadata references).
+        // Missing assembly files on disk are skipped with a warning; they do not
+        // invalidate currency because version constraints have already been validated
+        // against the restored assets manifest above.
         var references = ImmutableArray.CreateBuilder<VerifiedMetadataReference>();
         var warnings = ImmutableArray.CreateBuilder<string>();
         long totalBytes = 0;
@@ -199,8 +228,9 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
 
                 if (!File.Exists(fullAsmPath))
                 {
-                    // Missing assembly - will be caught by returning null overall
-                    return null;
+                    // Missing assembly on disk - skip for compilation, do not invalidate currency.
+                    warnings.Add($"Assembly not found on disk for package {packageId} version {version}");
+                    continue;
                 }
 
                 var asmInfo = new FileInfo(fullAsmPath);
@@ -216,13 +246,16 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
                 }
                 catch (InvalidDataException)
                 {
-                    // Invalid assembly - treat as missing
-                    return null;
+                    // Invalid assembly - skip for compilation, do not invalidate currency.
+                    warnings.Add($"Invalid assembly for package {packageId} version {version}");
+                    continue;
                 }
             }
         }
 
-        // Currency check
+        // Currency check (transitive dependencies, central package management,
+        // timestamps, semantic context fingerprint). Version constraints were
+        // already validated above against the restored assets manifest.
         var projectUnitId = CSharpProjectDiscovery.IndexUnitId(project.Path);
         var currency = DetermineCurrency(
             project, assetsPath, doc.RootElement, previousFingerprint,
@@ -423,6 +456,8 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
     /// Supported forms: null/empty (any), "[1.0.0]" (exact), "1.0.0" (>= 1.0.0),
     /// "(1.0.0,)" (&gt; 1.0.0), "(,4.7.32767]" (&lt;= 4.7.32767),
     /// "[1.0.0,2.0.0)" (range), "(,)" (any).
+    /// Bare versions without brackets are interpreted as NuGet minimum-version
+    /// semantics (&gt;= version), per package reference conventions.
     /// </summary>
     private static VersionRange ParseVersionConstraint(string? version)
     {
@@ -434,111 +469,49 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
         if (v == "(,)")
             return new VersionRange { IsAny = true };
 
-        var minInclusive = v.StartsWith("[", StringComparison.Ordinal);
-        var maxInclusive = v.EndsWith("]", StringComparison.Ordinal);
-        var inner = v;
-        if (minInclusive || v.StartsWith("(", StringComparison.Ordinal))
-            inner = inner[1..];
-        if (maxInclusive || v.EndsWith(")", StringComparison.Ordinal))
-            inner = inner[..^1];
-
-        var range = new VersionRange
+        // Bare versions (no leading bracket) mean >= in NuGet package reference semantics.
+        if (!v.StartsWith("[", StringComparison.Ordinal) && !v.StartsWith("(", StringComparison.Ordinal))
         {
-            MinInclusive = minInclusive,
-            MaxInclusive = maxInclusive,
-        };
-
-        var parts = inner.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        switch (parts.Length)
-        {
-            case 0:
-                range.IsAny = true;
-                break;
-            case 1:
-                // Bare version or single bound: "[1.0.0]" or "(1.0.0)" or "1.0.0"
-                if (ParseVersion(parts[0], out var single))
+            if (NuGetVersion.TryParse(v, out var parsedVersion))
+            {
+                try
                 {
-                    if (minInclusive && maxInclusive)
-                    {
-                        // Exact pin: [1.0.0]
-                        range.MinVersion = single;
-                        range.MaxVersion = single;
-                    }
-                    else if (minInclusive)
-                    {
-                        // [1.0.0,) - but this form is unusual; treat as >=
-                        range.MinVersion = single;
-                        range.MinInclusive = true;
-                    }
-                    else if (maxInclusive)
-                    {
-                        // (,1.0.0] - treat as <=
-                        range.MaxVersion = single;
-                        range.MaxInclusive = true;
-                    }
-                    else
-                    {
-                        // Bare "1.0.0" means >= 1.0.0 in NuGet semantics
-                        range.MinVersion = single;
-                        range.MinInclusive = true;
-                    }
+                    var range = NuGet.Versioning.VersionRange.Parse($"[{parsedVersion.ToNormalizedString()},)");
+                    return new VersionRange { NuGetRange = range };
                 }
-                break;
-            case 2:
-                if (ParseVersion(parts[0], out var min))
-                    range.MinVersion = min;
-                if (ParseVersion(parts[1], out var max))
-                    range.MaxVersion = max;
-                break;
+                catch
+                {
+                    return new VersionRange { IsInvalid = true };
+                }
+            }
+            return new VersionRange { IsInvalid = true };
         }
 
-        return range;
-    }
-
-    private static bool ParseVersion(string? text, out Version? version)
-    {
-        version = null;
-        if (string.IsNullOrWhiteSpace(text))
-            return false;
-
-        // Strip prerelease suffixes (e.g. "1.0.1-g3align.1" → "1.0.1") for comparison.
-        var clean = text;
-        var dash = clean.IndexOf('-');
-        if (dash >= 0)
-            clean = clean[..dash];
-
-        if (Version.TryParse(clean, out var parsed))
+        try
         {
-            version = parsed;
-            return true;
+            var range = NuGet.Versioning.VersionRange.Parse(v);
+            return new VersionRange { NuGetRange = range };
         }
-        return false;
+        catch
+        {
+            return new VersionRange { IsInvalid = true };
+        }
     }
 
     private static bool VersionSatisfiesConstraint(string resolvedVersion, string? declaredConstraint)
     {
-        if (!ParseVersion(resolvedVersion, out var resolved))
+        if (!NuGetVersion.TryParse(resolvedVersion, out var resolved))
             return false;
 
         var range = ParseVersionConstraint(declaredConstraint);
+        if (range.IsInvalid)
+            return false;
         if (range.IsAny)
             return true;
+        if (range.NuGetRange is null)
+            return false;
 
-        if (range.MinVersion is not null && resolved is not null)
-        {
-            var cmp = resolved.CompareTo(range.MinVersion);
-            if (cmp < 0 || (cmp == 0 && !range.MinInclusive))
-                return false;
-        }
-
-        if (range.MaxVersion is not null && resolved is not null)
-        {
-            var cmp = resolved.CompareTo(range.MaxVersion);
-            if (cmp > 0 || (cmp == 0 && !range.MaxInclusive))
-                return false;
-        }
-
-        return true;
+        return range.NuGetRange.Satisfies(resolved);
     }
 
     /// <summary>
@@ -635,6 +608,18 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
             {
                 if (string.IsNullOrEmpty(pin.Version))
                     continue;
+
+                // Validate that the central package version is a valid NuGet version
+                // expression. Invalid expressions (e.g. "bad xml") must not be
+                // silently accepted; they make the central version unverifiable and
+                // trigger fail-closed behavior rather than falsely asserting currency.
+                var centralRange = ParseVersionConstraint(pin.Version);
+                if (centralRange.IsInvalid)
+                {
+                    return (RestoreCurrency.Unverifiable,
+                        $"Central package '{pin.Name}' version '{pin.Version}' is not a valid NuGet version expression",
+                        packageVersions);
+                }
 
                 // If the package is declared and resolved, check that the central version
                 // is consistent with the resolved version (when the package pins via central management).
@@ -761,14 +746,14 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
 
 /// <summary>
 /// Represents a parsed NuGet version constraint for currency comparison.
+/// Wraps <see cref="NuGet.Versioning.VersionRange"/> for correct
+/// NuGet-aware version satisfaction semantics.
 /// </summary>
-internal struct VersionRange
+internal sealed class VersionRange
 {
     public bool IsAny;
-    public bool MinInclusive;
-    public bool MaxInclusive;
-    public Version? MinVersion;
-    public Version? MaxVersion;
+    public bool IsInvalid;
+    public NuGet.Versioning.VersionRange? NuGetRange;
 }
 
 internal sealed record CSharpPackageReference(
