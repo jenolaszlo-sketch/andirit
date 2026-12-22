@@ -239,7 +239,7 @@ internal sealed class ElixirExtractionProfile : ITreeSitterExtractionProfile
 
         var qualified = scope.Module is not null
             ? $"{scope.Module}.{name.Text}/{arity}"
-            : $"{name.Text}/{arity}";
+            : $"{_path}\n{name.Text}/{arity}";
         var symbolId = new CodeSymbolId($"elixir:{Hash($"function\n{qualified}")}");
         var nodeId = new CodeNodeId($"elixir:symbol:{Hash($"function\n{qualified}")}");
         var location = Location(name.Node);

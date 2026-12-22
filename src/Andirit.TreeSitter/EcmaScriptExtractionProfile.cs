@@ -901,12 +901,10 @@ internal sealed class EcmaScriptExtractionProfile : ITreeSitterExtractionProfile
             return false;
 
         // Identity hashes the discriminator, the lexical qualified name, and
-        // — for file-scoped declarations (classes, interfaces) — the source
-        // path. Declaration merging is semantic and cannot be verified
-        // structurally, so same-name declarations from separate modules must
-        // not silently converge. See docs/ecmascript-symbol-identity.md.
+        // the source file path. Same-name declarations from separate modules
+        // are distinct entities and must not silently converge.
         var qualified = Qualify(scope.Container, name);
-        var identity = fileScoped ? $"{_path}\n{qualified}" : qualified;
+        var identity = $"{_path}\n{qualified}";
         var hash = Hash($"{discriminator}\n{identity}");
         var symbolId = new CodeSymbolId($"{_language}:{hash}");
         var nodeId = new CodeNodeId($"{_language}:symbol:{hash}");
