@@ -163,7 +163,8 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
             {
                 // libProp.Name = "PackageId/Version"
                 var parts = libProp.Name.Split('/', 2);
-                if (parts.Length == 2 && libProp.Value.TryGetProperty("path", out var pathProp))
+                if (parts.Length == 2 && libProp.Value.ValueKind == JsonValueKind.Object
+                    && libProp.Value.TryGetProperty("path", out var pathProp))
                 {
                     libraryPaths[parts[0]] = pathProp.GetString()!;
                 }
@@ -538,9 +539,17 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
             foreach (var dep in deps.EnumerateObject())
             {
                 var depName = dep.Name;
-                var depVersion = dep.Value.TryGetProperty("version", out var depVersionProp)
-                    ? depVersionProp.GetString()
-                    : null;
+                var depVersion = dep.Value.ValueKind switch
+                {
+                    // String form: "PackageName": "1.0.0" — the string IS the version
+                    JsonValueKind.String => dep.Value.GetString(),
+                    // Object form: "PackageName": { "version": "1.0.0" }
+                    JsonValueKind.Object when dep.Value.TryGetProperty("version", out var depVersionProp)
+                        && depVersionProp.ValueKind == JsonValueKind.String
+                        => depVersionProp.GetString(),
+                    // Object without version, or any other form: unconstrained
+                    _ => null
+                };
 
                 if (!resolvedPackages.TryGetValue(depName, out var resolvedVersion))
                 {
@@ -691,9 +700,17 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
             foreach (var dep in deps.EnumerateObject())
             {
                 var depName = dep.Name;
-                var depVersion = dep.Value.TryGetProperty("version", out var depVersionProp)
-                    ? depVersionProp.GetString()
-                    : null;
+                var depVersion = dep.Value.ValueKind switch
+                {
+                    // String form: "PackageName": "1.0.0" — the string IS the version
+                    JsonValueKind.String => dep.Value.GetString(),
+                    // Object form: "PackageName": { "version": "1.0.0" }
+                    JsonValueKind.Object when dep.Value.TryGetProperty("version", out var depVersionProp)
+                        && depVersionProp.ValueKind == JsonValueKind.String
+                        => depVersionProp.GetString(),
+                    // Object without version, or any other form: unconstrained
+                    _ => null
+                };
 
                 if (resolvedPackages.TryGetValue(depName, out var resolvedVersion))
                     transitivePackageList.Add(new ResolvedPackage(depName, resolvedVersion));
