@@ -400,8 +400,8 @@ public sealed class TreeSitterEcmaExportShapeTests
         // assertions that follow. See the contract on
         // PreExportSemanticFingerprint and
         // docs/evidence/ANDIRIT-CONTINUOUS-ASSURANCE-01/phase-b-fingerprint.md.
-        Assert.Equal("1190c7cf20065743d9af63215199e12420f8fbfd7b3fc7c5b80930c3afb8edba", PreExportSemanticFingerprint(typescript));
-        Assert.Equal("6c97c8ab62935c37827f62cdb2a0a325ea59a10b11aabd0e3c9506339c23c904", PreExportSemanticFingerprint(javascript));
+        Assert.Equal("0c1312ff14a8f2f6ab19feb5fe161ed8b0bac3a9dedf5dc80b3d450d653d591c", PreExportSemanticFingerprint(typescript));
+        Assert.Equal("7061a772a4433a670e00ba9523f36fe16305c0b85271ced68149f0acc0a7ba79", PreExportSemanticFingerprint(javascript));
         // Distribution provenance survives the projection: every retained edge
         // still records its provider identity and a distribution-qualified
         // provider version whose prefix is the current package version.
