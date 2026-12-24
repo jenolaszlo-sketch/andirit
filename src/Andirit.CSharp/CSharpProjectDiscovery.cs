@@ -272,7 +272,19 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
 
         if (!declaredNames.SetEquals(resolvedNames))
         {
-            warnings.Add($"csharp.nuget.declared-mismatch:{project.Path}");
+            // Warning codes are a bounded, privacy-safe contract: identifier form,
+            // at most 128 characters, enforced by CodeGraphExtractionResult. The
+            // mismatch is a benign repository-wide signal, so it is reported as a
+            // stable category code. Embedding the unbounded repository-relative
+            // project path here previously pushed the code past the 128-character
+            // bound for deeply nested projects, throwing during extraction-result
+            // construction and (via the refresh coordinator's ArgumentException
+            // classification) blocking indexing with a misleading
+            // "invalid-configuration" state. Per-project currency detail remains
+            // available through the currency refusal channel
+            // (StaleRestoredAssets / UnverifiableRestoredAssets and related), which
+            // is designed to carry per-project path-embedded diagnostics.
+            warnings.Add("csharp.nuget.declared-mismatch");
         }
 
         return new(references.ToImmutable(), currency, warnings.ToImmutable(), diagnosticReason, currentFingerprint);
