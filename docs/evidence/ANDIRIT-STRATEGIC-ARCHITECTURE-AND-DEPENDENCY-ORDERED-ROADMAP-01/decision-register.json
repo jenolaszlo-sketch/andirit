@@ -1,0 +1,219 @@
+{
+  "schema": "andirit.sar.decision-register.v1",
+  "commission": "ANDIRIT-STRATEGIC-ARCHITECTURE-AND-DEPENDENCY-ORDERED-ROADMAP-01",
+  "baseline": "1cc294898add89b2019442945b2280a7f6ed265d",
+  "recorded": "2026-12-26",
+  "decisions": [
+    {
+      "id": "DEC-01",
+      "title": "Scope and assumptions for the commission record",
+      "status": "accepted",
+      "decision": "Proceed from the user-stated objective/requirements because no original commission brief text for ANDIRIT-STRATEGIC-ARCHITECTURE-AND-DEPENDENCY-ORDERED-ROADMAP-01 was found in the repository. Record D00 scoping assumptions explicitly rather than inventing brief text.",
+      "rationale": "Preserves audit honesty and avoids attributing invented text to the commissioning authority.",
+      "evidence": [
+        "SAR-D00-scope-and-assumptions.md",
+        "SAR-D14-decisions-and-gates.md"
+      ],
+      "impacts": []
+    },
+    {
+      "id": "DEC-02",
+      "title": "Evidence classification and roadmap-vs-implementation separation",
+      "status": "accepted",
+      "decision": "Classify every baseline statement as verified, partial, proposed, deferred or unsupported. Roadmap entries, backlog labels and ADR intents are not implementation evidence; source facts were inspected read-only and no build/tests were run.",
+      "rationale": "The commission must distinguish evidence from strategy and avoid converting documentation disposition into claimed capability.",
+      "evidence": [
+        "SAR-D01-baseline-evidence.md",
+        "feature-register.json"
+      ],
+      "impacts": [
+        "All features"
+      ]
+    },
+    {
+      "id": "DEC-03",
+      "title": "Multi-criteria scoring without an opaque aggregate priority score",
+      "status": "accepted",
+      "decision": "Score each stable-ID candidate 1-5 on usefulness, adoption, differentiation and leverage (higher better) and complexity, cost and risk (higher worse), each with rationale; no single composite priority score is produced. Wave admission uses gates, dependencies and explicit rationale.",
+      "rationale": "Prevents false precision and makes trade-offs auditable.",
+      "evidence": [
+        "SAR-D02-scoring-model.md",
+        "feature-register.json"
+      ],
+      "impacts": [
+        "All features"
+      ]
+    },
+    {
+      "id": "DEC-04",
+      "title": "Two independent successor research commissions",
+      "status": "accepted",
+      "decision": "Prepare research briefs for R-COMP-01 (competitor landscape and graph-driven compiler-intelligence feasibility) and R-INT-01 (F#/VB.NET and managed/native semantic interoperability feasibility). They may run in parallel; neither depends on the other.",
+      "rationale": "The questions are separable, use different evidence, and parallel execution reduces delay without coupling failure.",
+      "evidence": [
+        "SAR-D08-research-brief-competitive-compiler-intelligence.md",
+        "SAR-D09-research-brief-fsharp-vbnet-managed-native-interop.md",
+        "research-hypotheses.json"
+      ],
+      "impacts": [
+        "AIC-01",
+        "AIC-02",
+        "AIC-03",
+        "AIC-04",
+        "MGD-01",
+        "MGD-02",
+        "MGD-03",
+        "INT-01",
+        "INT-02",
+        "INT-03",
+        "NTV-01"
+      ]
+    },
+    {
+      "id": "DEC-05",
+      "title": "Managed-side interop extraction may precede full cross-language .NET support",
+      "status": "accepted",
+      "decision": "Yes. INT-01 (declared managed-side P/Invoke/native-boundary extraction) is admitted to Wave 1 because it is a C#-plugin-local, deterministic declared-fact slice. It does not depend on MGD-01/MGD-02/MGD-03 or on native provider NTV-01. It must not claim resolved native targets until INT-02/INT-03 and build-metadata evidence exist.",
+      "rationale": "Managed-side declarations answer useful questions at low complexity and preserve honest unmapped-target evidence; coupling them to F#/VB or native providers would delay value without technical necessity.",
+      "evidence": [
+        "SAR-D10-managed-interop-precedence.md",
+        "feature-dependencies.json"
+      ],
+      "impacts": [
+        "INT-01",
+        "INT-02",
+        "INT-03",
+        "INT-04"
+      ]
+    },
+    {
+      "id": "DEC-06",
+      "title": "Compiler-intelligence conditional track isolation",
+      "status": "accepted",
+      "decision": "AIC-01..AIC-04 are admitted only to the conditional compiler-intelligence track gated by R-COMP-01; no core feature hard-depends on them. Negative R-COMP-01 findings terminate or defer the track and never invalidate managed-language, interop, native structural or adoption waves.",
+      "rationale": "Enforces the commission requirement that negative compiler-intelligence findings must not invalidate the managed-language/interop roadmap.",
+      "evidence": [
+        "SAR-D08-research-brief-competitive-compiler-intelligence.md",
+        "roadmap-waves.json",
+        "feature-dependencies.json",
+        "research-hypotheses.json"
+      ],
+      "impacts": [
+        "AIC-01",
+        "AIC-02",
+        "AIC-03",
+        "AIC-04"
+      ]
+    },
+    {
+      "id": "DEC-07",
+      "title": "Reordered provisional Waves 0-6",
+      "status": "accepted",
+      "decision": "Keep the 0-6 wave structure but reorder and gate contents: W0 operational truth/evidence closure; W1 managed C# depth + managed-side interop + capability catalog; W2 managed depth/delta/ABI/identity contracts; W3 verification, workspace experiment, F#/VB feasibility entries, low-risk TS structural items; W4 TS/JS binding, cross-language .NET, native structural, Elixir, composition; W5 native semantic/dependency + interop binding + npm; W6 longer-term interoperability.",
+      "rationale": "Follows hard dependency order, puts adoption-blocking operational defects and highest-value C# questions first, and isolates high-cost/research-gated work behind evidence gates.",
+      "evidence": [
+        "SAR-D06-waves-and-tracks.md",
+        "SAR-D07-slices-critical-paths-defer-abandon.md",
+        "roadmap-waves.json"
+      ],
+      "impacts": [
+        "All core features"
+      ]
+    },
+    {
+      "id": "DEC-08",
+      "title": "Deferred and rejected candidates",
+      "status": "accepted",
+      "decision": "Defer DF-1, LI-ELX-08 and LI-VRS-01..03 pending concrete consumer evidence. Reject/abandon AIC-05 (autonomous fix application), LTI-05 (embeddings/vector search) and LTI-06 (textual query DSL) as incompatible with read-only, deterministic, typed-provider boundaries or explicit non-goals.",
+      "rationale": "Protects focus and architectural laws; avoids high-cost speculative work without consumer evidence.",
+      "evidence": [
+        "SAR-D07-slices-critical-paths-defer-abandon.md",
+        "feature-register.json"
+      ],
+      "impacts": [
+        "DF-1",
+        "LI-ELX-08",
+        "LI-VRS-01",
+        "LI-VRS-02",
+        "LI-VRS-03",
+        "AIC-05",
+        "LTI-05",
+        "LTI-06"
+      ]
+    },
+    {
+      "id": "DEC-09",
+      "title": "Stable-ID aliasing and CI-1A DF-label collision reconciliation",
+      "status": "accepted",
+      "decision": "Treat LI-CS-01=CI-1, LI-CS-02=DI-1, LI-CS-03=DI-2, LI-CS-06=TI-1, LI-ECM-07=CI-2 and LI-ECM-08=DI-3 as aliases with one delivery each. Cite CI-1A residual-risk labels DF-1..DF-8 as CI1A-DF-* to distinguish them from the agent-roadmap DF-1 data-flow candidate.",
+      "rationale": "Prevents double counting, duplicate delivery and identifier ambiguity discovered during baseline reconciliation.",
+      "evidence": [
+        "SAR-D11-roadmap-reconciliation.md",
+        "feature-register.json",
+        "feature-dependencies.json"
+      ],
+      "impacts": [
+        "CI-1",
+        "DI-1",
+        "DI-2",
+        "TI-1",
+        "CI-2",
+        "DI-3",
+        "SG-01",
+        "DF-1"
+      ]
+    },
+    {
+      "id": "DEC-10",
+      "title": "Stale documentation reconciled by record, not edited outside authorized scope",
+      "status": "accepted",
+      "decision": "Record stale statements and mismatches (for example competitive-differentiation 'no MCP surface exists today', preview.9/preview.10 version claims, version skew, ROADMAP summary references) in SAR-D11 and the authoritative strategic roadmap; do not edit non-authorized existing docs in this commission.",
+      "rationale": "Repository changes are limited to authorized roadmap documentation during the coordinated write window; reconciliation must be transparent without silent replacement.",
+      "evidence": [
+        "SAR-D11-roadmap-reconciliation.md",
+        "docs/strategic-architecture-roadmap.md"
+      ],
+      "impacts": []
+    },
+    {
+      "id": "DEC-11",
+      "title": "Terminal disposition A for the roadmap artifact",
+      "status": "accepted",
+      "decision": "Terminal disposition A (roadmap established and evidence reconciled) with explicit limitations. This disposition qualifies the roadmap artifact only; it does not assert feasibility, originality or delivery of any feature.",
+      "rationale": "All required deliverables and gates are satisfied within stated limits; feasibility/originality require successor research and are not claimed.",
+      "evidence": [
+        "SAR-D15-terminal-report.md",
+        "terminal-disposition.json",
+        "gate-results.json"
+      ],
+      "impacts": []
+    },
+    {
+      "id": "DEC-12",
+      "title": "Repository integrity, ownership and evidence lifecycle",
+      "status": "accepted",
+      "decision": "Work directly in the primary checkout on main (no worktree); stage explicit paths only; run admission/reconciliation/publication controls; isolate toolkit evidence under ANDIRIT-SAR01; do not touch owner files, existing worktrees or concurrent toolkit records; do not push without owner authorization.",
+      "rationale": "Obeys repository integrity rules and workstation lifecycle governance.",
+      "evidence": [
+        "SAR-D15-terminal-report.md"
+      ],
+      "impacts": []
+    },
+    {
+      "id": "DEC-13",
+      "title": "Successor commissions prepared but not commenced",
+      "status": "accepted",
+      "decision": "The two research briefs are ready-to-commission artifacts only. No successor implementation or research is automatically started by this commission.",
+      "rationale": "Commission boundary and owner authorization discipline.",
+      "evidence": [
+        "SAR-D08-research-brief-competitive-compiler-intelligence.md",
+        "SAR-D09-research-brief-fsharp-vbnet-managed-native-interop.md",
+        "terminal-disposition.json"
+      ],
+      "impacts": [
+        "R-COMP-01",
+        "R-INT-01"
+      ]
+    }
+  ]
+}

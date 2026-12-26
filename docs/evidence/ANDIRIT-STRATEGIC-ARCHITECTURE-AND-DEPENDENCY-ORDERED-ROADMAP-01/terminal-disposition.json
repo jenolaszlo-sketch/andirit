@@ -1,0 +1,91 @@
+{
+  "schema": "andirit.sar.terminal-disposition.v1",
+  "commission": "ANDIRIT-STRATEGIC-ARCHITECTURE-AND-DEPENDENCY-ORDERED-ROADMAP-01",
+  "baseline": "1cc294898add89b2019442945b2280a7f6ed265d",
+  "recorded": "2026-12-26",
+  "terminal_disposition": "A",
+  "disposition_definition": "Roadmap established and evidence reconciled.",
+  "disposition_qualification": "Disposition A qualifies the strategic architecture roadmap artifact and its evidence reconciliation only. It does not assert feasibility, originality, competitive superiority or delivery of any feature.",
+  "gates": {
+    "G00": "pass_with_limitations",
+    "G01": "pass",
+    "G02": "pass",
+    "G03": "pass",
+    "G04": "pass",
+    "G05": "pass",
+    "G06": "pass",
+    "G07": "pass",
+    "G08": "pass_with_limitations",
+    "G09": "pass_with_limitations",
+    "G10": "pass",
+    "G11": "pass",
+    "G12": "pass"
+  },
+  "recommended_immediate_action": {
+    "id": "ACT-01",
+    "title": "Authorize and run a bounded Wave 0 MCP operational-trust remediation",
+    "description": "Commission a small, separately authorized Wave 0 remediation focused on OPS-01 (MCP freshness/currentness path and truthful refresh/status diagnostics), with OPS-02/OPS-05 witness coverage for the observed kind/seed/truncation/inspect anomalies. Do not weaken fail-closed freshness refusal; preserve indexedFiles null honesty; add regression witnesses that fail before fixes.",
+    "justification": [
+      "Both self-hosted repositories reported Stale with default require_current queries refusing, blocking reliable agent use and adoption measurement.",
+      "An earlier incremental refresh reported no-changes while state stayed Stale, so operators lack actionable explanation.",
+      "Observed contract anomalies (kind vocabulary, qualified-member seed failure, truncation flags, empty inspect) create misleading zero/empty results for agents.",
+      "The remediation is small, tests the operational path first, and does not pre-empt any research brief or speculative native/compiler feature."
+    ],
+    "why_not_other_actions": [
+      "CI-1/Stage 6 and F#/VB/native work need separate authorization and/or research evidence; starting them before operational trust would not address the clearest observed adoption blocker.",
+      "Successor research commissions are ready but are prepared-only; they can be authorized in parallel by the owner without blocking ACT-01."
+    ],
+    "not_started": true,
+    "depends_on": [],
+    "wave": 0,
+    "linked_features": [
+      "OPS-01",
+      "OPS-02",
+      "OPS-05"
+    ],
+    "acceptance_witnesses": [
+      "A regression witness demonstrating the incomplete-publication Stale state and refresh outcome behavior fails before the fix.",
+      "Status/refresh diagnostics distinguish incomplete analysis, staleness and refresh no-change without certifying an incomplete graph as current.",
+      "Default require_current query behavior remains fail-closed; allow_stale remains explicit.",
+      "Search/navigate/explore/impact/inspect anomalies are corrected or explicitly documented in tool descriptions with witness tests where behavior changes."
+    ]
+  },
+  "successor_research": [
+    {
+      "id": "R-COMP-01",
+      "name": "ANDIRIT-COMPETITIVE-LANDSCAPE-AND-GRAPH-DRIVEN-COMPILER-INTELLIGENCE-FEASIBILITY-01",
+      "brief": "SAR-D08-research-brief-competitive-compiler-intelligence.md",
+      "state": "prepared_not_commenced"
+    },
+    {
+      "id": "R-INT-01",
+      "name": "ANDIRIT-FSHARP-VBNET-AND-MANAGED-NATIVE-SEMANTIC-INTEROPERABILITY-FEASIBILITY-01",
+      "brief": "SAR-D09-research-brief-fsharp-vbnet-managed-native-interop.md",
+      "state": "prepared_not_commenced"
+    }
+  ],
+  "limitations": [
+    "No original commission brief text was found; scope/assumptions derive from the user-stated directive and are recorded in SAR-D00.",
+    "Documentation/strategy-only commission: no production code, tests, builds or package publications were changed or run.",
+    "MCP self-hosted analyses were observed Stale; dogfood answers are bounded by that observation and predecessor ledger limitations L-01..L-07.",
+    "Comparative/differentiation statements are potential design points pending R-COMP-01; no competitor-lacks or superiority claims are made.",
+    "Stale statements in existing docs outside the authorized roadmap scope are recorded in SAR-D11, not edited.",
+    "Feasibility of F#/VB/native/compiler-intelligence candidates requires successor research and separate authorization.",
+    "Repository commit/push handoff follows integrity controls; no push is performed without owner authorization."
+  ],
+  "evidence_directory": "docs/evidence/ANDIRIT-STRATEGIC-ARCHITECTURE-AND-DEPENDENCY-ORDERED-ROADMAP-01",
+  "authoritative_roadmap": "docs/strategic-architecture-roadmap.md",
+  "repository_handoff": {
+    "repository": "the canonical Andirit checkout (repository root)",
+    "branch": "main",
+    "baseline": "1cc294898add89b2019442945b2280a7f6ed265d",
+    "worktree_used": false,
+    "owner_files_untouched": [
+      "FINAL-OWNER-HANDOFF-REPORT.md",
+      "STATE_RECOVERY_REPORT.md",
+      "TestNuGetResolver.cs",
+      "mutation-artifact.zip"
+    ],
+    "remote_publication": "not performed without owner authorization"
+  }
+}

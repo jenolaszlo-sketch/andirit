@@ -1,0 +1,4765 @@
+{
+  "schema": "andirit.sar.feature-register.v1",
+  "commission": "ANDIRIT-STRATEGIC-ARCHITECTURE-AND-DEPENDENCY-ORDERED-ROADMAP-01",
+  "baseline": "1cc294898add89b2019442945b2280a7f6ed265d",
+  "recorded": "2026-12-26",
+  "scope_note": "Documentation and strategy only; no feature is authorized for implementation by this register. Scores are multi-criteria judgments, not an aggregate priority score.",
+  "dimension_semantics": {
+    "usefulness": "5 = answers a broad, high-value consumer/agent question; 1 = little demonstrated utility. Higher is better.",
+    "adoption": "5 = broad mainstream use expected; 1 = narrow/experimental audience. Higher is better.",
+    "differentiation": "5 = distinctive evidence-backed design point worth comparative investigation; 1 = table stakes or unlikely to differentiate. Higher is better; not a verified competitive claim.",
+    "leverage": "5 = unlocks many other roadmap capabilities; 1 = isolated. Higher is better.",
+    "complexity": "5 = highest implementation and maintenance complexity; 1 = lowest. Higher is worse.",
+    "cost": "5 = highest research/engineering cost; 1 = lowest. Higher is worse.",
+    "risk": "5 = highest correctness, evidence-integrity or contract risk; 1 = lowest. Higher is worse."
+  },
+  "enums": {
+    "baseline_status": [
+      "verified",
+      "partial",
+      "proposed",
+      "deferred",
+      "unsupported"
+    ],
+    "disposition": [
+      "near_term",
+      "conditional",
+      "research_track",
+      "deferred",
+      "abandoned"
+    ],
+    "track": [
+      "core",
+      "conditional-compiler-intelligence",
+      "research",
+      "deferred",
+      "abandoned"
+    ]
+  },
+  "foundations": [
+    {
+      "id": "FND-PUBLICATION",
+      "title": "Atomic publication, run identity, source state and freshness contracts",
+      "baseline_status": "verified",
+      "evidence": [
+        "src/Andirit/CodeFreshness.cs",
+        "src/Andirit/CodeIndexingLifecycle.cs",
+        "ROADMAP.md"
+      ],
+      "note": "Atomic publication and freshness checks are documented and source-verified at the baseline; this commission ran no build or tests."
+    },
+    {
+      "id": "FND-SNAPSHOT",
+      "title": "Integrity-checked publication snapshot export/import",
+      "baseline_status": "verified",
+      "evidence": [
+        "src/Andirit/CodePublicationSnapshot.cs",
+        "ROADMAP.md"
+      ],
+      "note": "CodePublicationSnapshot exists on main; ROADMAP records Tier C snapshot export/import as landed on the provider branch and merged."
+    },
+    {
+      "id": "FND-CSHARP-ROSLYN",
+      "title": "C# Roslyn semantic extraction (calls, references, heritage, imports, coverage, diagnostics internals)",
+      "baseline_status": "verified",
+      "evidence": [
+        "src/Andirit.CSharp/CSharpCodeGraphPlugin.cs",
+        "src/Andirit.CSharp/CSharpProjectDiscovery.cs",
+        "docs/milestone-7.5-execution-plan.md"
+      ],
+      "note": "Source-verified Roslyn extraction and coverage; project.assets.json currency work landed on main but is not an evaluated dependency query API."
+    },
+    {
+      "id": "FND-CI1A-STAGE2",
+      "title": "CI-1A accepted occurrence foundation (Stage 2 and Stage 2.6 S6.3, with qualifications)",
+      "baseline_status": "partial",
+      "evidence": [
+        "docs/decisions/adr-ci1-01-ci1a-stage2-acceptance-owner-01.md",
+        "docs/reviews/ANDIRIT-CI1A-S2.6-WP-S63-ACCEPT-01.md",
+        "docs/planning/adr-ci1-01-ci1a-impl-01/specification.md"
+      ],
+      "note": "Accepted with qualifications; Stage 6 real-fixture D3 corpus (S6.4 entry) and public Find Usages remain open/unauthorized."
+    },
+    {
+      "id": "FND-EC6D",
+      "title": "EC-6D bounded TypeScript interface/import binding and structural export facts",
+      "baseline_status": "verified",
+      "evidence": [
+        "docs/decisions/ec6d-owner-02-acceptance.md",
+        "docs/language-support-roadmap.md"
+      ],
+      "note": "Accepted and closed with qualifications; does not provide resolved TS/JS calls or references (CI-2)."
+    },
+    {
+      "id": "FND-STRUCTURAL",
+      "title": "Tree-sitter structural providers (TS/JS, Elixir) and experimental bounded Verse frontend",
+      "baseline_status": "verified",
+      "evidence": [
+        "src/Andirit.TreeSitter",
+        "src/Andirit.Verse",
+        "docs/language-support-roadmap.md"
+      ],
+      "note": "Structural only where documented; no C/C++/Rust/Zig/Python/Java/Go/Kotlin plugins."
+    },
+    {
+      "id": "FND-STORES",
+      "title": "In-memory and LatticeDb graph stores with conformance/durability coverage",
+      "baseline_status": "verified",
+      "evidence": [
+        "src/Andirit/InMemoryCodeGraphStore.cs",
+        "src/Andirit.LatticeDb",
+        "ROADMAP.md"
+      ],
+      "note": "LatticeDbSharp 0.2.0; single-owner file lock is a documented constraint."
+    },
+    {
+      "id": "FND-MCP",
+      "title": "Andirit MCP stdio server (7 tools) and published tool package",
+      "baseline_status": "partial",
+      "evidence": [
+        "src/Andirit.Mcp.Server",
+        "src/Andirit.Mcp.Tools",
+        "docs/mcp-operational-guide.md",
+        "docs/evidence/ANDIRIT-STRATEGIC-ARCHITECTURE-AND-DEPENDENCY-ORDERED-ROADMAP-01/SAR-D12-mcp-dogfood-report.md"
+      ],
+      "note": "Server exists and was dogfooded, but observed self-hosted freshness/currentness is Stale, tool contract anomalies exist, and version metadata drifts."
+    },
+    {
+      "id": "FND-CAPABILITY",
+      "title": "Capability and coverage reporting (not yet catalog-bound)",
+      "baseline_status": "partial",
+      "evidence": [
+        "docs/language-support-roadmap.md",
+        "docs/languages/improvement-backlog.md"
+      ],
+      "note": "Runtime coverage exists; LI-ALL-01/02 catalog and publication binding do not."
+    },
+    {
+      "id": "FND-REFRESH",
+      "title": "Refresh coordinator and explicit freshness states",
+      "baseline_status": "partial",
+      "evidence": [
+        "src/Andirit",
+        "docs/mcp-operational-guide.md"
+      ],
+      "note": "Refresh vocabulary exists; observed self-hosted MCP state stayed Stale after a no-changes refresh outcome (OPS-01)."
+    }
+  ],
+  "alias_map": {
+    "LI-ECM-07": "CI-2",
+    "LI-ECM-08": "DI-3",
+    "LI-CS-01": "CI-1",
+    "LI-CS-02": "DI-1",
+    "LI-CS-03": "DI-2",
+    "LI-CS-06": "TI-1"
+  },
+  "counts": {
+    "total_entries": 77,
+    "canonical_scored": 71,
+    "alias_entries": 6,
+    "core_canonical": 53,
+    "conditional_compiler_intelligence": 4,
+    "research_track": 6,
+    "deferred": 5,
+    "abandoned": 3
+  },
+  "features": [
+    {
+      "id": "CI-1",
+      "title": "Public Find Usages and change impact for C#",
+      "family": "B",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "partial",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 1,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Expose bounded, occurrence-level C# Find Usages with classified call/read/write/reference/override locations and change-impact explanation over the CI-1A occurrence foundation.",
+      "source_refs": [
+        "docs/agent-code-intelligence-roadmap.md",
+        "docs/languages/improvement-backlog.md",
+        "docs/reviews/ANDIRIT-CI1A-S2.6-WP-S63-ACCEPT-01.md",
+        "docs/decisions/adr-ci1-01-ci1a-stage2-acceptance-owner-01.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 5,
+          "rationale": "Answers the canonical who-uses-this question for coding agents."
+        },
+        "adoption": {
+          "score": 5,
+          "rationale": "Broad everyday C# navigation and impact use."
+        },
+        "differentiation": {
+          "score": 4,
+          "rationale": "Occurrence-level honest impact is a plausible differentiator."
+        },
+        "leverage": {
+          "score": 5,
+          "rationale": "Unlocks refactoring preflight, test impact and corrective workflows."
+        },
+        "complexity": {
+          "score": 4,
+          "rationale": "Stage 2 occurrence foundation exists but Stage 6 and public surface remain."
+        },
+        "cost": {
+          "score": 4,
+          "rationale": "Requires separately authorized Stage 6 closure plus public query work."
+        },
+        "risk": {
+          "score": 4,
+          "rationale": "Occurrence completeness, truncation and semantic-context invalidation are correctness-sensitive."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [
+        "SG-01"
+      ],
+      "soft_dependencies": [
+        "OPS-01"
+      ],
+      "sequencing": "After SG-01 closes the Stage 6 evidence path; before RF-1 and AIC-02/AIC-03.",
+      "research_prerequisites": [
+        "Separate owner authorization for Stage 6 and public Find Usages (WP-S24-3 remains unauthorized)."
+      ],
+      "alternatives": [
+        "Backlog aliases LI-CS-01; do not duplicate delivery."
+      ],
+      "parallelism": "Parallel with DI-1 on the same C# semantic foundation, but share Roslyn/context changes through one reviewer.",
+      "notes": "Baseline is partial: internal occurrence foundation accepted with qualifications; no public Find Usages surface exists. Canonical for LI-CS-01."
+    },
+    {
+      "id": "DI-1",
+      "title": "NuGet declared-versus-evaluated dependency intelligence",
+      "family": "B",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "partial",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 1,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Distinguish declared PackageReference/central-version inputs from trusted project.assets.json and lock evidence, with per-project/TFM/RID resolved versions and inclusion paths.",
+      "source_refs": [
+        "docs/agent-code-intelligence-roadmap.md",
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 5,
+          "rationale": "Answers which package version resolves and why in a real solution."
+        },
+        "adoption": {
+          "score": 5,
+          "rationale": "NuGet dependency provenance is a frequent agent and engineering question."
+        },
+        "differentiation": {
+          "score": 4,
+          "rationale": "Verified restore provenance with honest unknowns is a credible differentiator."
+        },
+        "leverage": {
+          "score": 4,
+          "rationale": "Feeds DI-2, DI-4 and package-consumer queries."
+        },
+        "complexity": {
+          "score": 4,
+          "rationale": "Partial assets currency work landed but full evaluated graph and query surface do not exist."
+        },
+        "cost": {
+          "score": 3,
+          "rationale": "Extends existing C# Roslyn and assets parsing rather than a new provider."
+        },
+        "risk": {
+          "score": 4,
+          "rationale": "Assets staleness, TFM/RID context and path attribution must fail closed."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [],
+      "soft_dependencies": [
+        "OPS-01"
+      ],
+      "sequencing": "Baseline-dependency slice in Wave 1; DI-2 and DI-4 depend on it.",
+      "research_prerequisites": [
+        "Consumer scenario and local restore-artifact policy remain to be scoped."
+      ],
+      "alternatives": [
+        "Backlog alias LI-CS-02; cannot be satisfied by syntax-only PackageReference nodes."
+      ],
+      "parallelism": "Parallel with CI-1 because both extend the existing C# project model.",
+      "notes": "Baseline partial: PackageReference syntax nodes and project.assets.json currency diagnostics exist; evaluated dependency graph is not exposed. Canonical for LI-CS-02."
+    },
+    {
+      "id": "DI-2",
+      "title": "External .NET API metadata joined to source usages",
+      "family": "B",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "proposed",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 2,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Read local assembly public metadata and connect source references to member/type, assembly and package ownership without indexing third-party implementation source.",
+      "source_refs": [
+        "docs/agent-code-intelligence-roadmap.md",
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Explains which third-party APIs a codebase actually uses."
+        },
+        "adoption": {
+          "score": 4,
+          "rationale": "Common in large .NET solutions with binary dependencies."
+        },
+        "differentiation": {
+          "score": 4,
+          "rationale": "Usage-to-package binding without vendor source is valuable and evidence-heavy."
+        },
+        "leverage": {
+          "score": 4,
+          "rationale": "Enables DI-4 upgrade impact and LTI-04 evidenced federation."
+        },
+        "complexity": {
+          "score": 5,
+          "rationale": "Assembly metadata, ambiguity preservation and artifact cache are substantial."
+        },
+        "cost": {
+          "score": 4,
+          "rationale": "Requires careful artifact identity, loading isolation and mapping rules."
+        },
+        "risk": {
+          "score": 5,
+          "rationale": "Wrong assembly-to-package attribution directly creates false facts."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [
+        "DI-1"
+      ],
+      "soft_dependencies": [
+        "SG-04"
+      ],
+      "sequencing": "After DI-1 establishes resolved package identity.",
+      "research_prerequisites": [
+        "Local metadata loading boundary and package-to-assembly mapping policy."
+      ],
+      "alternatives": [
+        "Backlog alias LI-CS-03."
+      ],
+      "parallelism": "Can proceed independently of CI-1 once DI-1 identity exists.",
+      "notes": "No implementation at baseline; analysis-context references only."
+    },
+    {
+      "id": "CI-2",
+      "title": "Resolved TypeScript/JavaScript calls and references",
+      "family": "E",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "proposed",
+      "disposition": "conditional",
+      "track": "core",
+      "wave": 4,
+      "wave_rationale": "Depends on the ECMAScript identity decision and research gate; later than managed depth.",
+      "alias_of": null,
+      "summary": "Add bounded, fail-closed resolved calls and references for named imports/exports and ordinary invocation forms after accepted EC-6D symbol/import binding.",
+      "source_refs": [
+        "docs/agent-code-intelligence-roadmap.md",
+        "docs/languages/improvement-backlog.md",
+        "docs/language-support-roadmap.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 5,
+          "rationale": "Closes the largest TS/JS semantic gap for agent questions."
+        },
+        "adoption": {
+          "score": 5,
+          "rationale": "TS/JS workloads are mainstream and frequently requested."
+        },
+        "differentiation": {
+          "score": 4,
+          "rationale": "Witness-backed resolved TS/JS answers could differentiate if provider feasibility holds."
+        },
+        "leverage": {
+          "score": 5,
+          "rationale": "Unlocks DI-3, RF-1 and test-impact coverage for TS/JS."
+        },
+        "complexity": {
+          "score": 5,
+          "rationale": "Requires a language-aware analysis context and shadowing/re-export semantics."
+        },
+        "cost": {
+          "score": 5,
+          "rationale": "High research and implementation cost; provider undecided."
+        },
+        "risk": {
+          "score": 5,
+          "rationale": "Name-only or overconfident edges would violate evidence law."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [
+        "LI-ECM-04"
+      ],
+      "soft_dependencies": [
+        "LI-ECM-06"
+      ],
+      "sequencing": "After LI-ECM-04 identity policy and positive provider-feasibility evidence.",
+      "research_prerequisites": [
+        "R-COMP-01 competitive/technical landscape input; provider feasibility study (no provider selected)."
+      ],
+      "alternatives": [
+        "Backlog alias LI-ECM-07; keep invokes-name structural facts as honest fallback."
+      ],
+      "parallelism": "Parallel with native structural work; do not block C#/interop waves on it.",
+      "notes": "Conditional track: schedule only if provider feasibility is established. Canonical for LI-ECM-07."
+    },
+    {
+      "id": "RF-1",
+      "title": "Read-only refactoring preflight and graph verification",
+      "family": "B",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "proposed",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 3,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Provide read-only rename/move/delete/signature preflight and before/after publication comparison without mutating source or claiming safety from an empty result.",
+      "source_refs": [
+        "docs/agent-code-intelligence-roadmap.md",
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 5,
+          "rationale": "High-value pre-edit safety question for agents."
+        },
+        "adoption": {
+          "score": 4,
+          "rationale": "Frequent for C# refactoring workflows."
+        },
+        "differentiation": {
+          "score": 4,
+          "rationale": "Evidence-bound preflight/verification is a credible differentiator."
+        },
+        "leverage": {
+          "score": 4,
+          "rationale": "Reuses CI-1 occurrences and SG-04 graph deltas."
+        },
+        "complexity": {
+          "score": 4,
+          "rationale": "Design is broad; scope must stay bounded and read-only."
+        },
+        "cost": {
+          "score": 4,
+          "rationale": "Multiple change kinds and conflict classes."
+        },
+        "risk": {
+          "score": 4,
+          "rationale": "False safety impressions are a serious contract risk."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [
+        "CI-1",
+        "SG-04"
+      ],
+      "soft_dependencies": [
+        "DI-1",
+        "SG-02"
+      ],
+      "sequencing": "After public occurrences and bounded graph delta exist.",
+      "research_prerequisites": [
+        "Consumer scenario and declared change-kind contract."
+      ],
+      "alternatives": [
+        "Keep CompareCodeGraph as a separate primitive if full preflight is too broad."
+      ],
+      "parallelism": "Can share SG-04 with workspace experiment.",
+      "notes": "Roadmap marks publication comparison as separate primitive; preflight itself is unimplemented."
+    },
+    {
+      "id": "TI-1",
+      "title": "Candidate test impact beyond the narrow exercised-by relation",
+      "family": "B",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "partial",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 2,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Separate proven exercised-by relations from candidate test relevance and unknown areas for a declared change.",
+      "source_refs": [
+        "docs/agent-code-intelligence-roadmap.md",
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 5,
+          "rationale": "Directly answers which tests to run for a change."
+        },
+        "adoption": {
+          "score": 5,
+          "rationale": "Everyday agent test-selection need."
+        },
+        "differentiation": {
+          "score": 3,
+          "rationale": "Mostly expected table stakes; honesty separation is valuable."
+        },
+        "leverage": {
+          "score": 4,
+          "rationale": "Consumes CI-1 occurrences and DI-1/DI-2 context."
+        },
+        "complexity": {
+          "score": 3,
+          "rationale": "Narrow exercised-by proof exists; candidate heuristics must stay separate."
+        },
+        "cost": {
+          "score": 3,
+          "rationale": "Extends existing test-method metadata and impact queries."
+        },
+        "risk": {
+          "score": 4,
+          "rationale": "Inferred test relevance can be mistaken for proof."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [
+        "CI-1"
+      ],
+      "soft_dependencies": [
+        "DI-1"
+      ],
+      "sequencing": "After CI-1 public occurrences; can refine exercised-by in parallel with DI-1.",
+      "research_prerequisites": [],
+      "alternatives": [
+        "Backlog alias LI-CS-06."
+      ],
+      "parallelism": "Parallel with DI-2 after CI-1.",
+      "notes": "Baseline partial: allowlisted test-method property and narrow exercised-by edges exist. Canonical for LI-CS-06."
+    },
+    {
+      "id": "DI-3",
+      "title": "npm and workspace dependency intelligence",
+      "family": "E",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "proposed",
+      "disposition": "conditional",
+      "track": "core",
+      "wave": 5,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Separate written package.json declarations from lockfile/workspace resolution and actual module binding per package manager policy.",
+      "source_refs": [
+        "docs/agent-code-intelligence-roadmap.md",
+        "docs/languages/improvement-backlog.md",
+        "docs/language-support-roadmap.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Answers why an npm module is installed and where it is used."
+        },
+        "adoption": {
+          "score": 4,
+          "rationale": "Important for TS/JS repositories."
+        },
+        "differentiation": {
+          "score": 3,
+          "rationale": "Package intelligence is common; local evidence separation matters."
+        },
+        "leverage": {
+          "score": 3,
+          "rationale": "Feeds TS/JS upgrade impact and module attribution."
+        },
+        "complexity": {
+          "score": 5,
+          "rationale": "Multiple package managers, workspaces and lockfile policies."
+        },
+        "cost": {
+          "score": 4,
+          "rationale": "Per-manager semantics and fixtures are costly."
+        },
+        "risk": {
+          "score": 4,
+          "rationale": "Lockfile drift and workspace linking can misattribute packages."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [
+        "CI-2",
+        "LI-ECM-04"
+      ],
+      "soft_dependencies": [],
+      "sequencing": "After CI-2 resolved binding and ECMAScript identity policy.",
+      "research_prerequisites": [
+        "Per-package-manager policy selection and workspace-resolution semantics."
+      ],
+      "alternatives": [
+        "Backlog alias LI-ECM-08."
+      ],
+      "parallelism": "Can proceed independently after CI-2; does not gate managed .NET work.",
+      "notes": "Baseline has no package.json/lockfile intelligence. Canonical for LI-ECM-08."
+    },
+    {
+      "id": "DI-4",
+      "title": "Dependency upgrade impact analysis",
+      "family": "B",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "proposed",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 3,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Compare local API usage against old and new external API surfaces to list potentially affected usages with explicit static-compatibility limits.",
+      "source_refs": [
+        "docs/agent-code-intelligence-roadmap.md",
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Helpful for .NET package upgrade planning."
+        },
+        "adoption": {
+          "score": 3,
+          "rationale": "Periodic but high-stakes engineering activity."
+        },
+        "differentiation": {
+          "score": 4,
+          "rationale": "Evidence-bound join of source usages and package APIs is a plausible differentiator."
+        },
+        "leverage": {
+          "score": 3,
+          "rationale": "Depends on and exercises DI-1 and DI-2."
+        },
+        "complexity": {
+          "score": 4,
+          "rationale": "Version-context comparison and API-surface diffing are substantial."
+        },
+        "cost": {
+          "score": 4,
+          "rationale": "Requires old/new metadata context and careful compatibility boundaries."
+        },
+        "risk": {
+          "score": 5,
+          "rationale": "Static compatibility must never be presented as runtime behavioral safety."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [
+        "DI-1",
+        "DI-2"
+      ],
+      "soft_dependencies": [
+        "RF-1"
+      ],
+      "sequencing": "After DI-1 and DI-2 on managed .NET; TS/JS equivalent waits on DI-3.",
+      "research_prerequisites": [
+        "Explicit old/new analysis-context contract."
+      ],
+      "alternatives": [
+        "Start with a read-only query over two pinned metadata contexts."
+      ],
+      "parallelism": "Parallel with RF-1; shares graph-delta concepts.",
+      "notes": "No implementation at baseline; DI-4 for JS is deferred behind DI-3."
+    },
+    {
+      "id": "DF-1",
+      "title": "Bounded data-flow and value-origin queries",
+      "family": "B",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "proposed",
+      "disposition": "deferred",
+      "track": "deferred",
+      "wave": null,
+      "wave_rationale": "No current consumer evidence and high semantic risk; defer.",
+      "alias_of": null,
+      "summary": "Introduce explicitly bounded intraprocedural value-origin queries only when consumer evidence justifies the semantic cost and honesty limits.",
+      "source_refs": [
+        "docs/agent-code-intelligence-roadmap.md",
+        "docs/planning/adr-ci1-01-ci1a-impl-01/specification.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Valuable for some debugging and change-impact questions."
+        },
+        "adoption": {
+          "score": 3,
+          "rationale": "Useful but less universal than usages/dependencies."
+        },
+        "differentiation": {
+          "score": 3,
+          "rationale": "Potential differentiator only if evidence labels remain honest."
+        },
+        "leverage": {
+          "score": 3,
+          "rationale": "Could enrich corrective context later."
+        },
+        "complexity": {
+          "score": 5,
+          "rationale": "Data flow analysis is semantically deep and easy to overclaim."
+        },
+        "cost": {
+          "score": 5,
+          "rationale": "High research and implementation cost."
+        },
+        "risk": {
+          "score": 5,
+          "rationale": "Whole-program or unsound inference risk is very high."
+        }
+      },
+      "confidence": "low",
+      "hard_dependencies": [],
+      "soft_dependencies": [
+        "CI-1",
+        "LI-CS-05"
+      ],
+      "sequencing": "Deferred; revisit only with a concrete consumer question and bounded contract.",
+      "research_prerequisites": [
+        "Consumer evidence and bounded value-origin contract study."
+      ],
+      "alternatives": [
+        "Keep returning dependency paths and signatures without data-flow claims."
+      ],
+      "parallelism": "Not scheduled in Waves 0-6.",
+      "notes": "Deferred. Naming collision alert: CI-1A residual-risk labels also use DF-1..DF-8; cite those as CI1A-DF-* to avoid confusing them with this agent-roadmap candidate."
+    },
+    {
+      "id": "LI-ELX-01",
+      "title": "Elixir struct declarations and fields",
+      "family": "E",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "proposed",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 4,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Emit defstruct declarations with field containment and written enforce_keys metadata using an explicit type-plus-discriminator or property mapping.",
+      "source_refs": [
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Answers which fields an Elixir struct has."
+        },
+        "adoption": {
+          "score": 3,
+          "rationale": "Useful for existing Elixir consumers."
+        },
+        "differentiation": {
+          "score": 2,
+          "rationale": "Struct awareness is table stakes in Elixir tooling."
+        },
+        "leverage": {
+          "score": 2,
+          "rationale": "Localized structural improvement."
+        },
+        "complexity": {
+          "score": 1,
+          "rationale": "Low complexity with existing tree-sitter provider."
+        },
+        "cost": {
+          "score": 1,
+          "rationale": "Small fixtures and mapping decision."
+        },
+        "risk": {
+          "score": 1,
+          "rationale": "Low risk; deterministic syntax."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [],
+      "soft_dependencies": [],
+      "sequencing": "Elixir Tier 1 low-risk item in Wave 4.",
+      "research_prerequisites": [],
+      "alternatives": [],
+      "parallelism": "Parallel with other Elixir Tier 1 items.",
+      "notes": "Backlog says mapping decision needed for type+discriminator vs bounded property."
+    },
+    {
+      "id": "LI-ELX-02",
+      "title": "Elixir typespecs and type-alias declarations",
+      "family": "E",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "proposed",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 4,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Extract @type/@opaque declarations and retain @spec/@callback written signatures as structural facts without fabricated target binding.",
+      "source_refs": [
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 3,
+          "rationale": "Improves contract discovery in Elixir."
+        },
+        "adoption": {
+          "score": 2,
+          "rationale": "Narrower than struct/field navigation."
+        },
+        "differentiation": {
+          "score": 2,
+          "rationale": "Expected language coverage, not a differentiator."
+        },
+        "leverage": {
+          "score": 2,
+          "rationale": "Supports later type navigation."
+        },
+        "complexity": {
+          "score": 3,
+          "rationale": "Property design for written vs structured typespec text."
+        },
+        "cost": {
+          "score": 2,
+          "rationale": "Moderate fixture surface."
+        },
+        "risk": {
+          "score": 2,
+          "rationale": "Must avoid invented semantic targets."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [],
+      "soft_dependencies": [],
+      "sequencing": "Wave 4 Elixir modernization after LI-ELX-01.",
+      "research_prerequisites": [],
+      "alternatives": [],
+      "parallelism": "Parallel with LI-ELX-03/04/05.",
+      "notes": ""
+    },
+    {
+      "id": "LI-ELX-03",
+      "title": "Elixir protocol implementations",
+      "family": "E",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "partial",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 4,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Emit defimpl blocks and declared protocol-implementation associations; defprotocol already maps to type.",
+      "source_refs": [
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Answers which modules implement a protocol."
+        },
+        "adoption": {
+          "score": 3,
+          "rationale": "Common Elixir comprehension question."
+        },
+        "differentiation": {
+          "score": 2,
+          "rationale": "Protocol graphs are expected by semantic tools."
+        },
+        "leverage": {
+          "score": 2,
+          "rationale": "Enriches protocol relationships only."
+        },
+        "complexity": {
+          "score": 2,
+          "rationale": "Mapping decision and same-file/cross-file ambiguity handling."
+        },
+        "cost": {
+          "score": 2,
+          "rationale": "Moderate fixture work."
+        },
+        "risk": {
+          "score": 2,
+          "rationale": "Ambiguous module names must stay unbound."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [],
+      "soft_dependencies": [],
+      "sequencing": "Wave 4 Elixir Tier 1.",
+      "research_prerequisites": [],
+      "alternatives": [],
+      "parallelism": "Parallel with LI-ELX-01/02/04.",
+      "notes": "Baseline partial: defprotocol maps to type; defimpl is unmapped."
+    },
+    {
+      "id": "LI-ELX-04",
+      "title": "Elixir behaviour declarations",
+      "family": "E",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "proposed",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 4,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Record @behaviour module targets as declared depends-on relationships from the declaring module.",
+      "source_refs": [
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Useful when entering GenServer/Agent codebases."
+        },
+        "adoption": {
+          "score": 3,
+          "rationale": "Common framework-wiring question."
+        },
+        "differentiation": {
+          "score": 2,
+          "rationale": "Expected language detail."
+        },
+        "leverage": {
+          "score": 2,
+          "rationale": "Prerequisite for LI-ELX-08."
+        },
+        "complexity": {
+          "score": 1,
+          "rationale": "Low complexity."
+        },
+        "cost": {
+          "score": 1,
+          "rationale": "Small fixture set."
+        },
+        "risk": {
+          "score": 1,
+          "rationale": "Low risk; declared attributes only."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [],
+      "soft_dependencies": [],
+      "sequencing": "Wave 4 Elixir Tier 1.",
+      "research_prerequisites": [],
+      "alternatives": [],
+      "parallelism": "Parallel with other low Elixir items.",
+      "notes": ""
+    },
+    {
+      "id": "LI-ELX-05",
+      "title": "Elixir within-file alias expansion",
+      "family": "E",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "partial",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 4,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Expand within-file alias spellings to qualified module names as structural facts (first segment only), never semantic binding.",
+      "source_refs": [
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 3,
+          "rationale": "Lets agents follow short module names."
+        },
+        "adoption": {
+          "score": 3,
+          "rationale": "Common Elixir navigation friction."
+        },
+        "differentiation": {
+          "score": 2,
+          "rationale": "Standard IDE-like capability."
+        },
+        "leverage": {
+          "score": 2,
+          "rationale": "Improves downstream Elixir queries."
+        },
+        "complexity": {
+          "score": 3,
+          "rationale": "Identity convention and shadowing boundaries."
+        },
+        "cost": {
+          "score": 2,
+          "rationale": "Moderate fixtures."
+        },
+        "risk": {
+          "score": 2,
+          "rationale": "Must not expand outside the file."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [],
+      "soft_dependencies": [],
+      "sequencing": "Wave 4 Elixir Tier 1; after or beside LI-ELX-04.",
+      "research_prerequisites": [],
+      "alternatives": [],
+      "parallelism": "Parallel with LI-ELX-01/02/03.",
+      "notes": "Baseline partial: alias/import/require/use targets observed but not expanded."
+    },
+    {
+      "id": "LI-ELX-06",
+      "title": "Elixir mix.exs project metadata",
+      "family": "E",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "proposed",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 4,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Extract mix.exs project name, deps and paths as bounded structural facts without running Mix.",
+      "source_refs": [
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Answers project dependency questions without running Mix."
+        },
+        "adoption": {
+          "score": 3,
+          "rationale": "Important for Elixir project onboarding."
+        },
+        "differentiation": {
+          "score": 2,
+          "rationale": "Build-file awareness is standard in dependency tooling."
+        },
+        "leverage": {
+          "score": 3,
+          "rationale": "Enables future Elixir dependency queries."
+        },
+        "complexity": {
+          "score": 3,
+          "rationale": "Needs a project-model design parallel to C#."
+        },
+        "cost": {
+          "score": 2,
+          "rationale": "Moderate parsing/fixture work."
+        },
+        "risk": {
+          "score": 2,
+          "rationale": "Unparsable files must yield honest coverage."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [],
+      "soft_dependencies": [],
+      "sequencing": "Wave 4 Elixir Tier 1.",
+      "research_prerequisites": [
+        "Project-model design for Elixir."
+      ],
+      "alternatives": [],
+      "parallelism": "Parallel with other Elixir items.",
+      "notes": ""
+    },
+    {
+      "id": "LI-ELX-07",
+      "title": "Elixir pipeline invocation observations",
+      "family": "E",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "proposed",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 4,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Recognise |> chains as invocation-name observations joined by pipeline position without claiming resolved callee.",
+      "source_refs": [
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Reflects idiomatic Elixir code."
+        },
+        "adoption": {
+          "score": 3,
+          "rationale": "Useful for everyday Elixir reading."
+        },
+        "differentiation": {
+          "score": 2,
+          "rationale": "Language-specific value, not broad differentiation."
+        },
+        "leverage": {
+          "score": 2,
+          "rationale": "Improves call-site discovery structurally."
+        },
+        "complexity": {
+          "score": 3,
+          "rationale": "Grammar-shape survey and capture forms."
+        },
+        "cost": {
+          "score": 2,
+          "rationale": "Moderate fixture work."
+        },
+        "risk": {
+          "score": 2,
+          "rationale": "Avoid resolved-callee claims."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [],
+      "soft_dependencies": [],
+      "sequencing": "Wave 4 Elixir Tier 1 after a small grammar-shape survey.",
+      "research_prerequisites": [
+        "Grammar-shape survey for capture forms (backlog marks feasibility investigation required)."
+      ],
+      "alternatives": [],
+      "parallelism": "Parallel with LI-ELX-01/02/03/04/05/06.",
+      "notes": ""
+    },
+    {
+      "id": "LI-ELX-08",
+      "title": "Bounded OTP supervision and framework architecture facts",
+      "family": "E",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "proposed",
+      "disposition": "deferred",
+      "track": "deferred",
+      "wave": null,
+      "wave_rationale": "Deferred: high cost, unproven consumer demand, heuristic risk.",
+      "alias_of": null,
+      "summary": "Produce bounded OTP supervision-tree/application/behaviour-callback facts plus a separately scoped Phoenix/Ecto pattern inventory.",
+      "source_refs": [
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 3,
+          "rationale": "Could help understand OTP application structure."
+        },
+        "adoption": {
+          "score": 2,
+          "rationale": "High value only for OTP-heavy consumers."
+        },
+        "differentiation": {
+          "score": 2,
+          "rationale": "Framework intelligence is a common theme, not unique."
+        },
+        "leverage": {
+          "score": 2,
+          "rationale": "Localized to Elixir architecture."
+        },
+        "complexity": {
+          "score": 5,
+          "rationale": "High complexity and scope risk."
+        },
+        "cost": {
+          "score": 4,
+          "rationale": "Expensive with unproven demand."
+        },
+        "risk": {
+          "score": 4,
+          "rationale": "Heuristic framework patterns risk overclaiming."
+        }
+      },
+      "confidence": "low",
+      "hard_dependencies": [],
+      "soft_dependencies": [
+        "LI-ELX-04"
+      ],
+      "sequencing": "Deferred pending consumer demand and scope/provider study.",
+      "research_prerequisites": [
+        "Scope and provider selection study; depends on behaviour facts."
+      ],
+      "alternatives": [
+        "Keep declared behaviour links only."
+      ],
+      "parallelism": "Not scheduled.",
+      "notes": ""
+    },
+    {
+      "id": "LI-ECM-01",
+      "title": "ECMAScript enum member declarations",
+      "family": "E",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "proposed",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 3,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Emit identifier-named enum members with containment and written values, skipping computed names.",
+      "source_refs": [
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 3,
+          "rationale": "Enum member lookup and impact in TS."
+        },
+        "adoption": {
+          "score": 4,
+          "rationale": "Standard expected TS navigation."
+        },
+        "differentiation": {
+          "score": 1,
+          "rationale": "Table stakes; low differentiation."
+        },
+        "leverage": {
+          "score": 1,
+          "rationale": "Localized to TS/JS structurals."
+        },
+        "complexity": {
+          "score": 1,
+          "rationale": "Low complexity; member handler missing."
+        },
+        "cost": {
+          "score": 1,
+          "rationale": "Small fixtures."
+        },
+        "risk": {
+          "score": 1,
+          "rationale": "Deterministic syntax; low risk."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [],
+      "soft_dependencies": [],
+      "sequencing": "Wave 3 ECMAScript member completion, parallel to managed work.",
+      "research_prerequisites": [],
+      "alternatives": [],
+      "parallelism": "Independent of C# waves.",
+      "notes": ""
+    },
+    {
+      "id": "LI-ECM-02",
+      "title": "ECMAScript parameter declarations",
+      "family": "E",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "proposed",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 3,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Emit named parameters with position, owner and written defaults; skip destructuring/rest until rules exist.",
+      "source_refs": [
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Signature navigation and arity questions."
+        },
+        "adoption": {
+          "score": 4,
+          "rationale": "Common TS/JS agent need."
+        },
+        "differentiation": {
+          "score": 1,
+          "rationale": "Table stakes."
+        },
+        "leverage": {
+          "score": 2,
+          "rationale": "Prerequisite for generic parameter identity."
+        },
+        "complexity": {
+          "score": 2,
+          "rationale": "Identity convention plus exclusions."
+        },
+        "cost": {
+          "score": 2,
+          "rationale": "Moderate fixtures."
+        },
+        "risk": {
+          "score": 2,
+          "rationale": "Destructuring/rest forms must be honestly excluded."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [],
+      "soft_dependencies": [],
+      "sequencing": "Wave 3; prerequisite for LI-ECM-03.",
+      "research_prerequisites": [],
+      "alternatives": [],
+      "parallelism": "Parallel with LI-ECM-01/05/09.",
+      "notes": ""
+    },
+    {
+      "id": "LI-ECM-03",
+      "title": "ECMAScript generic parameter declarations",
+      "family": "E",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "proposed",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 4,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Emit type-parameter declarations with written constraints and no instantiation claims.",
+      "source_refs": [
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 3,
+          "rationale": "Generic API comprehension."
+        },
+        "adoption": {
+          "score": 3,
+          "rationale": "Useful in typed TypeScript."
+        },
+        "differentiation": {
+          "score": 1,
+          "rationale": "Customary language support."
+        },
+        "leverage": {
+          "score": 2,
+          "rationale": "Enriches signature view."
+        },
+        "complexity": {
+          "score": 2,
+          "rationale": "Depends on parameter identity conventions."
+        },
+        "cost": {
+          "score": 2,
+          "rationale": "Constraint and shadowing fixtures."
+        },
+        "risk": {
+          "score": 2,
+          "rationale": "Must not guess specialisation."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [
+        "LI-ECM-02"
+      ],
+      "soft_dependencies": [],
+      "sequencing": "Wave 4 after LI-ECM-02 identity conventions.",
+      "research_prerequisites": [],
+      "alternatives": [],
+      "parallelism": "Parallel with other ECMAScript structural items.",
+      "notes": ""
+    },
+    {
+      "id": "LI-ECM-04",
+      "title": "ECMAScript module-scoped declaration identity and merging policy",
+      "family": "E",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "proposed",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 2,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Decide and document module-scoped identities for top-level declarations plus verified same-file/same-module merging rules, with profile revision bump.",
+      "source_refs": [
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Deterministic lookup in real multi-file TypeScript."
+        },
+        "adoption": {
+          "score": 4,
+          "rationale": "Foundational for TS/JS queries."
+        },
+        "differentiation": {
+          "score": 2,
+          "rationale": "Identity precision is foundational rather than user-visible."
+        },
+        "leverage": {
+          "score": 5,
+          "rationale": "Unlocks CI-2, LI-ECM-06 and LI-ECM-10."
+        },
+        "complexity": {
+          "score": 4,
+          "rationale": "High complexity identity-policy revision."
+        },
+        "cost": {
+          "score": 3,
+          "rationale": "Needs collision matrices and review."
+        },
+        "risk": {
+          "score": 4,
+          "rationale": "Wrong merging rules corrupt symbol identity."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [],
+      "soft_dependencies": [],
+      "sequencing": "Wave 2 identity/contract decision before CI-2, LI-ECM-06 or LI-ECM-10.",
+      "research_prerequisites": [
+        "Identity semantics ratification through the existing identity document."
+      ],
+      "alternatives": [
+        "Keep current name-based forms with explicit no-identity contract as fallback."
+      ],
+      "parallelism": "Runs in parallel with managed .NET Wave 2 work.",
+      "notes": "Research-gated: identity semantics ratification required before scheduling implementation."
+    },
+    {
+      "id": "LI-ECM-05",
+      "title": "ECMAScript decorator observations",
+      "family": "E",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "proposed",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 3,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Record bounded decorator observations (written names and targets) as Structural facts via the existing attributes convention.",
+      "source_refs": [
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 3,
+          "rationale": "Framework wiring discovery in Angular/Nest-style code."
+        },
+        "adoption": {
+          "score": 3,
+          "rationale": "Useful for TS framework repositories."
+        },
+        "differentiation": {
+          "score": 1,
+          "rationale": "Customary TS support."
+        },
+        "leverage": {
+          "score": 1,
+          "rationale": "Localized structural capability."
+        },
+        "complexity": {
+          "score": 2,
+          "rationale": "Property design and decorator-factory handling."
+        },
+        "cost": {
+          "score": 2,
+          "rationale": "Moderate fixtures."
+        },
+        "risk": {
+          "score": 2,
+          "rationale": "Alias and dynamic forms must remain negative."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [],
+      "soft_dependencies": [],
+      "sequencing": "Wave 3 ECMAScript member completion.",
+      "research_prerequisites": [],
+      "alternatives": [],
+      "parallelism": "Parallel with LI-ECM-01/02/09.",
+      "notes": ""
+    },
+    {
+      "id": "LI-ECM-06",
+      "title": "Widened bounded TypeScript interface-binding join",
+      "family": "E",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "partial",
+      "disposition": "conditional",
+      "track": "core",
+      "wave": 4,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Extend EC-6D binding with re-export closure, occurrence attribution reasons and wider import forms as owner-scoped extensions with new fixtures.",
+      "source_refs": [
+        "docs/languages/improvement-backlog.md",
+        "docs/language-support-roadmap.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Stronger who-implements/imports-this-interface answers."
+        },
+        "adoption": {
+          "score": 4,
+          "rationale": "Relevant to real multi-hop TypeScript codebases."
+        },
+        "differentiation": {
+          "score": 4,
+          "rationale": "Witness-backed bounded joins are a distinct honest-evidence design point."
+        },
+        "leverage": {
+          "score": 3,
+          "rationale": "Extends EC-6D foundation and feeds CI-2."
+        },
+        "complexity": {
+          "score": 4,
+          "rationale": "Re-export closure and attribution vocabulary changes."
+        },
+        "cost": {
+          "score": 4,
+          "rationale": "Independent qualification gate and adversarial corpus extension."
+        },
+        "risk": {
+          "score": 4,
+          "rationale": "Closure semantics can overstate imports if widened carelessly."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [
+        "LI-ECM-04"
+      ],
+      "soft_dependencies": [
+        "CI-2"
+      ],
+      "sequencing": "Wave 4 after identity policy; may precede or run beside CI-2.",
+      "research_prerequisites": [
+        "Closure semantics study; new fact vocabulary version decision."
+      ],
+      "alternatives": [
+        "Keep EC-6D one-hop bounded join as accepted baseline."
+      ],
+      "parallelism": "Parallel with CI-2 only if vocabulary changes are coordinated.",
+      "notes": "Baseline partial: one-hop import routes accepted under EC6D-OWNER-02; wider closure excluded."
+    },
+    {
+      "id": "LI-ECM-07",
+      "title": "Resolved TypeScript/JavaScript calls and references (LI alias)",
+      "family": "E",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "proposed",
+      "disposition": "conditional",
+      "track": "core",
+      "wave": 4,
+      "wave_rationale": "",
+      "alias_of": "CI-2",
+      "summary": "Stable backlog identifier for the CI-2 outcome; delivery is tracked once under CI-2.",
+      "source_refs": [
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 5,
+          "rationale": "Same outcome as CI-2."
+        },
+        "adoption": {
+          "score": 5,
+          "rationale": "Same audience as CI-2."
+        },
+        "differentiation": {
+          "score": 4,
+          "rationale": "Same potential as CI-2."
+        },
+        "leverage": {
+          "score": 5,
+          "rationale": "Same leverage as CI-2."
+        },
+        "complexity": {
+          "score": 5,
+          "rationale": "Same provider and binding complexity as CI-2."
+        },
+        "cost": {
+          "score": 5,
+          "rationale": "Same research/implementation cost as CI-2."
+        },
+        "risk": {
+          "score": 5,
+          "rationale": "Same false-edge risk as CI-2."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [],
+      "soft_dependencies": [],
+      "sequencing": "Alias of CI-2; no independent delivery.",
+      "research_prerequisites": [],
+      "alternatives": [],
+      "parallelism": "Tracked with CI-2.",
+      "notes": "Alias entry preserves the stable backlog identifier while avoiding double-counting."
+    },
+    {
+      "id": "LI-ECM-08",
+      "title": "npm and workspace dependency intelligence (LI alias)",
+      "family": "E",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "proposed",
+      "disposition": "conditional",
+      "track": "core",
+      "wave": 5,
+      "wave_rationale": "",
+      "alias_of": "DI-3",
+      "summary": "Stable backlog identifier for the DI-3 outcome; delivery is tracked once under DI-3.",
+      "source_refs": [
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Same outcome as DI-3."
+        },
+        "adoption": {
+          "score": 4,
+          "rationale": "Same audience as DI-3."
+        },
+        "differentiation": {
+          "score": 3,
+          "rationale": "Same potential as DI-3."
+        },
+        "leverage": {
+          "score": 3,
+          "rationale": "Same leverage as DI-3."
+        },
+        "complexity": {
+          "score": 5,
+          "rationale": "Same complexity as DI-3."
+        },
+        "cost": {
+          "score": 4,
+          "rationale": "Same cost as DI-3."
+        },
+        "risk": {
+          "score": 4,
+          "rationale": "Same risk as DI-3."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [],
+      "soft_dependencies": [],
+      "sequencing": "Alias of DI-3; no independent delivery.",
+      "research_prerequisites": [],
+      "alternatives": [],
+      "parallelism": "Tracked with DI-3.",
+      "notes": "Alias entry preserves the stable backlog identifier while avoiding double-counting."
+    },
+    {
+      "id": "LI-ECM-09",
+      "title": "ECMAScript CommonJS export observations",
+      "family": "E",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "proposed",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 3,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Model exports.x and module.exports assignment forms as bounded CommonJS export observations with explicit exclusion of reassignment semantics.",
+      "source_refs": [
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 3,
+          "rationale": "Legacy JavaScript codebase navigation."
+        },
+        "adoption": {
+          "score": 3,
+          "rationale": "Common in Node.js repositories."
+        },
+        "differentiation": {
+          "score": 1,
+          "rationale": "Table stakes for JS support."
+        },
+        "leverage": {
+          "score": 1,
+          "rationale": "Localized to JS export shape."
+        },
+        "complexity": {
+          "score": 2,
+          "rationale": "Export-shape extension."
+        },
+        "cost": {
+          "score": 2,
+          "rationale": "Moderate fixtures."
+        },
+        "risk": {
+          "score": 2,
+          "rationale": "Dynamic/reassigned negatives required."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [],
+      "soft_dependencies": [],
+      "sequencing": "Wave 3 ECMAScript member completion.",
+      "research_prerequisites": [],
+      "alternatives": [],
+      "parallelism": "Parallel with LI-ECM-01/02/05.",
+      "notes": ""
+    },
+    {
+      "id": "LI-ECM-10",
+      "title": "ECMAScript anonymous declaration identity",
+      "family": "E",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "partial",
+      "disposition": "conditional",
+      "track": "core",
+      "wave": 4,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Provide stable anonymous identity or an explicit no-independent-identity contract consistently for anonymous classes/functions and class-expression members.",
+      "source_refs": [
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 3,
+          "rationale": "Callback and body attribution questions."
+        },
+        "adoption": {
+          "score": 3,
+          "rationale": "Common in JavaScript/TypeScript."
+        },
+        "differentiation": {
+          "score": 2,
+          "rationale": "Hard problem; honest contract is valuable."
+        },
+        "leverage": {
+          "score": 2,
+          "rationale": "Supports reliable source-location mapping."
+        },
+        "complexity": {
+          "score": 3,
+          "rationale": "Identity-policy work shared with LI-ECM-04."
+        },
+        "cost": {
+          "score": 3,
+          "rationale": "Determinism fixtures across repeated edits."
+        },
+        "risk": {
+          "score": 3,
+          "rationale": "Unstable identity breaks diff attribution."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [
+        "LI-ECM-04"
+      ],
+      "soft_dependencies": [],
+      "sequencing": "Wave 4 after LI-ECM-04 identity policy.",
+      "research_prerequisites": [
+        "Identity-policy revision shared with LI-ECM-04."
+      ],
+      "alternatives": [
+        "Declare no independent identity for anonymous forms."
+      ],
+      "parallelism": "Parallel with LI-ECM-03/06 after identity decision.",
+      "notes": "Baseline partial: name-based forms currently retained."
+    },
+    {
+      "id": "LI-CS-04",
+      "title": "C# enum member declarations",
+      "family": "C",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "proposed",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 1,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Emit enum members with constant-value where literally written; omit computed values with honest diagnostics.",
+      "source_refs": [
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 3,
+          "rationale": "Enum member lookup and impact."
+        },
+        "adoption": {
+          "score": 4,
+          "rationale": "Common C# navigation."
+        },
+        "differentiation": {
+          "score": 1,
+          "rationale": "Customary language support."
+        },
+        "leverage": {
+          "score": 1,
+          "rationale": "Localized to selector."
+        },
+        "complexity": {
+          "score": 1,
+          "rationale": "Low complexity; selector omits EnumMemberDeclarationSyntax."
+        },
+        "cost": {
+          "score": 1,
+          "rationale": "Small fixtures."
+        },
+        "risk": {
+          "score": 1,
+          "rationale": "Deterministic syntax; low risk."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [],
+      "soft_dependencies": [],
+      "sequencing": "Wave 1 C# depth quick win; parallel to CI-1/DI-1.",
+      "research_prerequisites": [],
+      "alternatives": [],
+      "parallelism": "Parallel with CI-1 and DI-1.",
+      "notes": ""
+    },
+    {
+      "id": "LI-CS-05",
+      "title": "Cross-language signature roles and generic parameters",
+      "family": "C",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "proposed",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 2,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Decide cross-language meaning of returns/accepts/signature roles and generic parameters, then emit them for C# first.",
+      "source_refs": [
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Signature-level change impact and API comprehension."
+        },
+        "adoption": {
+          "score": 4,
+          "rationale": "Frequent C# API question."
+        },
+        "differentiation": {
+          "score": 2,
+          "rationale": "Standard language-server capability, but honest cross-language roles matter."
+        },
+        "leverage": {
+          "score": 4,
+          "rationale": "Supports signature impact, interop matching and corrective context."
+        },
+        "complexity": {
+          "score": 3,
+          "rationale": "Semantics agreement plus extraction work."
+        },
+        "cost": {
+          "score": 2,
+          "rationale": "Moderate cost."
+        },
+        "risk": {
+          "score": 3,
+          "rationale": "Semantic ambiguity across languages must remain NotProduced when unclear."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [],
+      "soft_dependencies": [],
+      "sequencing": "Wave 2 semantics decision before MGD-03 cross-language interop.",
+      "research_prerequisites": [
+        "Cross-language signature-role semantics agreement (catalogue open question)."
+      ],
+      "alternatives": [
+        "Keep returns/accepts NotProduced until semantics are decided."
+      ],
+      "parallelism": "Parallel with DI-2/TI-1; feeds MGD-03 and INT-02.",
+      "notes": ""
+    },
+    {
+      "id": "LI-CS-01",
+      "title": "Public C# Find Usages (backlog alias)",
+      "family": "B",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "partial",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 1,
+      "wave_rationale": "",
+      "alias_of": "CI-1",
+      "summary": "Stable backlog identifier for the CI-1 public occurrence surface; delivery is tracked once under CI-1.",
+      "source_refs": [
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 5,
+          "rationale": "Same outcome as CI-1."
+        },
+        "adoption": {
+          "score": 5,
+          "rationale": "Same audience as CI-1."
+        },
+        "differentiation": {
+          "score": 4,
+          "rationale": "Same potential as CI-1."
+        },
+        "leverage": {
+          "score": 5,
+          "rationale": "Same leverage as CI-1."
+        },
+        "complexity": {
+          "score": 4,
+          "rationale": "Same complexity as CI-1."
+        },
+        "cost": {
+          "score": 4,
+          "rationale": "Same cost as CI-1."
+        },
+        "risk": {
+          "score": 4,
+          "rationale": "Same risk as CI-1."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [],
+      "soft_dependencies": [],
+      "sequencing": "Alias of CI-1; no independent delivery.",
+      "research_prerequisites": [],
+      "alternatives": [],
+      "parallelism": "Tracked with CI-1.",
+      "notes": "Alias entry preserves the backlog identifier."
+    },
+    {
+      "id": "LI-CS-02",
+      "title": "C# evaluated NuGet dependency graph (backlog alias)",
+      "family": "B",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "partial",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 1,
+      "wave_rationale": "",
+      "alias_of": "DI-1",
+      "summary": "Stable backlog identifier for the DI-1 outcome; delivery is tracked once under DI-1.",
+      "source_refs": [
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 5,
+          "rationale": "Same outcome as DI-1."
+        },
+        "adoption": {
+          "score": 5,
+          "rationale": "Same audience as DI-1."
+        },
+        "differentiation": {
+          "score": 4,
+          "rationale": "Same potential as DI-1."
+        },
+        "leverage": {
+          "score": 4,
+          "rationale": "Same leverage as DI-1."
+        },
+        "complexity": {
+          "score": 4,
+          "rationale": "Same complexity as DI-1."
+        },
+        "cost": {
+          "score": 3,
+          "rationale": "Same cost as DI-1."
+        },
+        "risk": {
+          "score": 4,
+          "rationale": "Same risk as DI-1."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [],
+      "soft_dependencies": [],
+      "sequencing": "Alias of DI-1; no independent delivery.",
+      "research_prerequisites": [],
+      "alternatives": [],
+      "parallelism": "Tracked with DI-1.",
+      "notes": "Alias entry preserves the backlog identifier."
+    },
+    {
+      "id": "LI-CS-03",
+      "title": "C# external API metadata (backlog alias)",
+      "family": "B",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "proposed",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 2,
+      "wave_rationale": "",
+      "alias_of": "DI-2",
+      "summary": "Stable backlog identifier for the DI-2 outcome; delivery is tracked once under DI-2.",
+      "source_refs": [
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Same outcome as DI-2."
+        },
+        "adoption": {
+          "score": 4,
+          "rationale": "Same audience as DI-2."
+        },
+        "differentiation": {
+          "score": 4,
+          "rationale": "Same potential as DI-2."
+        },
+        "leverage": {
+          "score": 4,
+          "rationale": "Same leverage as DI-2."
+        },
+        "complexity": {
+          "score": 5,
+          "rationale": "Same complexity as DI-2."
+        },
+        "cost": {
+          "score": 4,
+          "rationale": "Same cost as DI-2."
+        },
+        "risk": {
+          "score": 5,
+          "rationale": "Same risk as DI-2."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [],
+      "soft_dependencies": [],
+      "sequencing": "Alias of DI-2; no independent delivery.",
+      "research_prerequisites": [],
+      "alternatives": [],
+      "parallelism": "Tracked with DI-2.",
+      "notes": "Alias entry preserves the backlog identifier."
+    },
+    {
+      "id": "LI-CS-06",
+      "title": "C# test-impact candidate discovery (backlog alias)",
+      "family": "B",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "partial",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 2,
+      "wave_rationale": "",
+      "alias_of": "TI-1",
+      "summary": "Stable backlog identifier for the TI-1 outcome; delivery is tracked once under TI-1.",
+      "source_refs": [
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 5,
+          "rationale": "Same outcome as TI-1."
+        },
+        "adoption": {
+          "score": 5,
+          "rationale": "Same audience as TI-1."
+        },
+        "differentiation": {
+          "score": 3,
+          "rationale": "Same potential as TI-1."
+        },
+        "leverage": {
+          "score": 4,
+          "rationale": "Same leverage as TI-1."
+        },
+        "complexity": {
+          "score": 3,
+          "rationale": "Same complexity as TI-1."
+        },
+        "cost": {
+          "score": 3,
+          "rationale": "Same cost as TI-1."
+        },
+        "risk": {
+          "score": 4,
+          "rationale": "Same risk as TI-1."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [],
+      "soft_dependencies": [],
+      "sequencing": "Alias of TI-1; no independent delivery.",
+      "research_prerequisites": [],
+      "alternatives": [],
+      "parallelism": "Tracked with TI-1.",
+      "notes": "Alias entry preserves the backlog identifier."
+    },
+    {
+      "id": "LI-VRS-01",
+      "title": "Verse written external-declaration observations",
+      "family": "E",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "proposed",
+      "disposition": "deferred",
+      "track": "deferred",
+      "wave": null,
+      "wave_rationale": "Deferred: niche experimental frontend, no consumer evidence.",
+      "alias_of": null,
+      "summary": "Decide a written-external-declaration observation form (opaque or named) for Verse with no guessed target.",
+      "source_refs": [
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 2,
+          "rationale": "Niche language surface honesty."
+        },
+        "adoption": {
+          "score": 1,
+          "rationale": "Experimental bounded frontend only."
+        },
+        "differentiation": {
+          "score": 2,
+          "rationale": "Niche-language honesty is distinctive but narrow."
+        },
+        "leverage": {
+          "score": 1,
+          "rationale": "Localized to Verse."
+        },
+        "complexity": {
+          "score": 3,
+          "rationale": "Needs semantic-enrichment gate and profile revision."
+        },
+        "cost": {
+          "score": 3,
+          "rationale": "Research and profile work for niche value."
+        },
+        "risk": {
+          "score": 2,
+          "rationale": "Guessed external symbols would violate evidence law."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [],
+      "soft_dependencies": [],
+      "sequencing": "Deferred pending consumer demand and semantic-enrichment gate.",
+      "research_prerequisites": [
+        "Semantic-enrichment gate and profile revision decision."
+      ],
+      "alternatives": [
+        "Keep external declarations deferred with explicit diagnostics."
+      ],
+      "parallelism": "Not scheduled.",
+      "notes": ""
+    },
+    {
+      "id": "LI-VRS-02",
+      "title": "Verse enumerator declarations",
+      "family": "E",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "proposed",
+      "disposition": "deferred",
+      "track": "deferred",
+      "wave": null,
+      "wave_rationale": "Deferred with the Verse family pending consumer demand.",
+      "alias_of": null,
+      "summary": "Emit admitted enumerator declarations with containment under the existing Verse profile boundary.",
+      "source_refs": [
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 2,
+          "rationale": "Niche member navigation."
+        },
+        "adoption": {
+          "score": 1,
+          "rationale": "Experimental Verse only."
+        },
+        "differentiation": {
+          "score": 2,
+          "rationale": "Completes a niche frontend."
+        },
+        "leverage": {
+          "score": 1,
+          "rationale": "Localized."
+        },
+        "complexity": {
+          "score": 1,
+          "rationale": "Low complexity."
+        },
+        "cost": {
+          "score": 1,
+          "rationale": "Small fixture cost."
+        },
+        "risk": {
+          "score": 1,
+          "rationale": "Low risk."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [],
+      "soft_dependencies": [],
+      "sequencing": "Deferred pending consumer demand for Verse.",
+      "research_prerequisites": [],
+      "alternatives": [],
+      "parallelism": "Not scheduled.",
+      "notes": ""
+    },
+    {
+      "id": "LI-VRS-03",
+      "title": "Verse extension method observations",
+      "family": "E",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "proposed",
+      "disposition": "deferred",
+      "track": "deferred",
+      "wave": null,
+      "wave_rationale": "Deferred with the Verse family pending consumer demand.",
+      "alias_of": null,
+      "summary": "Emit an identity-bearing observation for detected Verse extension headers where region boundaries are proven.",
+      "source_refs": [
+        "docs/languages/improvement-backlog.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 2,
+          "rationale": "Complete realistic Verse files."
+        },
+        "adoption": {
+          "score": 1,
+          "rationale": "Experimental Verse only."
+        },
+        "differentiation": {
+          "score": 2,
+          "rationale": "Niche completeness."
+        },
+        "leverage": {
+          "score": 1,
+          "rationale": "Localized."
+        },
+        "complexity": {
+          "score": 2,
+          "rationale": "Boundary-hard fixtures."
+        },
+        "cost": {
+          "score": 2,
+          "rationale": "Requires LI-VRS-01 scope decision."
+        },
+        "risk": {
+          "score": 2,
+          "rationale": "No binding claims; boundary risk."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [],
+      "soft_dependencies": [],
+      "sequencing": "Deferred pending LI-VRS-01 scope decision and consumer demand.",
+      "research_prerequisites": [
+        "Scope decision from LI-VRS-01."
+      ],
+      "alternatives": [],
+      "parallelism": "Not scheduled.",
+      "notes": ""
+    },
+    {
+      "id": "LI-ALL-01",
+      "title": "Versioned machine-readable capability catalog",
+      "family": "A",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "proposed",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 1,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Produce a versioned machine-readable catalog binding feature IDs to plugin/version, grammar identity/ABI, language/dialect, effective capabilities and publication, from which matrices can be generated.",
+      "source_refs": [
+        "docs/languages/improvement-backlog.md",
+        "docs/language-support-roadmap.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "One authoritative source for capability claims and CI consistency."
+        },
+        "adoption": {
+          "score": 3,
+          "rationale": "Important for consumers and maintainers rather than end users directly."
+        },
+        "differentiation": {
+          "score": 3,
+          "rationale": "Consistent machine-checkable capability documentation is a distinctive discipline."
+        },
+        "leverage": {
+          "score": 5,
+          "rationale": "Unlocks honest publication-bound coverage, LTI interchange and language onboarding."
+        },
+        "complexity": {
+          "score": 4,
+          "rationale": "Catalogue semantics, versioning and generation round-trip are substantial."
+        },
+        "cost": {
+          "score": 3,
+          "rationale": "Needs design and compatibility policy first."
+        },
+        "risk": {
+          "score": 4,
+          "rationale": "Retroactive or overstated capability claims are a core honesty risk."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [],
+      "soft_dependencies": [],
+      "sequencing": "Wave 1 evidence/contract foundation before new language providers and interchange.",
+      "research_prerequisites": [
+        "Catalogue semantics, versioning and compatibility policy decision."
+      ],
+      "alternatives": [
+        "Keep hand-maintained matrices until catalog format is proven."
+      ],
+      "parallelism": "Can run in parallel with CI-1/DI-1 because it is documentation/runtime metadata.",
+      "notes": "Research-gated; generation round-trip must match hand-written baselines before adoption."
+    },
+    {
+      "id": "LI-ALL-02",
+      "title": "Publication-bound coverage binding to catalog version",
+      "family": "A",
+      "candidate_type": "existing_candidate",
+      "baseline_status": "proposed",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 2,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Bind published CodeRelationshipCoverage to catalog version and publication identity so old publications cannot inherit upgraded plugin claims.",
+      "source_refs": [
+        "docs/languages/improvement-backlog.md",
+        "docs/language-support-roadmap.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Prevents retroactive capability claims and preserves honest history."
+        },
+        "adoption": {
+          "score": 3,
+          "rationale": "Maintainer/consumer trust capability."
+        },
+        "differentiation": {
+          "score": 3,
+          "rationale": "Publication-bound honesty is a core design point."
+        },
+        "leverage": {
+          "score": 3,
+          "rationale": "Completes capability catalog adoption."
+        },
+        "complexity": {
+          "score": 3,
+          "rationale": "Coverage binding and migration/refusal fixtures."
+        },
+        "cost": {
+          "score": 3,
+          "rationale": "Moderate schema and compatibility work."
+        },
+        "risk": {
+          "score": 4,
+          "rationale": "Schema evolution without breaking previews is delicate."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [
+        "LI-ALL-01"
+      ],
+      "soft_dependencies": [],
+      "sequencing": "Wave 2 after LI-ALL-01 format decision.",
+      "research_prerequisites": [
+        "Catalog format decision from LI-ALL-01."
+      ],
+      "alternatives": [
+        "Record catalog version in host configuration rather than publication."
+      ],
+      "parallelism": "Parallel with managed depth Wave 2.",
+      "notes": "Research-gated per backlog; no schema break allowed."
+    },
+    {
+      "id": "COMP-01",
+      "title": "C# resolved-answer precision/recall oracle comparison",
+      "family": "F",
+      "candidate_type": "research_question",
+      "baseline_status": "proposed",
+      "disposition": "research_track",
+      "track": "research",
+      "wave": null,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Compare C# resolved-answer precision/recall and honest omission reporting against independently authored expected answers.",
+      "source_refs": [
+        "docs/languages/competitive-differentiation.md",
+        "docs/agent-code-intelligence-roadmap.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 5,
+          "rationale": "Establishes whether Andirit answers are accurate enough to trust."
+        },
+        "adoption": {
+          "score": 4,
+          "rationale": "Relevant to every C# semantic feature."
+        },
+        "differentiation": {
+          "score": 4,
+          "rationale": "Quantifies claimed evidence-quality differentiation."
+        },
+        "leverage": {
+          "score": 5,
+          "rationale": "Informs CI-1, DI-1, DI-2 and RF-1 priorities."
+        },
+        "complexity": {
+          "score": 3,
+          "rationale": "Oracle/corpus construction and review."
+        },
+        "cost": {
+          "score": 3,
+          "rationale": "Independently reviewed expected-answer corpus is costly."
+        },
+        "risk": {
+          "score": 4,
+          "rationale": "Implementation-produced ground truth would invalidate the result."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [],
+      "soft_dependencies": [
+        "CI-1",
+        "DI-1",
+        "DI-2"
+      ],
+      "sequencing": "Research track; feeds R-COMP-01 and CI-1/DI-1 milestones.",
+      "research_prerequisites": [
+        "Corpus selection and oracle construction."
+      ],
+      "alternatives": [
+        "Reuse CI-1A R2 semantic corpus where independent review exists."
+      ],
+      "parallelism": "Can run alongside implementation once base features exist.",
+      "notes": "Research question, not a product feature; no wave assignment."
+    },
+    {
+      "id": "COMP-02",
+      "title": "EC-6D interface-impact answer-shape comparison",
+      "family": "F",
+      "candidate_type": "research_question",
+      "baseline_status": "proposed",
+      "disposition": "research_track",
+      "track": "research",
+      "wave": null,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Compare EC-6D interface-impact answer shape with type-server find-implementations answers on a pinned TypeScript repository.",
+      "source_refs": [
+        "docs/languages/competitive-differentiation.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Tests whether honest unknown enumeration is valuable."
+        },
+        "adoption": {
+          "score": 3,
+          "rationale": "Relevant to TS/JS roadmap."
+        },
+        "differentiation": {
+          "score": 4,
+          "rationale": "Directly examines a claimed design differentiator."
+        },
+        "leverage": {
+          "score": 3,
+          "rationale": "Informs CI-2 and LI-ECM-06 shape."
+        },
+        "complexity": {
+          "score": 2,
+          "rationale": "Pinned corpus already in use; comparison design moderate."
+        },
+        "cost": {
+          "score": 2,
+          "rationale": "Moderate analysis cost."
+        },
+        "risk": {
+          "score": 2,
+          "rationale": "No speed or superiority claims permitted."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [],
+      "soft_dependencies": [
+        "LI-ECM-06",
+        "CI-2"
+      ],
+      "sequencing": "Research track; can start from accepted EC-6D corpus.",
+      "research_prerequisites": [
+        "Pinned website corpus and recorded answer classes."
+      ],
+      "alternatives": [],
+      "parallelism": "Independent of managed-language work.",
+      "notes": "Research question; no wave."
+    },
+    {
+      "id": "COMP-03",
+      "title": "Measured indexing/query and agent workflow cost baseline",
+      "family": "A",
+      "candidate_type": "research_question",
+      "baseline_status": "partial",
+      "disposition": "research_track",
+      "track": "research",
+      "wave": null,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Establish pinned-environment cold/incremental indexing, query latency and end-to-end agent workflow baselines before any performance claim or threshold.",
+      "source_refs": [
+        "docs/languages/competitive-differentiation.md",
+        "docs/agent-code-intelligence-roadmap.md",
+        "BENCHMARKS.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 5,
+          "rationale": "Prevents fabricated performance claims and guides adoption."
+        },
+        "adoption": {
+          "score": 5,
+          "rationale": "Required for every product trade-off and release claim."
+        },
+        "differentiation": {
+          "score": 3,
+          "rationale": "Cost position is an unverified design point."
+        },
+        "leverage": {
+          "score": 5,
+          "rationale": "Informs OPS-04, AIC-04 and all wave admission decisions."
+        },
+        "complexity": {
+          "score": 3,
+          "rationale": "Paired workflow measurement and environment pinning."
+        },
+        "cost": {
+          "score": 3,
+          "rationale": "Controlled agent study is costly."
+        },
+        "risk": {
+          "score": 4,
+          "rationale": "Noisy token/time measurements; methodology can mislead."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [],
+      "soft_dependencies": [
+        "OPS-01",
+        "OPS-04"
+      ],
+      "sequencing": "Research track starting in Wave 0/Wave 1 alongside operational repair.",
+      "research_prerequisites": [
+        "Pinned environments and paired-task protocol."
+      ],
+      "alternatives": [
+        "Start with benchmark harness baselines; add agent study later."
+      ],
+      "parallelism": "Can run independently; feeds OPS-04.",
+      "notes": "Baseline partial: extraction benchmarks exist in BENCHMARKS.md; no end-to-end agent cost baseline."
+    },
+    {
+      "id": "COMP-04",
+      "title": "Evidence-quality terminology mapping study",
+      "family": "F",
+      "candidate_type": "research_question",
+      "baseline_status": "proposed",
+      "disposition": "research_track",
+      "track": "research",
+      "wave": null,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Map Andirit's evidence-quality and coverage-state vocabulary onto concepts users of comparable tools rely on.",
+      "source_refs": [
+        "docs/languages/competitive-differentiation.md",
+        "docs/evidence-quality-and-provider-strategy.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Tests whether the evidence contract is understandable to users."
+        },
+        "adoption": {
+          "score": 3,
+          "rationale": "Important for adoption and external communication."
+        },
+        "differentiation": {
+          "score": 3,
+          "rationale": "Validates a claimed differentiator."
+        },
+        "leverage": {
+          "score": 3,
+          "rationale": "Informs documentation and API naming."
+        },
+        "complexity": {
+          "score": 3,
+          "rationale": "Survey/documentation analysis design."
+        },
+        "cost": {
+          "score": 2,
+          "rationale": "Moderate study cost."
+        },
+        "risk": {
+          "score": 3,
+          "rationale": "Marketing conclusions are prohibited; interpretation risk."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [],
+      "soft_dependencies": [
+        "OPS-02"
+      ],
+      "sequencing": "Research track via R-COMP-01.",
+      "research_prerequisites": [
+        "Survey instrument design."
+      ],
+      "alternatives": [],
+      "parallelism": "Parallel with COMP-01/02.",
+      "notes": "Research question; no wave."
+    },
+    {
+      "id": "COMP-05",
+      "title": "Verse structural coverage comparison",
+      "family": "F",
+      "candidate_type": "research_question",
+      "baseline_status": "proposed",
+      "disposition": "research_track",
+      "track": "research",
+      "wave": null,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Compare Verse structural coverage with publicly documented, locally runnable Epic-side tooling facts, with non-affiliation statement.",
+      "source_refs": [
+        "docs/languages/competitive-differentiation.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 2,
+          "rationale": "Validates a niche-language claim."
+        },
+        "adoption": {
+          "score": 1,
+          "rationale": "Niche audience."
+        },
+        "differentiation": {
+          "score": 2,
+          "rationale": "Niche honesty is distinctive but low strategic priority."
+        },
+        "leverage": {
+          "score": 1,
+          "rationale": "Localized to Verse."
+        },
+        "complexity": {
+          "score": 2,
+          "rationale": "Documentation comparison."
+        },
+        "cost": {
+          "score": 2,
+          "rationale": "Low to moderate research cost."
+        },
+        "risk": {
+          "score": 2,
+          "rationale": "External tooling facts change and non-affiliation must be explicit."
+        }
+      },
+      "confidence": "low",
+      "hard_dependencies": [],
+      "soft_dependencies": [
+        "LI-VRS-01",
+        "LI-VRS-02",
+        "LI-VRS-03"
+      ],
+      "sequencing": "Research track; not gating deferred Verse work.",
+      "research_prerequisites": [
+        "Verse profile stability."
+      ],
+      "alternatives": [
+        "Defer alongside Verse items."
+      ],
+      "parallelism": "Independent.",
+      "notes": "Research question; no wave."
+    },
+    {
+      "id": "COMP-06",
+      "title": "Minimal MCP surface and embeddable-library boundary evaluation",
+      "family": "A",
+      "candidate_type": "research_question",
+      "baseline_status": "partial",
+      "disposition": "research_track",
+      "track": "research",
+      "wave": null,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Evaluate what minimal MCP surface agent hosts need and the cost of keeping Andirit embeddable; reconcile the now-existing MCP server and its observed limitations.",
+      "source_refs": [
+        "docs/languages/competitive-differentiation.md",
+        "docs/mcp-operational-guide.md",
+        "docs/evidence/ANDIRIT-MCP-OPERATIONAL-ADOPTION-01/dogfooding-ledger.md",
+        "docs/strategic-architecture-roadmap.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Clarifies MCP tool surface and library boundary."
+        },
+        "adoption": {
+          "score": 4,
+          "rationale": "Directly affects agent adoption."
+        },
+        "differentiation": {
+          "score": 3,
+          "rationale": "MCP availability is common; surface honesty and ergonomics can differentiate."
+        },
+        "leverage": {
+          "score": 4,
+          "rationale": "Informs OPS-01/02/05 and LTI-02."
+        },
+        "complexity": {
+          "score": 3,
+          "rationale": "Requires real usage evidence and design review."
+        },
+        "cost": {
+          "score": 2,
+          "rationale": "Existing dogfood evidence lowers cost."
+        },
+        "risk": {
+          "score": 3,
+          "rationale": "Scope creep into host concerns is a risk."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [],
+      "soft_dependencies": [
+        "OPS-01",
+        "OPS-02",
+        "OPS-05"
+      ],
+      "sequencing": "Research track starting from SAR-D12 dogfood evidence.",
+      "research_prerequisites": [
+        "Review of MCP dogfood limitations L-01..L-07 and current observations."
+      ],
+      "alternatives": [
+        "Treat COMP-06 as absorbed into OPS-01/OPS-02/OPS-05 stabilization."
+      ],
+      "parallelism": "Parallel with OPS work.",
+      "notes": "Baseline partial and stale premise: competitive inventory says no MCP surface exists, but an MCP server exists and is dogfooded. Research question; no wave."
+    },
+    {
+      "id": "OPS-01",
+      "title": "MCP freshness/currentness operational path repair",
+      "family": "A",
+      "candidate_type": "new_candidate",
+      "baseline_status": "partial",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 0,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Repair the observed gap where both self-hosted repositories report Stale with an incomplete-analysis reason, default require_current queries refuse, and incremental refresh reports no-changes without reaching Current.",
+      "source_refs": [
+        "docs/strategic-architecture-roadmap.md",
+        "docs/mcp-operational-guide.md",
+        "docs/evidence/ANDIRIT-MCP-OPERATIONAL-ADOPTION-01/dogfooding-ledger.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 5,
+          "rationale": "Without currentness the default MCP query path refuses or gives stale evidence."
+        },
+        "adoption": {
+          "score": 5,
+          "rationale": "Affects every MCP consumer of the self-hosted repositories."
+        },
+        "differentiation": {
+          "score": 3,
+          "rationale": "Reliable freshness refusal is a design differentiator, but repairing it is expected operational quality."
+        },
+        "leverage": {
+          "score": 5,
+          "rationale": "Unblocks OPS-04 adoption measurement and trustworthy dogfooding."
+        },
+        "complexity": {
+          "score": 3,
+          "rationale": "Requires diagnosis of publication completeness/freshness reconciliation, not redesign."
+        },
+        "cost": {
+          "score": 3,
+          "rationale": "Targeted operational remediation with regression witnesses."
+        },
+        "risk": {
+          "score": 4,
+          "rationale": "Must not weaken fail-closed freshness semantics or certify an incomplete graph as current."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [],
+      "soft_dependencies": [
+        "COMP-03"
+      ],
+      "sequencing": "First action in Wave 0; precedes adoption measurement and any reliance on MCP answers.",
+      "research_prerequisites": [
+        "Operational root-cause inspection of publication completeness state and refresh outcome semantics."
+      ],
+      "alternatives": [
+        "Keep stale refusal and require explicit re-index; document the limitation if root cause is deferred."
+      ],
+      "parallelism": "Independent of semantic feature waves; can run immediately.",
+      "notes": "Observed at baseline: status Stale with reason 'published analysis is incomplete; the graph must not be certified as current'; default search refused with freshness_not_met; earlier incremental refresh reported no-changes while state stayed Stale."
+    },
+    {
+      "id": "OPS-02",
+      "title": "MCP answer-contract fidelity and query ergonomics",
+      "family": "A",
+      "candidate_type": "new_candidate",
+      "baseline_status": "partial",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 0,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Correct or explicitly document MCP answer-shape anomalies: kind vocabulary mismatch (method/class vs callable/type), qualified-member seed failure, inspect no_public_surface, node_limit truncation flags, and file/config coverage ambiguity.",
+      "source_refs": [
+        "docs/strategic-architecture-roadmap.md",
+        "docs/mcp-operational-guide.md",
+        "docs/evidence/ANDIRIT-MCP-OPERATIONAL-ADOPTION-01/dogfooding-ledger.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 5,
+          "rationale": "Reduces misleading zero results and wasted agent calls."
+        },
+        "adoption": {
+          "score": 5,
+          "rationale": "Every MCP query user encounters kind, seed and truncation semantics."
+        },
+        "differentiation": {
+          "score": 4,
+          "rationale": "Honest bounded answers with truthful truncation are a key differentiator if accurate."
+        },
+        "leverage": {
+          "score": 4,
+          "rationale": "Improves search, explore, navigate, impact and inspect together."
+        },
+        "complexity": {
+          "score": 3,
+          "rationale": "Mostly schema/description/truncation mapping fixes, but some require source-boundary decisions."
+        },
+        "cost": {
+          "score": 3,
+          "rationale": "Bounded fixes with witness tests."
+        },
+        "risk": {
+          "score": 3,
+          "rationale": "Changing published tool contracts needs compatibility and truthful-refusal care."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [],
+      "soft_dependencies": [
+        "OPS-01",
+        "COMP-06"
+      ],
+      "sequencing": "Wave 0 parallel with OPS-01; informs COMP-06.",
+      "research_prerequisites": [
+        "Confirm which anomalies are defects vs documented limits (inspect public surface, indexedFiles null)."
+      ],
+      "alternatives": [
+        "Document every limitation in tool descriptions and guidance if behavior must remain."
+      ],
+      "parallelism": "Parallel with OPS-01/03/05 without shared code dependency.",
+      "notes": "Observed: search kind method returned 0 while kind callable returned 5; search allow_stale reported truncated true/totalCount 1/hasMore true; navigate member seed symbol_not_found; inspect returned no_public_surface with empty publicApi; config files not indexed."
+    },
+    {
+      "id": "OPS-03",
+      "title": "Release, package-version and shipped-defaults consistency",
+      "family": "A",
+      "candidate_type": "new_candidate",
+      "baseline_status": "partial",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 0,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Align package versions and documentation (observed preview.11 Abstractions vs preview.12 server/tools; README preview.10; preview.12-wpnr01 global tool), verify shipped defaults and onboarding commands against installed artifacts.",
+      "source_refs": [
+        "docs/strategic-architecture-roadmap.md",
+        "docs/mcp-operational-guide.md",
+        "README.md",
+        "Directory.Build.props"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Users must be able to identify and trust the installed version and defaults."
+        },
+        "adoption": {
+          "score": 4,
+          "rationale": "Every install/upgrade path touches versions and default configuration."
+        },
+        "differentiation": {
+          "score": 2,
+          "rationale": "Release hygiene is table stakes; consistency discipline still builds trust."
+        },
+        "leverage": {
+          "score": 3,
+          "rationale": "Unblocks LTI-03 distribution and reproducible adoption measurement."
+        },
+        "complexity": {
+          "score": 2,
+          "rationale": "Mechanical alignment plus verification witnesses."
+        },
+        "cost": {
+          "score": 2,
+          "rationale": "Low cost."
+        },
+        "risk": {
+          "score": 2,
+          "rationale": "Version drift can silently mislead tool and support claims."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [],
+      "soft_dependencies": [
+        "OPS-05"
+      ],
+      "sequencing": "Wave 0; prerequisite for LTI-03 and OPS-04 reproducibility.",
+      "research_prerequisites": [
+        "Release/version policy for independently versioned abstractions package."
+      ],
+      "alternatives": [
+        "Document version skew explicitly as preview policy if alignment is intentionally deferred."
+      ],
+      "parallelism": "Parallel with OPS-01/02.",
+      "notes": "Observed: Directory.Build.props, Andirit.Mcp.Server and Andirit.Mcp.Tools are 0.2.0-preview.12; Abstractions is 0.2.0-preview.11; README advertises preview.10; global tool installed 0.2.0-preview.12-wpnr01 with zero configured repositories and InMemory storage."
+    },
+    {
+      "id": "OPS-04",
+      "title": "Controlled agent adoption and cost baseline",
+      "family": "A",
+      "candidate_type": "new_candidate",
+      "baseline_status": "partial",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 1,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Run a paired, pinned workflow study comparing source-search/file-reading with MCP/graph-assisted answers, measuring tool calls, time, tokens, accuracy and explicit unknowns without fabricated thresholds.",
+      "source_refs": [
+        "docs/strategic-architecture-roadmap.md",
+        "docs/agent-code-intelligence-roadmap.md",
+        "BENCHMARKS.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 5,
+          "rationale": "Turns adoption claims into measured evidence."
+        },
+        "adoption": {
+          "score": 5,
+          "rationale": "Informs every rollout and feature-adoption decision."
+        },
+        "differentiation": {
+          "score": 3,
+          "rationale": "Measured agent benefit is a potentially defensible differentiator."
+        },
+        "leverage": {
+          "score": 5,
+          "rationale": "Feeds wave admission and research hypotheses across the roadmap."
+        },
+        "complexity": {
+          "score": 3,
+          "rationale": "Protocol design and paired task execution."
+        },
+        "cost": {
+          "score": 4,
+          "rationale": "Controlled study is time-consuming and noisy."
+        },
+        "risk": {
+          "score": 3,
+          "rationale": "Methodology must avoid implementation-derived ground truth and token overclaiming."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [
+        "OPS-01",
+        "OPS-02"
+      ],
+      "soft_dependencies": [],
+      "sequencing": "Wave 1 after OPS-01/OPS-02 make current answers obtainable.",
+      "research_prerequisites": [
+        "Paired-task protocol and consumer workload selection; coordinated with COMP-03."
+      ],
+      "alternatives": [
+        "Start with a single representative C# workflow before broad study."
+      ],
+      "parallelism": "Parallel with Wave 1 semantic work; uses stable baseline interfaces.",
+      "notes": "Baseline partial: extraction benchmarks exist; controlled agent adoption study does not."
+    },
+    {
+      "id": "OPS-05",
+      "title": "MCP observability and self-diagnosis",
+      "family": "A",
+      "candidate_type": "new_candidate",
+      "baseline_status": "partial",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 0,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Provide structured, content-safe status reasons, refresh outcomes, coverage/completeness diagnostics and bounded stderr logging so operators can distinguish index incompleteness, staleness, scope and coverage gaps without source inspection.",
+      "source_refs": [
+        "docs/strategic-architecture-roadmap.md",
+        "docs/mcp-operational-guide.md",
+        "docs/evidence/ANDIRIT-MCP-OPERATIONAL-ADOPTION-01/dogfooding-ledger.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Makes failure and incompleteness actionable for operators."
+        },
+        "adoption": {
+          "score": 4,
+          "rationale": "Frequent operational need during onboarding and indexing."
+        },
+        "differentiation": {
+          "score": 3,
+          "rationale": "Truthful, structured diagnostics align with the honesty design point."
+        },
+        "leverage": {
+          "score": 4,
+          "rationale": "Supports OPS-01, OPS-02, OPS-04 and COMP-06."
+        },
+        "complexity": {
+          "score": 3,
+          "rationale": "Structured diagnostic surface and safe logging."
+        },
+        "cost": {
+          "score": 2,
+          "rationale": "Extends existing health/diagnostics infrastructure."
+        },
+        "risk": {
+          "score": 3,
+          "rationale": "Risk of leaking paths or overreporting counts; indexedFiles deliberately null must stay honest."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [],
+      "soft_dependencies": [
+        "OPS-01",
+        "OPS-02"
+      ],
+      "sequencing": "Wave 0 parallel with OPS-01; supplies evidence for OPS-04.",
+      "research_prerequisites": [],
+      "alternatives": [
+        "Keep existing status fields and add human-readable remediation guidance only."
+      ],
+      "parallelism": "Parallel with OPS-01/02/03.",
+      "notes": "Observed: status reason is brief; indexedFiles/indexSizeBytes are null by design; refresh outcome did not explain persistent Stale state."
+    },
+    {
+      "id": "SG-01",
+      "title": "CI-1A Stage 6 closure path and real-fixture D3 corpus",
+      "family": "B",
+      "candidate_type": "new_candidate",
+      "baseline_status": "partial",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 0,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Complete the separately authorized S6.4 real-fixture D3 corpus entry assessment and subsequent Stage 6 boundary evidence so the accepted occurrence foundation can be relied on for a public Find Usages surface.",
+      "source_refs": [
+        "ROADMAP.md",
+        "docs/reviews/ANDIRIT-CI1A-S2.6-WP-S63-ACCEPT-01.md",
+        "docs/planning/adr-ci1-01-ci1a-impl-01/specification.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Evidence closure for occurrence facts that CI-1 and RF-1 depend on."
+        },
+        "adoption": {
+          "score": 4,
+          "rationale": "C# semantic foundation underpins agent value."
+        },
+        "differentiation": {
+          "score": 4,
+          "rationale": "Qualification discipline and honest bounds are a differentiator."
+        },
+        "leverage": {
+          "score": 5,
+          "rationale": "Unblocks CI-1 public surface and downstream impact/refactoring work."
+        },
+        "complexity": {
+          "score": 5,
+          "rationale": "Stage 6 real-fixture corpus and native lifecycle evidence are substantial."
+        },
+        "cost": {
+          "score": 5,
+          "rationale": "Separate authorization and independent qualification required."
+        },
+        "risk": {
+          "score": 5,
+          "rationale": "Occurrence completeness and stale/cancellation guarantees are correctness-critical."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [],
+      "soft_dependencies": [
+        "COMP-01"
+      ],
+      "sequencing": "Wave 0 evidence gate; public Find Usages (CI-1) follows only after closure/authorization.",
+      "research_prerequisites": [
+        "Separate owner authorization for S6.4 and Stage 6 scope; real-fixture D3 corpus."
+      ],
+      "alternatives": [
+        "Keep CI-1 partial and expose only qualified Stage 2.6 surfaces until evidence closes."
+      ],
+      "parallelism": "Separate qualification stream; can run alongside OPS Wave 0.",
+      "notes": "Residual-risk register labels CI1A-DF-1..DF-8 are distinct from the agent-roadmap DF-1 data-flow candidate."
+    },
+    {
+      "id": "SG-02",
+      "title": "Transactional workspace overlay experiment",
+      "family": "B",
+      "candidate_type": "new_candidate",
+      "baseline_status": "proposed",
+      "disposition": "conditional",
+      "track": "core",
+      "wave": 3,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Validate a pinned-publication workspace overlay that can replace one C# source in memory, refresh the affected project graph, answer bounded queries and discard cleanly without mutating disk or published graphs.",
+      "source_refs": [
+        "ROADMAP.md",
+        "docs/workspaces-design.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Enables what-if and in-progress edit analysis for Solo/agents."
+        },
+        "adoption": {
+          "score": 3,
+          "rationale": "Valuable once host integration exists; not an everyday standalone feature yet."
+        },
+        "differentiation": {
+          "score": 4,
+          "rationale": "Pinned, validated workspace overlays are a credible differentiator."
+        },
+        "leverage": {
+          "score": 5,
+          "rationale": "Unlocks safe candidate-edit verification and higher-level corrective loops."
+        },
+        "complexity": {
+          "score": 5,
+          "rationale": "Source overlays, refresh atomicity and base snapshot validation are deep."
+        },
+        "cost": {
+          "score": 5,
+          "rationale": "Experimental; persistence and incremental reuse intentionally unscoped."
+        },
+        "risk": {
+          "score": 5,
+          "rationale": "Combining facts from mismatched source states would corrupt evidence."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [],
+      "soft_dependencies": [
+        "SG-04",
+        "CI-1"
+      ],
+      "sequencing": "Wave 3 only after Solo/consumer evidence and SG-04 delta primitive; keep experiment bounded.",
+      "research_prerequisites": [
+        "Solo/real consumer experiment and exit-criteria validation (workspace design)."
+      ],
+      "alternatives": [
+        "Publish and query only immutable on-disk snapshots if overlay refresh proves too costly."
+      ],
+      "parallelism": "Parallel with RF-1/SG-04 design; shares publication delta semantics.",
+      "notes": "Design documented; implementation remains experimental and not scheduled by ROADMAP automatically."
+    },
+    {
+      "id": "SG-03",
+      "title": "Immutable multi-repository workspace composition (Gate B)",
+      "family": "B",
+      "candidate_type": "new_candidate",
+      "baseline_status": "proposed",
+      "disposition": "conditional",
+      "track": "core",
+      "wave": 4,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Add stable workspace identity and an immutable manifest mapping repository identities to exact publications, with deterministic query routing and no cross-repository resolution claim yet.",
+      "source_refs": [
+        "ROADMAP.md",
+        "docs/workspaces-design.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Needed for multi-repository consumer scenarios."
+        },
+        "adoption": {
+          "score": 3,
+          "rationale": "Multi-repo workflows are common but host integration is unproven."
+        },
+        "differentiation": {
+          "score": 4,
+          "rationale": "Canonical immutable composition distinct from federation is a design point."
+        },
+        "leverage": {
+          "score": 4,
+          "rationale": "Prerequisite for evidenced cross-repository federation."
+        },
+        "complexity": {
+          "score": 4,
+          "rationale": "Identity, retention and lineage rules are substantial."
+        },
+        "cost": {
+          "score": 4,
+          "rationale": "Requires storage/retention work and tests."
+        },
+        "risk": {
+          "score": 4,
+          "rationale": "Mismatched source states and retention failures must not fall through to latest graphs."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [
+        "SG-04"
+      ],
+      "soft_dependencies": [],
+      "sequencing": "Wave 4 after bounded delta and Gate A snapshot foundations are verified.",
+      "research_prerequisites": [
+        "Consumer use case and retention failure contract; Gate B review."
+      ],
+      "alternatives": [
+        "Route queries per repository without a workspace manifest until a consumer needs composition."
+      ],
+      "parallelism": "Parallel with native structural wave; independent of language providers.",
+      "notes": "Not authorized by this roadmap; recorded as post-boundary proving sequence."
+    },
+    {
+      "id": "SG-04",
+      "title": "Bounded structural graph change set between immutable publications",
+      "family": "B",
+      "candidate_type": "new_candidate",
+      "baseline_status": "proposed",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 2,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Define GraphChangeSet over two immutable publications with bounded added/removed/changed facts and edges, separating factual delta from derived impact and explicit unavailable/incompatible/ambiguous cases.",
+      "source_refs": [
+        "ROADMAP.md",
+        "docs/workspaces-design.md",
+        "docs/agent-code-intelligence-roadmap.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 5,
+          "rationale": "Answers what changed structurally between two published states."
+        },
+        "adoption": {
+          "score": 4,
+          "rationale": "Central to refactoring verification, workspace refresh and agent review."
+        },
+        "differentiation": {
+          "score": 4,
+          "rationale": "Versioned evidence-preserving delta is a plausible differentiator."
+        },
+        "leverage": {
+          "score": 5,
+          "rationale": "Unlocks RF-1, SG-02, SG-03, DI-4 and AIC-03 verification."
+        },
+        "complexity": {
+          "score": 4,
+          "rationale": "Canonical identity of changed facts and edge comparison must be precise."
+        },
+        "cost": {
+          "score": 4,
+          "rationale": "Requires schema/bounds and extensive fixtures."
+        },
+        "risk": {
+          "score": 4,
+          "rationale": "False negatives or conflating unavailable history with empty delta are high risks."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [],
+      "soft_dependencies": [
+        "SG-02"
+      ],
+      "sequencing": "Wave 2 after publication/snapshot foundations; before RF-1 and SG-03.",
+      "research_prerequisites": [
+        "Delta schema and consumer bounds review (Gate C)."
+      ],
+      "alternatives": [
+        "Expose per-publication diff queries without a durable ChangeSet contract."
+      ],
+      "parallelism": "Parallel with Wave 2 managed depth.",
+      "notes": "Gate A snapshot/freshness foundations exist in source; Gate C delta is unimplemented."
+    },
+    {
+      "id": "MGD-01",
+      "title": "F# language provider",
+      "family": "C",
+      "candidate_type": "new_candidate",
+      "baseline_status": "unsupported",
+      "disposition": "conditional",
+      "track": "core",
+      "wave": 3,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Add an F# provider using deterministic syntax plus optional language-aware semantic enrichment while preserving F#-specific identity, module/namespace and type-provider boundaries.",
+      "source_refs": [
+        "docs/language-support-roadmap.md",
+        "docs/agent-code-intelligence-roadmap.md",
+        "docs/strategic-architecture-roadmap.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Expands managed .NET comprehension to F# solutions."
+        },
+        "adoption": {
+          "score": 4,
+          "rationale": "Meaningful in mixed-language .NET organizations."
+        },
+        "differentiation": {
+          "score": 3,
+          "rationale": "Cross-language .NET support with honest evidence could differentiate."
+        },
+        "leverage": {
+          "score": 4,
+          "rationale": "Foundation for MGD-03 cross-language interop."
+        },
+        "complexity": {
+          "score": 5,
+          "rationale": "F# syntax/semantic tooling and identity model are substantial."
+        },
+        "cost": {
+          "score": 5,
+          "rationale": "Requires research, provider selection and qualification."
+        },
+        "risk": {
+          "score": 5,
+          "rationale": "Type providers, computation expressions and inference make overclaiming easy."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [
+        "LI-ALL-01"
+      ],
+      "soft_dependencies": [],
+      "sequencing": "Wave 3 only if R-INT-01 supports feasibility and a consumer use case is recorded.",
+      "research_prerequisites": [
+        "R-INT-01 F# feasibility findings and provider/tooling choice."
+      ],
+      "alternatives": [
+        "Metadata-only F# public surface from compiled assemblies paired with C# semantic graph."
+      ],
+      "parallelism": "Feasibility runs in parallel with R-COMP-01; implementation independent of compiler-intelligence track.",
+      "notes": "Baseline unsupported: no F# plugin exists; C# is the only semantic provider."
+    },
+    {
+      "id": "MGD-02",
+      "title": "VB.NET language provider",
+      "family": "C",
+      "candidate_type": "new_candidate",
+      "baseline_status": "unsupported",
+      "disposition": "conditional",
+      "track": "core",
+      "wave": 3,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Add a VB.NET provider, likely reusing Roslyn language services where semantics are compatible, with explicit VB-specific capability and evidence limits.",
+      "source_refs": [
+        "docs/language-support-roadmap.md",
+        "docs/agent-code-intelligence-roadmap.md",
+        "docs/strategic-architecture-roadmap.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 3,
+          "rationale": "Extends coverage to legacy/mixed VB.NET codebases."
+        },
+        "adoption": {
+          "score": 3,
+          "rationale": "Relevant to maintenance-heavy .NET estates."
+        },
+        "differentiation": {
+          "score": 2,
+          "rationale": "Expected language support rather than a primary differentiator."
+        },
+        "leverage": {
+          "score": 3,
+          "rationale": "Contributes to cross-language .NET interop."
+        },
+        "complexity": {
+          "score": 4,
+          "rationale": "Roslyn reuse lowers cost but VB syntax/identity integration remains work."
+        },
+        "cost": {
+          "score": 4,
+          "rationale": "Moderate research and implementation cost."
+        },
+        "risk": {
+          "score": 4,
+          "rationale": "Partial Roslyn reuse can create false assumptions about C# parity."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [
+        "LI-ALL-01"
+      ],
+      "soft_dependencies": [],
+      "sequencing": "Wave 3 conditional on R-INT-01; can follow or parallel F# provider after capability catalog.",
+      "research_prerequisites": [
+        "R-INT-01 VB.NET Roslyn reuse assessment and identity mapping."
+      ],
+      "alternatives": [
+        "Metadata-only VB public surface until full provider is justified."
+      ],
+      "parallelism": "Parallel with MGD-01 after shared capability model; coordinate identity changes.",
+      "notes": "Baseline unsupported: no VB.NET plugin exists."
+    },
+    {
+      "id": "MGD-03",
+      "title": "Cross-language .NET semantic interoperability",
+      "family": "C",
+      "candidate_type": "new_candidate",
+      "baseline_status": "unsupported",
+      "disposition": "conditional",
+      "track": "core",
+      "wave": 4,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Resolve and attribute C#/VB.NET/F# cross-language calls, references and inheritance across projects using compilation evidence while preserving language provenance and context validity.",
+      "source_refs": [
+        "docs/language-support-roadmap.md",
+        "docs/agent-code-intelligence-roadmap.md",
+        "docs/strategic-architecture-roadmap.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Enables accurate impact across mixed-language .NET solutions."
+        },
+        "adoption": {
+          "score": 4,
+          "rationale": "Common in VB/C# and F#/C# codebases."
+        },
+        "differentiation": {
+          "score": 4,
+          "rationale": "Project-wide cross-language semantic resolution with provenance is a strong differentiator."
+        },
+        "leverage": {
+          "score": 5,
+          "rationale": "Unlocks cross-language interop and managed/native roadmap."
+        },
+        "complexity": {
+          "score": 5,
+          "rationale": "Identity, compilation-context and target-binding complexity across Roslyn/F# models."
+        },
+        "cost": {
+          "score": 5,
+          "rationale": "High cost across three language providers and validation."
+        },
+        "risk": {
+          "score": 5,
+          "rationale": "Silent name-based cross-language linking would create false edges."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [
+        "MGD-01",
+        "MGD-02",
+        "LI-CS-05"
+      ],
+      "soft_dependencies": [],
+      "sequencing": "Wave 4 only after F#/VB providers and signature-role semantics are established.",
+      "research_prerequisites": [
+        "R-INT-01 cross-language identity and compilation-context findings."
+      ],
+      "alternatives": [
+        "Keep cross-language references metadata-only and avoid source-level binding claims."
+      ],
+      "parallelism": "Depends on both providers; do not block INT-01 or MGD-04.",
+      "notes": "Baseline unsupported: C#-only semantic resolution."
+    },
+    {
+      "id": "MGD-04",
+      "title": "Multi-TFM/RID/BCL reference-context correctness",
+      "family": "C",
+      "candidate_type": "new_candidate",
+      "baseline_status": "partial",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 2,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Replace or qualify the host-runtime TRUSTED_PLATFORM_ASSEMBLIES assumption with explicit per-project target framework/RID analysis contexts, and report context-specific unresolved counts honestly.",
+      "source_refs": [
+        "ROADMAP.md",
+        "docs/agent-code-intelligence-roadmap.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 5,
+          "rationale": "Cross-target .NET solutions otherwise get misleading resolved/unresolved facts."
+        },
+        "adoption": {
+          "score": 4,
+          "rationale": "Affects most modern multi-target .NET repositories."
+        },
+        "differentiation": {
+          "score": 3,
+          "rationale": "Honest target-context correctness is a differentiator in semantic indexing."
+        },
+        "leverage": {
+          "score": 5,
+          "rationale": "Prerequisite for trustworthy DI-1/DI-2, MGD-03 and INT-02 ABI analysis."
+        },
+        "complexity": {
+          "score": 4,
+          "rationale": "Reference resolution, assets contexts and host-runtime fallback boundaries."
+        },
+        "cost": {
+          "score": 3,
+          "rationale": "Can be scoped to C# first and validated with existing project fixtures."
+        },
+        "risk": {
+          "score": 4,
+          "rationale": "Wrong BCL context creates confident but wrong semantic facts."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [],
+      "soft_dependencies": [
+        "DI-1",
+        "MGD-01",
+        "MGD-02"
+      ],
+      "sequencing": "Wave 2 alongside DI-2; does not wait for F#/VB feasibility.",
+      "research_prerequisites": [
+        "Scoped analysis-context contract and host-runtime fallback policy."
+      ],
+      "alternatives": [
+        "Keep documented host-runtime limitation with explicit per-publication warnings until fixed."
+      ],
+      "parallelism": "Parallel with DI-2/TI-1; uses C# fixtures independent of R-INT-01.",
+      "notes": "Baseline partial: lightweight project model exists; ROADMAP records host-runtime BCL limitation, and NuGet context currency work landed."
+    },
+    {
+      "id": "INT-01",
+      "title": "Managed-side P/Invoke and native-boundary extraction",
+      "family": "D",
+      "candidate_type": "new_candidate",
+      "baseline_status": "unsupported",
+      "disposition": "near_term",
+      "track": "core",
+      "wave": 1,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Extract declared native boundaries from C# sources (DllImport/LibraryImport, entry point, calling convention, native library spelling, managed signature, marshalling attributes) as managed-side facts with no guessed native target.",
+      "source_refs": [
+        "docs/strategic-architecture-roadmap.md",
+        "docs/languages/competitive-differentiation.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Answers which native libraries and entry points a C# codebase declares."
+        },
+        "adoption": {
+          "score": 4,
+          "rationale": "Important for mixed managed/native codebases."
+        },
+        "differentiation": {
+          "score": 4,
+          "rationale": "Declared interop boundary with honest unmapped targets is a credible differentiator."
+        },
+        "leverage": {
+          "score": 5,
+          "rationale": "Unlocks INT-02/03/04 and managed/native query value."
+        },
+        "complexity": {
+          "score": 2,
+          "rationale": "Localized to existing Roslyn C# plugin and syntax/metadata; no new native provider needed."
+        },
+        "cost": {
+          "score": 2,
+          "rationale": "Low-to-moderate cost; can land as a managed-side vertical slice."
+        },
+        "risk": {
+          "score": 2,
+          "rationale": "Declared facts are deterministic; must not imply target resolution."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [],
+      "soft_dependencies": [
+        "LI-CS-05",
+        "LI-ALL-01"
+      ],
+      "sequencing": "Wave 1 — explicitly allowed to precede MGD-03 and native providers.",
+      "research_prerequisites": [
+        "Declared-only fact vocabulary and evidence labels (no target binding claims)."
+      ],
+      "alternatives": [
+        "Wait for native providers and extract both sides together, delaying managed value."
+      ],
+      "parallelism": "Independent of F#/VB and native feasibility; parallel with CI-1/DI-1 in C# plugin.",
+      "notes": "Precedence decision DEC-05: yes, managed-side extraction can precede full cross-language .NET support. Implementation remains unauthorized by this roadmap."
+    },
+    {
+      "id": "INT-02",
+      "title": "Native ABI and marshalling compatibility model",
+      "family": "D",
+      "candidate_type": "new_candidate",
+      "baseline_status": "unsupported",
+      "disposition": "conditional",
+      "track": "core",
+      "wave": 2,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Model unmanaged type/marshalling, struct layout, calling convention and platform/architecture qualifiers to flag declared incompatibilities or unknowns without executing native code.",
+      "source_refs": [
+        "docs/agent-code-intelligence-roadmap.md",
+        "docs/strategic-architecture-roadmap.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Detects likely interop mismatches during review or change impact."
+        },
+        "adoption": {
+          "score": 3,
+          "rationale": "High-stakes but narrower than ordinary usage queries."
+        },
+        "differentiation": {
+          "score": 4,
+          "rationale": "Conservative ABI compatibility with explicit unknowns could differentiate."
+        },
+        "leverage": {
+          "score": 4,
+          "rationale": "Feeds native target binding and upgrade impact."
+        },
+        "complexity": {
+          "score": 5,
+          "rationale": "ABI, marshalling and platform matrix complexity."
+        },
+        "cost": {
+          "score": 5,
+          "rationale": "Needs deep validation; host/runtime assumptions vary."
+        },
+        "risk": {
+          "score": 5,
+          "rationale": "False compatibility or incompatibility claims are costly."
+        }
+      },
+      "confidence": "low",
+      "hard_dependencies": [
+        "INT-01"
+      ],
+      "soft_dependencies": [
+        "LI-CS-05",
+        "MGD-04"
+      ],
+      "sequencing": "Wave 2 after INT-01 declared boundary facts.",
+      "research_prerequisites": [
+        "R-INT-01 ABI/marshalling modeling study and scope boundary."
+      ],
+      "alternatives": [
+        "Report declared marshalling attributes without compatibility judgments."
+      ],
+      "parallelism": "Parallel with managed depth; no native provider required for managed-side checks.",
+      "notes": "Baseline unsupported."
+    },
+    {
+      "id": "INT-03",
+      "title": "Managed-to-native target binding over build metadata",
+      "family": "D",
+      "candidate_type": "new_candidate",
+      "baseline_status": "unsupported",
+      "disposition": "conditional",
+      "track": "core",
+      "wave": 5,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Bind declared C# native import facts to native declarations discovered from compile databases or build metadata with explicit platform/library/version evidence and unknown/unmatched states.",
+      "source_refs": [
+        "docs/agent-code-intelligence-roadmap.md",
+        "docs/strategic-architecture-roadmap.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Connects managed calls to actual native definitions."
+        },
+        "adoption": {
+          "score": 4,
+          "rationale": "Valuable in mixed C/C++/C# repositories."
+        },
+        "differentiation": {
+          "score": 4,
+          "rationale": "Evidence-bound cross-language boundary binding could differentiate."
+        },
+        "leverage": {
+          "score": 4,
+          "rationale": "Enables end-to-end interop impact queries."
+        },
+        "complexity": {
+          "score": 5,
+          "rationale": "Requires INT-01, INT-02 and NTV-01 plus build/platform mapping."
+        },
+        "cost": {
+          "score": 5,
+          "rationale": "High integration cost across managed and native models."
+        },
+        "risk": {
+          "score": 5,
+          "rationale": "Platform/name-mangling/library ambiguity can misbind targets."
+        }
+      },
+      "confidence": "low",
+      "hard_dependencies": [
+        "INT-01",
+        "INT-02",
+        "NTV-01"
+      ],
+      "soft_dependencies": [],
+      "sequencing": "Wave 5 after INT-02 and C/C++ structural/compile-database facts.",
+      "research_prerequisites": [
+        "R-INT-01 target-binding feasibility and native build-metadata contract."
+      ],
+      "alternatives": [
+        "Keep managed and native boundary facts separate and let hosts correlate."
+      ],
+      "parallelism": "Depends on NTV-01; independent of F#/VB track.",
+      "notes": "Baseline unsupported; managed-side INT-01 does not wait for this."
+    },
+    {
+      "id": "INT-04",
+      "title": "End-to-end managed/native interop query surface",
+      "family": "D",
+      "candidate_type": "new_candidate",
+      "baseline_status": "unsupported",
+      "disposition": "conditional",
+      "track": "core",
+      "wave": 6,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Expose bounded queries answering which managed code declares/uses a native boundary and which native declarations or impact paths connect to it, with explicit unmatched/unresolved frontiers.",
+      "source_refs": [
+        "docs/agent-code-intelligence-roadmap.md",
+        "docs/strategic-architecture-roadmap.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Delivers the full interop answer to coding agents."
+        },
+        "adoption": {
+          "score": 4,
+          "rationale": "Useful for cross-language change impact."
+        },
+        "differentiation": {
+          "score": 4,
+          "rationale": "Completed interop chain is a strong differentiator if evidence holds."
+        },
+        "leverage": {
+          "score": 3,
+          "rationale": "Composes INT-01..03 into one surface."
+        },
+        "complexity": {
+          "score": 4,
+          "rationale": "Query composition, bounds and evidence envelope across languages."
+        },
+        "cost": {
+          "score": 4,
+          "rationale": "Follows the binding model; moderate incremental cost."
+        },
+        "risk": {
+          "score": 4,
+          "rationale": "Cross-language ambiguity must remain visible, not flattened."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [
+        "INT-03"
+      ],
+      "soft_dependencies": [
+        "NTV-02"
+      ],
+      "sequencing": "Wave 6 after INT-03 target binding is qualified.",
+      "research_prerequisites": [
+        "Consumer scenario and bounded interop query contract."
+      ],
+      "alternatives": [
+        "Provide low-level traversal primitives and let hosts compose answers."
+      ],
+      "parallelism": "Longer-term; not a prerequisite for earlier interop slices.",
+      "notes": "Baseline unsupported."
+    },
+    {
+      "id": "NTV-01",
+      "title": "C/C++ structural provider with compile database",
+      "family": "E",
+      "candidate_type": "new_candidate",
+      "baseline_status": "unsupported",
+      "disposition": "conditional",
+      "track": "core",
+      "wave": 4,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Add bounded C/C++ structural extraction with compile_commands.json project/translation-unit facts; no claim of semantic resolution or build-system evaluation beyond recorded compile database evidence.",
+      "source_refs": [
+        "docs/language-support-roadmap.md",
+        "docs/strategic-architecture-roadmap.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 3,
+          "rationale": "Supports reading C/C++ repositories and interop boundaries."
+        },
+        "adoption": {
+          "score": 4,
+          "rationale": "C/C++ prevalence is high in interop-heavy estates."
+        },
+        "differentiation": {
+          "score": 2,
+          "rationale": "Structural C/C++ support is common; honest project-model limits matter."
+        },
+        "leverage": {
+          "score": 4,
+          "rationale": "Prerequisite for INT-03 native target binding and NTV-02."
+        },
+        "complexity": {
+          "score": 4,
+          "rationale": "Tree-sitter plus compile database/project model and preprocessor boundaries."
+        },
+        "cost": {
+          "score": 4,
+          "rationale": "Moderate-to-high provider implementation cost."
+        },
+        "risk": {
+          "score": 4,
+          "rationale": "Macros/includes and compile-database staleness must remain explicit."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [
+        "LI-ALL-01"
+      ],
+      "soft_dependencies": [],
+      "sequencing": "Wave 4 conditional on recorded consumer use case; before NTV-02/INT-03/NTV-05.",
+      "research_prerequisites": [
+        "Recorded consumer use case (language roadmap prioritization principles); compile database fixture policy."
+      ],
+      "alternatives": [
+        "Start with C only if C++ template parsing scope is too broad."
+      ],
+      "parallelism": "Parallel with TS/JS semantic wave; independent of F#/VB research.",
+      "notes": "Deferred candidate in language roadmap; this roadmap places C/C++ first among native languages because of interop value."
+    },
+    {
+      "id": "NTV-02",
+      "title": "C/C++ semantic provider (clang-based feasibility)",
+      "family": "E",
+      "candidate_type": "new_candidate",
+      "baseline_status": "unsupported",
+      "disposition": "conditional",
+      "track": "core",
+      "wave": 5,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Evaluate and, if feasible, add a language-aware C/C++ semantic provider using a deterministic clang/compilation database context with explicit preprocessor and toolchain limits.",
+      "source_refs": [
+        "docs/language-support-roadmap.md",
+        "docs/strategic-architecture-roadmap.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Semantic C/C++ calls/references for agent impact queries."
+        },
+        "adoption": {
+          "score": 4,
+          "rationale": "Valuable in large native codebases."
+        },
+        "differentiation": {
+          "score": 3,
+          "rationale": "Provider depth is standard in C++ tooling; integration honesty can differentiate."
+        },
+        "leverage": {
+          "score": 4,
+          "rationale": "Feeds native dependency/impact answers."
+        },
+        "complexity": {
+          "score": 5,
+          "rationale": "Compilation database, toolchain, templates and platform variants are very complex."
+        },
+        "cost": {
+          "score": 5,
+          "rationale": "High research and integration cost."
+        },
+        "risk": {
+          "score": 5,
+          "rationale": "Enormous configuration space; false resolved edges are easy."
+        }
+      },
+      "confidence": "low",
+      "hard_dependencies": [
+        "NTV-01"
+      ],
+      "soft_dependencies": [],
+      "sequencing": "Wave 5 only after NTV-01 structural provider and a separate semantic-feasibility study.",
+      "research_prerequisites": [
+        "Semantic provider feasibility study and consumer value evidence."
+      ],
+      "alternatives": [
+        "Stay structural with compile database facts; rely on external clang tooling for semantics."
+      ],
+      "parallelism": "Parallel with NTV-05/INT-03 once NTV-01 exists.",
+      "notes": "Baseline unsupported; no native semantic provider."
+    },
+    {
+      "id": "NTV-03",
+      "title": "Rust structural provider and Cargo metadata",
+      "family": "E",
+      "candidate_type": "new_candidate",
+      "baseline_status": "unsupported",
+      "disposition": "conditional",
+      "track": "core",
+      "wave": 4,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Add bounded Rust structural extraction plus Cargo.toml/Cargo.lock workspace/crate facts, preserving macro and trait-implementation honesty boundaries.",
+      "source_refs": [
+        "docs/language-support-roadmap.md",
+        "docs/strategic-architecture-roadmap.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 3,
+          "rationale": "Rust code comprehension and crate structure."
+        },
+        "adoption": {
+          "score": 3,
+          "rationale": "Growing Rust adoption; approved Phase 2 language."
+        },
+        "differentiation": {
+          "score": 2,
+          "rationale": "Structural support is table stakes in Rust tooling."
+        },
+        "leverage": {
+          "score": 3,
+          "rationale": "Supports package/dependency queries and future semantic enrichment."
+        },
+        "complexity": {
+          "score": 4,
+          "rationale": "Rust syntax/macros and Cargo workspace semantics."
+        },
+        "cost": {
+          "score": 4,
+          "rationale": "Moderate-to-high provider cost."
+        },
+        "risk": {
+          "score": 4,
+          "rationale": "Macro-generated declarations and implicit trait relations must not be guessed."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [
+        "LI-ALL-01"
+      ],
+      "soft_dependencies": [],
+      "sequencing": "Wave 4 conditional on consumer use case; approved language expansion order preserves Rust in Phase 2.",
+      "research_prerequisites": [
+        "Consumer use case evidence and macro-boundary scope decision."
+      ],
+      "alternatives": [
+        "Metadata-only Cargo graph without a Rust syntax provider."
+      ],
+      "parallelism": "Parallel with NTV-01/04; independent providers.",
+      "notes": "Approved expansion order includes Rust in Phase 2; deferred candidate list also names Rust. No plugin exists."
+    },
+    {
+      "id": "NTV-04",
+      "title": "Zig structural provider and build.zig facts",
+      "family": "E",
+      "candidate_type": "new_candidate",
+      "baseline_status": "unsupported",
+      "disposition": "conditional",
+      "track": "core",
+      "wave": 4,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Add bounded Zig structural extraction and build.zig build/dependency facts only if consumer demand and grammar stability justify investment.",
+      "source_refs": [
+        "docs/language-support-roadmap.md",
+        "docs/strategic-architecture-roadmap.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 2,
+          "rationale": "Niche Zig code comprehension."
+        },
+        "adoption": {
+          "score": 2,
+          "rationale": "Smaller adoption; no recorded consumer."
+        },
+        "differentiation": {
+          "score": 2,
+          "rationale": "Niche coverage can differentiate modestly for Zig users."
+        },
+        "leverage": {
+          "score": 2,
+          "rationale": "Localized to Zig repositories."
+        },
+        "complexity": {
+          "score": 3,
+          "rationale": "Zig grammar/build API evolution adds churn."
+        },
+        "cost": {
+          "score": 3,
+          "rationale": "Moderate cost for uncertain demand."
+        },
+        "risk": {
+          "score": 3,
+          "rationale": "Toolchain/version drift and comptime boundaries."
+        }
+      },
+      "confidence": "low",
+      "hard_dependencies": [
+        "LI-ALL-01"
+      ],
+      "soft_dependencies": [],
+      "sequencing": "Wave 4 conditional with lowest native priority; could be deferred if consumer evidence is absent.",
+      "research_prerequisites": [
+        "Recorded consumer use case and Zig grammar/build.zig stability check."
+      ],
+      "alternatives": [
+        "Defer until a concrete Zig consumer exists."
+      ],
+      "parallelism": "Independent of other native providers.",
+      "notes": "Not named in approved expansion order or deferred-candidate list; evaluated as requested family E candidate."
+    },
+    {
+      "id": "NTV-05",
+      "title": "Native build and package dependency intelligence",
+      "family": "E",
+      "candidate_type": "new_candidate",
+      "baseline_status": "unsupported",
+      "disposition": "conditional",
+      "track": "core",
+      "wave": 5,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Extract bounded dependency facts from CMake/vcpkg/conan manifests, Cargo.lock and build.zig declarations, distinguishing declared manifests from resolved build metadata without running builds or fetching packages.",
+      "source_refs": [
+        "docs/language-support-roadmap.md",
+        "docs/agent-code-intelligence-roadmap.md",
+        "docs/strategic-architecture-roadmap.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 3,
+          "rationale": "Answers native dependency provenance questions."
+        },
+        "adoption": {
+          "score": 3,
+          "rationale": "Important for native/interop repositories."
+        },
+        "differentiation": {
+          "score": 3,
+          "rationale": "Honest native dependency provenance could differentiate."
+        },
+        "leverage": {
+          "score": 3,
+          "rationale": "Feeds interop understanding and future native DI."
+        },
+        "complexity": {
+          "score": 4,
+          "rationale": "Multiple ecosystems, lockfiles and build-system semantics."
+        },
+        "cost": {
+          "score": 4,
+          "rationale": "Per-ecosystem parsers and policy fixtures."
+        },
+        "risk": {
+          "score": 4,
+          "rationale": "Manifest vs resolved conflation and network boundaries."
+        }
+      },
+      "confidence": "low",
+      "hard_dependencies": [
+        "NTV-01"
+      ],
+      "soft_dependencies": [
+        "NTV-03",
+        "NTV-04"
+      ],
+      "sequencing": "Wave 5 after NTV-01; extend per ecosystem only with consumer demand.",
+      "research_prerequisites": [
+        "Ecosystem policy selection and no-network local-input contract."
+      ],
+      "alternatives": [
+        "Rely on NTV-01 compile database/CMake facts and Cargo metadata without unified package query."
+      ],
+      "parallelism": "Parallel with NTV-02/INT-03.",
+      "notes": "Baseline unsupported."
+    },
+    {
+      "id": "AIC-01",
+      "title": "Publication-bound compiler and analyzer diagnostics facts",
+      "family": "F",
+      "candidate_type": "new_candidate",
+      "baseline_status": "partial",
+      "disposition": "conditional",
+      "track": "conditional-compiler-intelligence",
+      "wave": null,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Publish normalized Roslyn compiler/analyzer diagnostics as publication-bound facts with severity, location, diagnostic ID, evidence source and analysis-context validity; only if R-COMP-01 supports the track.",
+      "source_refs": [
+        "docs/strategic-architecture-roadmap.md",
+        "docs/agent-code-intelligence-roadmap.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Turns compiler diagnostics into queryable evidence for agents."
+        },
+        "adoption": {
+          "score": 4,
+          "rationale": "Common agent need when editing code."
+        },
+        "differentiation": {
+          "score": 3,
+          "rationale": "Graph-linked diagnostics with context validity can differentiate."
+        },
+        "leverage": {
+          "score": 5,
+          "rationale": "Foundational for all corrective-track features."
+        },
+        "complexity": {
+          "score": 4,
+          "rationale": "Diagnostic normalization, staleness and analyzer coverage."
+        },
+        "cost": {
+          "score": 4,
+          "rationale": "Requires provider/analyzer boundary and fixture work."
+        },
+        "risk": {
+          "score": 4,
+          "rationale": "Stale or partial diagnostics presented as current would mislead."
+        }
+      },
+      "confidence": "low",
+      "hard_dependencies": [],
+      "soft_dependencies": [
+        "AIC-04",
+        "COMP-01"
+      ],
+      "sequencing": "Conditional track Phase C0 immediately after R-COMP-01 positive gate.",
+      "research_prerequisites": [
+        "R-COMP-01 positive feasibility and competitive value finding for compiler intelligence."
+      ],
+      "alternatives": [
+        "Keep compilation diagnostics internal to extraction coverage; let agents run compilers themselves."
+      ],
+      "parallelism": "If gated on, can run parallel with core managed depth; never blocks core waves.",
+      "notes": "Baseline partial: compilation diagnostics used internally for unresolved/currency coverage; no publication-bound diagnostics query."
+    },
+    {
+      "id": "AIC-02",
+      "title": "Graph-grounded corrective context pack",
+      "family": "F",
+      "candidate_type": "new_candidate",
+      "baseline_status": "proposed",
+      "disposition": "conditional",
+      "track": "conditional-compiler-intelligence",
+      "wave": null,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Assemble a bounded diagnostic-localized context slice (diagnostic, enclosing declaration, relevant usages, dependencies, unknowns) for a coding agent to plan a repair; read-only, no suggested-patch authority.",
+      "source_refs": [
+        "docs/strategic-architecture-roadmap.md",
+        "docs/agent-code-intelligence-roadmap.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 5,
+          "rationale": "Could reduce context gathering for repair tasks."
+        },
+        "adoption": {
+          "score": 5,
+          "rationale": "High-frequency agent workflow if validated."
+        },
+        "differentiation": {
+          "score": 4,
+          "rationale": "Grounded, bounded, honest corrective context is a potential differentiator."
+        },
+        "leverage": {
+          "score": 4,
+          "rationale": "Builds on diagnostics, usages and dependencies."
+        },
+        "complexity": {
+          "score": 4,
+          "rationale": "Context selection, budget and evidence envelope design."
+        },
+        "cost": {
+          "score": 4,
+          "rationale": "Requires paired evaluation to prove value."
+        },
+        "risk": {
+          "score": 4,
+          "rationale": "Risk of presenting incomplete context as sufficient."
+        }
+      },
+      "confidence": "low",
+      "hard_dependencies": [
+        "AIC-01",
+        "AIC-04"
+      ],
+      "soft_dependencies": [],
+      "sequencing": "Conditional track Phase C1 after AIC-01 diagnostics and AIC-04 harness.",
+      "research_prerequisites": [
+        "R-COMP-01 hypothesis H-02 positive finding on graph-grounded repair value."
+      ],
+      "alternatives": [
+        "Provide raw diagnostics and query primitives without a composed context pack."
+      ],
+      "parallelism": "Can run alongside RF-1 in core track; consumes but does not gate it.",
+      "notes": "Baseline proposed."
+    },
+    {
+      "id": "AIC-03",
+      "title": "Post-edit diagnostic and graph verification loop",
+      "family": "F",
+      "candidate_type": "new_candidate",
+      "baseline_status": "proposed",
+      "disposition": "conditional",
+      "track": "conditional-compiler-intelligence",
+      "wave": null,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Compare before/after publications for a proposed edit, reporting diagnostic deltas, structural changes and new unknowns as evidence for an agent to verify its own repair; never auto-apply or certify safety.",
+      "source_refs": [
+        "docs/strategic-architecture-roadmap.md",
+        "docs/agent-code-intelligence-roadmap.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Improves agent self-verification after edits."
+        },
+        "adoption": {
+          "score": 4,
+          "rationale": "Useful in repair loops."
+        },
+        "differentiation": {
+          "score": 3,
+          "rationale": "Verification evidence composition can differentiate when honest."
+        },
+        "leverage": {
+          "score": 4,
+          "rationale": "Reuses RF-1 and AIC-01/AIC-02."
+        },
+        "complexity": {
+          "score": 4,
+          "rationale": "Needs two publications and change-kind semantics."
+        },
+        "cost": {
+          "score": 4,
+          "rationale": "Moderate integration cost after foundations."
+        },
+        "risk": {
+          "score": 5,
+          "rationale": "Must not equate unchanged diagnostics with correct behavior."
+        }
+      },
+      "confidence": "low",
+      "hard_dependencies": [
+        "AIC-02",
+        "RF-1"
+      ],
+      "soft_dependencies": [],
+      "sequencing": "Conditional track Phase C2 after AIC-02 and core RF-1.",
+      "research_prerequisites": [
+        "R-COMP-01 positive evaluation of corrective loop hypotheses H-02/H-05."
+      ],
+      "alternatives": [
+        "Leave before/after comparison to the agent using CompareCodeGraph/compiler output."
+      ],
+      "parallelism": "Parallel with core Wave 3/4 once RF-1 exists; never gates core.",
+      "notes": "Baseline proposed."
+    },
+    {
+      "id": "AIC-04",
+      "title": "Compiler-intelligence paired evaluation harness",
+      "family": "F",
+      "candidate_type": "new_candidate",
+      "baseline_status": "proposed",
+      "disposition": "conditional",
+      "track": "conditional-compiler-intelligence",
+      "wave": null,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Build an independently reviewable paired-task harness to measure diagnostic+graph-assisted repair outcomes against shell/compiler baselines before any corrective feature is funded.",
+      "source_refs": [
+        "docs/strategic-architecture-roadmap.md",
+        "docs/agent-code-intelligence-roadmap.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Required to test hypotheses without anecdote."
+        },
+        "adoption": {
+          "score": 4,
+          "rationale": "Governs any compiler-intelligence investment."
+        },
+        "differentiation": {
+          "score": 3,
+          "rationale": "Evaluation discipline supports roadmap credibility."
+        },
+        "leverage": {
+          "score": 5,
+          "rationale": "Gate for AIC-01/02/03 continuation."
+        },
+        "complexity": {
+          "score": 3,
+          "rationale": "Task fixtures, oracle labels and metrics."
+        },
+        "cost": {
+          "score": 3,
+          "rationale": "Focused study cost."
+        },
+        "risk": {
+          "score": 3,
+          "rationale": "Training/measurement bias must be controlled."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [],
+      "soft_dependencies": [
+        "COMP-03",
+        "OPS-04"
+      ],
+      "sequencing": "Conditional track Phase C0 alongside AIC-01; before AIC-02/AIC-03 funding decisions.",
+      "research_prerequisites": [
+        "R-COMP-01 research design and paired-task protocol."
+      ],
+      "alternatives": [
+        "Use R-COMP-01's feasibility study alone and defer implementation harness."
+      ],
+      "parallelism": "May reuse OPS-04/COMP-03 measurement methodology.",
+      "notes": "Baseline proposed."
+    },
+    {
+      "id": "AIC-05",
+      "title": "Autonomous automated fix application",
+      "family": "F",
+      "candidate_type": "new_candidate",
+      "baseline_status": "unsupported",
+      "disposition": "abandoned",
+      "track": "abandoned",
+      "wave": null,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Would let Andirit apply or rewrite source code to correct diagnostics automatically.",
+      "source_refs": [
+        "docs/strategic-architecture-roadmap.md",
+        "ROADMAP.md",
+        "docs/agent-code-intelligence-roadmap.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 2,
+          "rationale": "Some users want automatic fixes, but it is not Andirit's contract."
+        },
+        "adoption": {
+          "score": 2,
+          "rationale": "Agent/host can already perform edits with separate authority."
+        },
+        "differentiation": {
+          "score": 1,
+          "rationale": "Not a differentiator; conflicts with read-only fact-provider positioning."
+        },
+        "leverage": {
+          "score": 1,
+          "rationale": "No roadmap leverage; increases liability."
+        },
+        "complexity": {
+          "score": 3,
+          "rationale": "Implementation would need authority, rollback and policy machinery."
+        },
+        "cost": {
+          "score": 3,
+          "rationale": "Costly and out of scope."
+        },
+        "risk": {
+          "score": 5,
+          "rationale": "Violates read-only separation and risks unsafe source mutation."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [],
+      "soft_dependencies": [],
+      "sequencing": "Not scheduled; rejected by roadmap decision DEC-08.",
+      "research_prerequisites": [],
+      "alternatives": [
+        "Agent/host applies edits; Andirit supplies evidence and verification."
+      ],
+      "parallelism": "None.",
+      "notes": "Abandoned/rejected: Andirit returns attributable facts; source mutation belongs to the agent/host."
+    },
+    {
+      "id": "LTI-01",
+      "title": "Standard symbol-index interchange (SCIP/LSIF-class export/import)",
+      "family": "G",
+      "candidate_type": "new_candidate",
+      "baseline_status": "unsupported",
+      "disposition": "conditional",
+      "track": "core",
+      "wave": 6,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Evaluate or add bounded export/import of a standard symbol-index format such as SCIP/LSIF, mapping evidence and capability limits honestly rather than flattening Andirit facts into unproven claims.",
+      "source_refs": [
+        "ROADMAP.md",
+        "docs/agent-code-intelligence-roadmap.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 3,
+          "rationale": "Interoperates with other code-intelligence consumers."
+        },
+        "adoption": {
+          "score": 3,
+          "rationale": "Useful for ecosystem integration but demand unproven."
+        },
+        "differentiation": {
+          "score": 3,
+          "rationale": "Interchange can amplify Andirit's honest-evidence model if mapped faithfully."
+        },
+        "leverage": {
+          "score": 3,
+          "rationale": "Extends reach of existing graph facts."
+        },
+        "complexity": {
+          "score": 4,
+          "rationale": "Schema mapping, evidence loss and round-trip compatibility."
+        },
+        "cost": {
+          "score": 4,
+          "rationale": "Substantial format work with uncertain adoption."
+        },
+        "risk": {
+          "score": 3,
+          "rationale": "Lossy mapping could misrepresent evidence strength."
+        }
+      },
+      "confidence": "low",
+      "hard_dependencies": [
+        "LI-ALL-01"
+      ],
+      "soft_dependencies": [],
+      "sequencing": "Wave 6 longer-term interoperability; only with a concrete consumer request.",
+      "research_prerequisites": [
+        "Consumer interchange requirement and format mapping study."
+      ],
+      "alternatives": [
+        "Publish read-only custom JSON snapshot export (already landed) as the interchange format."
+      ],
+      "parallelism": "Independent of language/provider waves.",
+      "notes": "ROADMAP explicitly lists SCIP/LSIF export as not now; reevaluated here as conditional longer-term candidate."
+    },
+    {
+      "id": "LTI-02",
+      "title": "Read-only LSP adapter over bounded graph queries",
+      "family": "G",
+      "candidate_type": "new_candidate",
+      "baseline_status": "unsupported",
+      "disposition": "conditional",
+      "track": "core",
+      "wave": 6,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Provide a thin read-only LSP adapter for editors/hosts while keeping MCP and library surfaces primary and preserving freshness refusal, bounds and provenance.",
+      "source_refs": [
+        "ROADMAP.md",
+        "docs/agent-code-intelligence-roadmap.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Makes graph answers usable in editor workflows."
+        },
+        "adoption": {
+          "score": 3,
+          "rationale": "Editors are a common consumption surface but not the primary agent path."
+        },
+        "differentiation": {
+          "score": 2,
+          "rationale": "LSP is a standard interface; honesty/bounds are the only differentiator."
+        },
+        "leverage": {
+          "score": 3,
+          "rationale": "Broadens host reach."
+        },
+        "complexity": {
+          "score": 4,
+          "rationale": "Protocol mapping and capability negotiation."
+        },
+        "cost": {
+          "score": 4,
+          "rationale": "Requires ongoing protocol and host testing."
+        },
+        "risk": {
+          "score": 3,
+          "rationale": "Protocol features may imply capabilities Andirit cannot support."
+        }
+      },
+      "confidence": "low",
+      "hard_dependencies": [
+        "CI-1",
+        "DI-1",
+        "LI-ALL-01"
+      ],
+      "soft_dependencies": [],
+      "sequencing": "Wave 6 after core semantic queries and capability catalog stabilize.",
+      "research_prerequisites": [
+        "Host/consumer demand and LSP capability mapping."
+      ],
+      "alternatives": [
+        "Keep MCP stdio and library embedding as the only consumption surfaces."
+      ],
+      "parallelism": "Independent of compiler track.",
+      "notes": "Baseline unsupported."
+    },
+    {
+      "id": "LTI-03",
+      "title": "CI index-in-CI / query-locally published snapshot workflow",
+      "family": "G",
+      "candidate_type": "new_candidate",
+      "baseline_status": "partial",
+      "disposition": "conditional",
+      "track": "core",
+      "wave": 6,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Productize the existing bounded publication snapshot export/import into a documented CI indexing and local query workflow with integrity, schema compatibility and freshness semantics.",
+      "source_refs": [
+        "ROADMAP.md",
+        "src/Andirit/CodePublicationSnapshot.cs"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 3,
+          "rationale": "Lets teams index once in CI and query locally/offline."
+        },
+        "adoption": {
+          "score": 3,
+          "rationale": "Useful in CI and distributed review workflows."
+        },
+        "differentiation": {
+          "score": 3,
+          "rationale": "Integrity-checked portable publication snapshots could differentiate."
+        },
+        "leverage": {
+          "score": 3,
+          "rationale": "Reuses existing snapshot foundation."
+        },
+        "complexity": {
+          "score": 2,
+          "rationale": "Foundation exists; workflow, docs and contract verification remain."
+        },
+        "cost": {
+          "score": 2,
+          "rationale": "Mostly productization and testing."
+        },
+        "risk": {
+          "score": 2,
+          "rationale": "Schema compatibility and staleness must remain explicit."
+        }
+      },
+      "confidence": "medium",
+      "hard_dependencies": [
+        "OPS-03"
+      ],
+      "soft_dependencies": [],
+      "sequencing": "Wave 6; can be pulled forward if a consumer requests the workflow.",
+      "research_prerequisites": [
+        "Consumer workflow request and compatibility policy verification."
+      ],
+      "alternatives": [
+        "Keep snapshot export/import as a library primitive only."
+      ],
+      "parallelism": "Independent of language/provider waves.",
+      "notes": "Baseline partial: CodePublicationSnapshot exists on main; transport/workflow not productized."
+    },
+    {
+      "id": "LTI-04",
+      "title": "Evidenced cross-repository federation",
+      "family": "G",
+      "candidate_type": "new_candidate",
+      "baseline_status": "unsupported",
+      "disposition": "conditional",
+      "track": "core",
+      "wave": 6,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Allow explicit cross-repository relationships only when backed by project/package/workspace mapping and exact version provenance; never silently bind a package version to an unrelated checkout.",
+      "source_refs": [
+        "ROADMAP.md",
+        "docs/workspaces-design.md",
+        "docs/agent-code-intelligence-roadmap.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 4,
+          "rationale": "Enables impact across repository boundaries."
+        },
+        "adoption": {
+          "score": 3,
+          "rationale": "Important for multi-repo enterprises."
+        },
+        "differentiation": {
+          "score": 4,
+          "rationale": "Evidence-required federation is a strong design point."
+        },
+        "leverage": {
+          "score": 3,
+          "rationale": "Builds on SG-03/SG-04 and DI-2."
+        },
+        "complexity": {
+          "score": 5,
+          "rationale": "Mapping identities, versions and cross-repo evidence are very complex."
+        },
+        "cost": {
+          "score": 5,
+          "rationale": "High cost and long-term."
+        },
+        "risk": {
+          "score": 5,
+          "rationale": "False cross-repo links are highly damaging."
+        }
+      },
+      "confidence": "low",
+      "hard_dependencies": [
+        "SG-03",
+        "SG-04",
+        "DI-2"
+      ],
+      "soft_dependencies": [],
+      "sequencing": "Wave 6 or later; follows immutable composition and package identity.",
+      "research_prerequisites": [
+        "Concrete cross-repository query use case and mapping contract."
+      ],
+      "alternatives": [
+        "Manual host-side correlation across separate repository queries."
+      ],
+      "parallelism": "Long-term; not near-term.",
+      "notes": "Explicitly gated in ROADMAP beyond composition."
+    },
+    {
+      "id": "LTI-05",
+      "title": "Embeddings and vector search over code facts",
+      "family": "G",
+      "candidate_type": "new_candidate",
+      "baseline_status": "unsupported",
+      "disposition": "abandoned",
+      "track": "abandoned",
+      "wave": null,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Add probabilistic embedding/vector retrieval over repository content.",
+      "source_refs": [
+        "ROADMAP.md",
+        "docs/agent-code-intelligence-roadmap.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 2,
+          "rationale": "Semantic fuzzy search can help discovery but is not deterministic code evidence."
+        },
+        "adoption": {
+          "score": 2,
+          "rationale": "Some users expect semantic search."
+        },
+        "differentiation": {
+          "score": 1,
+          "rationale": "Explicit non-goal; undermines deterministic evidence positioning."
+        },
+        "leverage": {
+          "score": 1,
+          "rationale": "No leverage for evidence-bound queries."
+        },
+        "complexity": {
+          "score": 4,
+          "rationale": "Model, storage, index and privacy complexity."
+        },
+        "cost": {
+          "score": 4,
+          "rationale": "High operational cost."
+        },
+        "risk": {
+          "score": 5,
+          "rationale": "Non-deterministic results conflict with evidence law and reproducibility."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [],
+      "soft_dependencies": [],
+      "sequencing": "Rejected; listed as explicit non-goal in ROADMAP.",
+      "research_prerequisites": [],
+      "alternatives": [
+        "Deterministic name-pattern candidate search and bounded graph queries."
+      ],
+      "parallelism": "None.",
+      "notes": "Abandoned/rejected for Andirit core; host may compose probabilistic retrieval separately."
+    },
+    {
+      "id": "LTI-06",
+      "title": "Textual query language for Andirit graphs",
+      "family": "G",
+      "candidate_type": "new_candidate",
+      "baseline_status": "unsupported",
+      "disposition": "abandoned",
+      "track": "abandoned",
+      "wave": null,
+      "wave_rationale": "",
+      "alias_of": null,
+      "summary": "Introduce a textual graph query DSL exposed as an ordinary consumer API.",
+      "source_refs": [
+        "ROADMAP.md"
+      ],
+      "scores": {
+        "usefulness": {
+          "score": 2,
+          "rationale": "Power users might script queries."
+        },
+        "adoption": {
+          "score": 3,
+          "rationale": "Some demand for ad-hoc querying."
+        },
+        "differentiation": {
+          "score": 1,
+          "rationale": "Provider query languages are explicitly excluded from ordinary consumer APIs."
+        },
+        "leverage": {
+          "score": 2,
+          "rationale": "Low leverage over typed bounded queries."
+        },
+        "complexity": {
+          "score": 3,
+          "rationale": "Parser, planner and versioning cost."
+        },
+        "cost": {
+          "score": 3,
+          "rationale": "Ongoing language/design burden."
+        },
+        "risk": {
+          "score": 3,
+          "rationale": "Query language surface can bypass bounds and evidence semantics."
+        }
+      },
+      "confidence": "high",
+      "hard_dependencies": [],
+      "soft_dependencies": [],
+      "sequencing": "Rejected for the first-release/near-term roadmap; typed APIs preferred.",
+      "research_prerequisites": [],
+      "alternatives": [
+        "Add narrow typed query operations (agent query surface)."
+      ],
+      "parallelism": "None.",
+      "notes": "Abandoned/rejected per ROADMAP explicit non-goals; revisit only with strong demand and bounds design."
+    }
+  ]
+}

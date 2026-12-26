@@ -883,3 +883,37 @@ is safe to reuse.
 
 This extends existing publication/query seams only when the consumer needs
 them. Andirit does not store workflow reputation, choose winners or learn topology.
+
+## Strategic architecture and dependency-ordered roadmap (added 2026-12-26)
+
+**Commission:** `ANDIRIT-STRATEGIC-ARCHITECTURE-AND-DEPENDENCY-ORDERED-ROADMAP-01` (terminal disposition A).
+**Baseline:** commit `1cc294898add89b2019442945b2280a7f6ed265d`.
+
+An authoritative strategic roadmap now exists at
+[docs/strategic-architecture-roadmap.md](docs/strategic-architecture-roadmap.md). It **supplements** this file
+and the domain roadmaps; it does not replace them, and every historical decision and commitment recorded above
+remains authoritative.
+
+- **What it adds:** evidence-classified baseline; a scored, dependency-ordered candidate register (all existing
+  stable IDs plus new family A-G candidates); an acyclic hard-dependency DAG; evaluated/reordered provisional
+  Waves 0-6 plus a conditional compiler-intelligence track; vertical slices and critical paths; two prepared
+  research briefs (R-COMP-01 competitive landscape/compiler-intelligence feasibility, R-INT-01 F#/VB.NET and
+  managed/native semantic interoperability feasibility) that may run in parallel; an explicit decision that
+  managed-side interop extraction (INT-01) can precede full cross-language .NET support; deferred/rejected
+  candidate lists; MCP dogfood findings; gate results G00-G12; and one recommended immediate action (a bounded
+  Wave 0 MCP operational-trust remediation).
+- **Reconciliation:** existing commitments are mapped into waves rather than silently replaced; six backlog IDs
+  are recorded as aliases of agent-roadmap IDs (LI-CS-01=CI-1, LI-CS-02=DI-1, LI-CS-03=DI-2, LI-CS-06=TI-1,
+  LI-ECM-07=CI-2, LI-ECM-08=DI-3); and the CI-1A residual-risk labels `DF-1..DF-8` are cited as `CI1A-DF-*` to
+  avoid collision with the agent-roadmap `DF-1` data-flow candidate.
+- **Known stale passages (recorded, not yet corrected):** the EC-6D status passage in the
+  "Agent-oriented code intelligence and external dependencies" section above predates the EC6D-OWNER-02
+  acceptance/closure recorded in `docs/agent-code-intelligence-roadmap.md`; `docs/languages/
+  competitive-differentiation.md` still says "no MCP surface exists today" although an MCP server exists and was
+  dogfooded; README/package-version claims lag `0.2.0-preview.12`. The full stale-claim register and follow-up
+  recommendations are in
+  `docs/evidence/ANDIRIT-STRATEGIC-ARCHITECTURE-AND-DEPENDENCY-ORDERED-ROADMAP-01/SAR-D11-roadmap-reconciliation.md`.
+- **Authorization:** nothing in the strategic roadmap authorizes implementation, research execution, publication
+  or release. Successor commissions are prepared briefs only.
+- **Evidence:** `docs/evidence/ANDIRIT-STRATEGIC-ARCHITECTURE-AND-DEPENDENCY-ORDERED-ROADMAP-01/` (deliverables
+  SAR-D00..SAR-D15, machine-readable records, validation outputs).

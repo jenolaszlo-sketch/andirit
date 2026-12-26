@@ -1,0 +1,336 @@
+{
+  "schema": "andirit.sar.research-hypotheses.v1",
+  "commission": "ANDIRIT-STRATEGIC-ARCHITECTURE-AND-DEPENDENCY-ORDERED-ROADMAP-01",
+  "baseline": "1cc294898add89b2019442945b2280a7f6ed265d",
+  "recorded": "2026-12-26",
+  "execution_state": "prepared_only_not_commenced",
+  "commissions": [
+    {
+      "id": "R-COMP-01",
+      "name": "ANDIRIT-COMPETITIVE-LANDSCAPE-AND-GRAPH-DRIVEN-COMPILER-INTELLIGENCE-FEASIBILITY-01",
+      "brief": "SAR-D08-research-brief-competitive-compiler-intelligence.md",
+      "status": "prepared_not_commenced",
+      "purpose": "Evidence-based competitive landscape and graph-driven compiler-intelligence feasibility assessment; informs adoption/differentiation claims and the conditional compiler-intelligence track.",
+      "scope": [
+        "Comparative landscape questions COMP-01..COMP-06 with no competitor-lacks claims.",
+        "Technical feasibility and fidelity of publication-bound compiler/analyzer diagnostics and graph-grounded corrective context.",
+        "Independent expected-answer/oracle discipline and paired workflow measurement.",
+        "Explicit negative-result handling: negative compiler-intelligence findings never invalidate managed-language/interop priorities."
+      ],
+      "hard_dependencies_on_other_research": [],
+      "parallel_with": [
+        "R-INT-01"
+      ],
+      "independence": "Independent of R-INT-01; may run in parallel. Neither commission depends on the other's output to start.",
+      "deliverables": [
+        "Comparative evidence report answering COMP items scoped by owner.",
+        "Compiler-intelligence feasibility verdict with evidence and explicit unknowns.",
+        "Hypothesis results H-01..H-06 and H-10 with go/no-go recommendation for conditional track."
+      ]
+    },
+    {
+      "id": "R-INT-01",
+      "name": "ANDIRIT-FSHARP-VBNET-AND-MANAGED-NATIVE-SEMANTIC-INTEROPERABILITY-FEASIBILITY-01",
+      "brief": "SAR-D09-research-brief-fsharp-vbnet-managed-native-interop.md",
+      "status": "prepared_not_commenced",
+      "purpose": "Feasibility of F#/VB.NET language providers, cross-language .NET semantic interoperability, and managed/native semantic interop.",
+      "scope": [
+        "F# and VB.NET provider options, identity/capability mapping and honest limits.",
+        "Cross-language .NET symbol identity, attribution and compilation-context correctness (including MGD-04 inputs).",
+        "Managed-side P/Invoke/native-boundary fact feasibility and ABI/target-binding limits.",
+        "Explicit precedence question: can managed-side interop extraction proceed before full cross-language .NET support (answer already decided in DEC-05; research validates scope and exposes risks)."
+      ],
+      "hard_dependencies_on_other_research": [],
+      "parallel_with": [
+        "R-COMP-01"
+      ],
+      "independence": "Independent of R-COMP-01; may run in parallel. Negative F#/VB findings do not block managed-side interop (INT-01) or operational/managed C# waves.",
+      "deliverables": [
+        "Managed-language provider feasibility assessment with recommended scope and provider technology (if any).",
+        "Managed/native interop feasibility and evidence-boundary assessment.",
+        "Hypothesis results H-07..H-14 and a staged recommendation preserving DEC-05 precedence."
+      ]
+    }
+  ],
+  "independence": {
+    "R-COMP-01_and_R-INT-01": "Neither depends on the other; both may run in parallel starting from this roadmap.",
+    "compiler_intelligence_isolation": "AIC-01..AIC-04 depend on R-COMP-01 and on no managed-language/interop/provider feasibility result. Negative R-COMP-01 findings never invalidate Waves 0-6 or MGD/INT/NTV candidates.",
+    "managed_interop_isolation": "INT-01 managed-side extraction can proceed in Wave 1 without MGD-01/02/03 or NTV-*; R-INT-01 findings refine scope, not whether operational/managed C# work continues."
+  },
+  "hypotheses": [
+    {
+      "id": "H-01",
+      "commission": "ANDIRIT-COMPETITIVE-LANDSCAPE-AND-GRAPH-DRIVEN-COMPILER-INTELLIGENCE-FEASIBILITY-01",
+      "statement": "Andirit's publication-bound evidence quality, honest unknowns and freshness refusal are meaningful differentiators for agent-oriented code intelligence relative to comparable local tools.",
+      "linked_features": [
+        "COMP-01",
+        "COMP-02",
+        "COMP-04",
+        "OPS-02"
+      ],
+      "test_method": "Comparative answer-shape and terminology study on pinned repositories with independently reviewed expected answers; no speed or superiority claims.",
+      "evidence_needed": [
+        "Answer-class comparison",
+        "Terminology mapping",
+        "Documented tool behavior under stale/partial analysis"
+      ],
+      "positive_consequence": "Prioritize evidence-quality presentation and interfaces in adoption and interoperability work.",
+      "negative_consequence": "Downgrade differentiation scoring of evidence-honesty features; keep correctness requirements but avoid positioning them as differentiators.",
+      "isolation_rule": "Does not alter correctness/evidence requirements or managed/interop technical order."
+    },
+    {
+      "id": "H-02",
+      "commission": "ANDIRIT-COMPETITIVE-LANDSCAPE-AND-GRAPH-DRIVEN-COMPILER-INTELLIGENCE-FEASIBILITY-01",
+      "statement": "Graph-grounded corrective context derived from publication-bound diagnostics, usages and dependencies materially improves agent repair outcomes over shell/compiler workflows.",
+      "linked_features": [
+        "AIC-01",
+        "AIC-02",
+        "AIC-03",
+        "AIC-04",
+        "OPS-04"
+      ],
+      "test_method": "Paired pinned tasks with independently reviewed expected repairs, measuring tool calls, time, tokens, correctness and missed/false facts.",
+      "evidence_needed": [
+        "Paired task protocol",
+        "Oracle-scored outcomes",
+        "False-confidence and omission accounting"
+      ],
+      "positive_consequence": "Open conditional compiler-intelligence track C0-C2 after separate authorization.",
+      "negative_consequence": "Do not fund AIC-01..AIC-04; keep RF-1 and managed C# depth priorities unchanged.",
+      "isolation_rule": "Negative result only affects the conditional compiler-intelligence track."
+    },
+    {
+      "id": "H-03",
+      "commission": "ANDIRIT-COMPETITIVE-LANDSCAPE-AND-GRAPH-DRIVEN-COMPILER-INTELLIGENCE-FEASIBILITY-01",
+      "statement": "Publication-bound compiler/analyzer diagnostics can be normalized as deterministic graph facts with explicit analysis-context validity without turning Andirit into a compiler or build orchestrator.",
+      "linked_features": [
+        "AIC-01",
+        "MGD-04"
+      ],
+      "test_method": "Feasibility prototype/inspection within research workspace; verify diagnostic provenance, staleness invalidation and analyzer boundaries.",
+      "evidence_needed": [
+        "Diagnostic identity/provenance contract",
+        "Coverage/staleness behavior",
+        "No-build boundary"
+      ],
+      "positive_consequence": "Admit AIC-01 to conditional C0 with bounded scope.",
+      "negative_consequence": "Keep diagnostics outside the graph; agents rely on compilers/toolchains externally.",
+      "isolation_rule": "Failure does not affect publication/freshness foundations or other waves."
+    },
+    {
+      "id": "H-04",
+      "commission": "ANDIRIT-COMPETITIVE-LANDSCAPE-AND-GRAPH-DRIVEN-COMPILER-INTELLIGENCE-FEASIBILITY-01",
+      "statement": "Comparative landscape evidence supports an ordered priority among C# semantic depth, TS/JS resolved binding, native structural support and managed/native interop consistent with this roadmap's weighting.",
+      "linked_features": [
+        "COMP-01",
+        "COMP-02",
+        "COMP-03",
+        "COMP-05"
+      ],
+      "test_method": "Landscape study using public documentation and locally runnable behavior; no unsupported claims about competitor absence.",
+      "evidence_needed": [
+        "Capability/coverage comparison",
+        "Cost/benefit context",
+        "Consumer demand signals"
+      ],
+      "positive_consequence": "Confirm or reorder Waves 4-6 with recorded decisions.",
+      "negative_consequence": "Record a reordering decision; do not silently replace this roadmap.",
+      "isolation_rule": "Reordering is documented, not automatic implementation."
+    },
+    {
+      "id": "H-05",
+      "commission": "ANDIRIT-COMPETITIVE-LANDSCAPE-AND-GRAPH-DRIVEN-COMPILER-INTELLIGENCE-FEASIBILITY-01",
+      "statement": "Compiler/intelligence-assisted repair loops remain deterministic and attributable enough that evidence classification and read-only separation are preserved.",
+      "linked_features": [
+        "AIC-01",
+        "AIC-02",
+        "AIC-03",
+        "AIC-05"
+      ],
+      "test_method": "Evaluation of diagnostic/context and before/after comparison outputs for determinism, provenance and absence of safety claims.",
+      "evidence_needed": [
+        "Determinism tests",
+        "Provenance and unknown-preservation review",
+        "Rejection of autonomous edit boundary"
+      ],
+      "positive_consequence": "Proceed with C1/C2 after C0 evidence.",
+      "negative_consequence": "Stop conditional track before C1 or limit to diagnostic query facts only.",
+      "isolation_rule": "No impact on non-compiler tracks."
+    },
+    {
+      "id": "H-06",
+      "commission": "ANDIRIT-COMPETITIVE-LANDSCAPE-AND-GRAPH-DRIVEN-COMPILER-INTELLIGENCE-FEASIBILITY-01",
+      "statement": "Negative compiler-intelligence findings leave the managed-language, interop, native structural and operational roadmaps valid.",
+      "linked_features": [
+        "MGD-01",
+        "MGD-02",
+        "MGD-03",
+        "MGD-04",
+        "INT-01",
+        "INT-02",
+        "INT-03",
+        "INT-04",
+        "NTV-01",
+        "NTV-02"
+      ],
+      "test_method": "Structural review of dependency graph and research briefs; confirm no core wave depends on compiler-intelligence features.",
+      "evidence_needed": [
+        "DAG check showing conditional track is not a prerequisite for core features"
+      ],
+      "positive_consequence": "Confirms isolation rule; managed/interop work proceeds regardless of R-COMP-01 outcome.",
+      "negative_consequence": "If violated, correct dependency graph before commissions are launched.",
+      "isolation_rule": "This is the explicit isolation assertion for the compiler-intelligence track."
+    },
+    {
+      "id": "H-07",
+      "commission": "ANDIRIT-FSHARP-VBNET-AND-MANAGED-NATIVE-SEMANTIC-INTEROPERABILITY-FEASIBILITY-01",
+      "statement": "An F# provider can deliver useful bounded structural and/or semantic facts within Andirit's plugin contract and identity/capability rules at acceptable cost.",
+      "linked_features": [
+        "MGD-01",
+        "MGD-03"
+      ],
+      "test_method": "Tooling assessment on pinned F# fixtures; compare provider options and required identity/capability extensions.",
+      "evidence_needed": [
+        "Provider/tooling choice",
+        "Fixture feasibility",
+        "Cost/limit assessment"
+      ],
+      "positive_consequence": "Admit MGD-01 to Wave 3 conditional scope with bounded feature list.",
+      "negative_consequence": "Keep F# metadata-only or unsupported; do not block INT-01 or C# work.",
+      "isolation_rule": "F# negative result does not invalidate VB.NET, managed-side interop, or C# depth."
+    },
+    {
+      "id": "H-08",
+      "commission": "ANDIRIT-FSHARP-VBNET-AND-MANAGED-NATIVE-SEMANTIC-INTEROPERABILITY-FEASIBILITY-01",
+      "statement": "VB.NET can reuse Roslyn language services sufficiently to provide useful semantic facts compatible with the C# model without assuming C# parity.",
+      "linked_features": [
+        "MGD-02",
+        "MGD-03"
+      ],
+      "test_method": "Roslyn-based prototype/assessment on pinned VB fixtures, identity/capability mapping and negative cases.",
+      "evidence_needed": [
+        "Reuse boundary",
+        "Identity mapping",
+        "Documented divergences"
+      ],
+      "positive_consequence": "Admit MGD-02 to Wave 3 conditional scope.",
+      "negative_consequence": "Keep VB metadata-only/unsupported; proceed with other managed priorities.",
+      "isolation_rule": "Does not block F# or managed-side interop."
+    },
+    {
+      "id": "H-09",
+      "commission": "ANDIRIT-FSHARP-VBNET-AND-MANAGED-NATIVE-SEMANTIC-INTEROPERABILITY-FEASIBILITY-01",
+      "statement": "Cross-language .NET semantic interop can preserve language provenance and compilation-context validity without silently name-matching symbols.",
+      "linked_features": [
+        "MGD-03",
+        "LI-CS-05"
+      ],
+      "test_method": "Identity and context study across C#/VB/F# fixtures and project references.",
+      "evidence_needed": [
+        "Cross-language identity contract",
+        "Context-invalidations",
+        "Negative ambiguity fixtures"
+      ],
+      "positive_consequence": "Schedule MGD-03 after providers and signature-role semantics.",
+      "negative_consequence": "Limit to metadata-only cross-language facts and avoid source-level interop claims.",
+      "isolation_rule": "Does not block managed-side interop or operational waves."
+    },
+    {
+      "id": "H-10",
+      "commission": "ANDIRIT-FSHARP-VBNET-AND-MANAGED-NATIVE-SEMANTIC-INTEROPERABILITY-FEASIBILITY-01",
+      "statement": "Managed-side P/Invoke and native-boundary facts are useful and independently deliverable before full cross-language .NET support.",
+      "linked_features": [
+        "INT-01",
+        "INT-02",
+        "MGD-03"
+      ],
+      "test_method": "C#-only fixture extraction of DllImport/LibraryImport declarations and boundaries; verify no native target binding is implied.",
+      "evidence_needed": [
+        "Declared-fact vocabulary",
+        "Fixture coverage",
+        "Evidence labels and limits"
+      ],
+      "positive_consequence": "Confirm DEC-05 and keep INT-01 in Wave 1 independent of MGD-03.",
+      "negative_consequence": "Re-sequence INT-01 after provider work, recording why managed-side facts alone lacked value.",
+      "isolation_rule": "Independent of R-COMP-01 and F#/VB provider feasibility."
+    },
+    {
+      "id": "H-11",
+      "commission": "ANDIRIT-FSHARP-VBNET-AND-MANAGED-NATIVE-SEMANTIC-INTEROPERABILITY-FEASIBILITY-01",
+      "statement": "Native ABI and marshalling compatibility can be modeled conservatively with honest unknowns without executing native code.",
+      "linked_features": [
+        "INT-02",
+        "INT-03"
+      ],
+      "test_method": "ABI/marshalling modeling study and fixture cases across calling conventions, struct layouts and platform qualifiers.",
+      "evidence_needed": [
+        "Type/layout rules",
+        "Unknown classifications",
+        "Platform matrix"
+      ],
+      "positive_consequence": "Admit INT-02 after INT-01.",
+      "negative_consequence": "Report declarations and attributes only, without compatibility judgments.",
+      "isolation_rule": "INT-01 remains useful even if INT-02 is negative."
+    },
+    {
+      "id": "H-12",
+      "commission": "ANDIRIT-FSHARP-VBNET-AND-MANAGED-NATIVE-SEMANTIC-INTEROPERABILITY-FEASIBILITY-01",
+      "statement": "Managed-to-native target binding can use compile database/build metadata with explicit evidence and no vendor source ingestion or build execution.",
+      "linked_features": [
+        "INT-03",
+        "INT-04",
+        "NTV-01",
+        "NTV-02"
+      ],
+      "test_method": "Feasibility assessment over compile_commands.json/build metadata fixtures and library/platform mapping.",
+      "evidence_needed": [
+        "Compile-database boundary",
+        "Target matching rules",
+        "Unmatched-state behavior"
+      ],
+      "positive_consequence": "Admit INT-03 to Wave 5 after NTV-01/INT-02.",
+      "negative_consequence": "Keep managed and native boundary facts separate; hosts correlate manually.",
+      "isolation_rule": "Independent of F#/VB providers."
+    },
+    {
+      "id": "H-13",
+      "commission": "ANDIRIT-FSHARP-VBNET-AND-MANAGED-NATIVE-SEMANTIC-INTEROPERABILITY-FEASIBILITY-01",
+      "statement": "Multi-TFM/RID/BCL reference-context correctness can be improved for existing C# without waiting for new language providers.",
+      "linked_features": [
+        "MGD-04",
+        "DI-1",
+        "DI-2"
+      ],
+      "test_method": "C# fixture and existing solution assessment of per-TFM reference contexts vs host-runtime assumptions.",
+      "evidence_needed": [
+        "Context mapping design",
+        "Unresolved-count accuracy evidence",
+        "Host-runtime fallback rules"
+      ],
+      "positive_consequence": "Proceed with MGD-04 in Wave 2 as a managed correctness prerequisite.",
+      "negative_consequence": "Keep documented host-runtime limitation with explicit warnings; avoid claiming context-precise resolution.",
+      "isolation_rule": "Owned by core managed roadmap, not conditional on R-COMP-01."
+    },
+    {
+      "id": "H-14",
+      "commission": "ANDIRIT-FSHARP-VBNET-AND-MANAGED-NATIVE-SEMANTIC-INTEROPERABILITY-FEASIBILITY-01",
+      "statement": "Consumer demand justifies F#/VB/native interop investment relative to the approved Python/Java/Go/Rust/Kotlin language expansion order.",
+      "linked_features": [
+        "MGD-01",
+        "MGD-02",
+        "NTV-01",
+        "NTV-03",
+        "NTV-04"
+      ],
+      "test_method": "Consumer-use-case evidence collection and comparison against language-roadmap prioritization principles.",
+      "evidence_needed": [
+        "Recorded consumer scenarios",
+        "Comparative demand/cost rationale"
+      ],
+      "positive_consequence": "Record a reprioritization decision and schedule conditional candidates.",
+      "negative_consequence": "Keep the approved language expansion order; do not promote native/managed-language providers without evidence.",
+      "isolation_rule": "Managed-side INT-01 does not require this prioritization."
+    }
+  ],
+  "status": "all hypotheses untested; prepared feedback only"
+}

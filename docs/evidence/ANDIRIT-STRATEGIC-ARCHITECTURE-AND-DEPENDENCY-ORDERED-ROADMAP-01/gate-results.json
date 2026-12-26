@@ -1,0 +1,199 @@
+{
+  "schema": "andirit.sar.gate-results.v1",
+  "commission": "ANDIRIT-STRATEGIC-ARCHITECTURE-AND-DEPENDENCY-ORDERED-ROADMAP-01",
+  "baseline": "1cc294898add89b2019442945b2280a7f6ed265d",
+  "recorded": "2026-12-26",
+  "gates": [
+    {
+      "id": "G00",
+      "name": "Scope and assumptions recorded",
+      "status": "pass_with_limitations",
+      "evidence": [
+        "SAR-D00-scope-and-assumptions.md",
+        "decision-register.json#DEC-01"
+      ],
+      "result": "Scope derived from the user-stated objective because no original commission brief text was found; assumptions explicit.",
+      "limitations": [
+        "Original brief text unavailable; if an owner brief exists it must be compared with SAR-D00 before execution."
+      ]
+    },
+    {
+      "id": "G01",
+      "name": "Baseline evidence verified and classified",
+      "status": "pass",
+      "evidence": [
+        "SAR-D01-baseline-evidence.md",
+        "feature-register.json"
+      ],
+      "result": "Baseline revision, source facts, acceptance records, MCP observations and stale documentation claims classified verified/partial/proposed/deferred/unsupported.",
+      "limitations": [
+        "Read-only source and evidence inspection; no build or test run by this commission."
+      ]
+    },
+    {
+      "id": "G02",
+      "name": "Stable-ID feature register complete and scored with rationales",
+      "status": "pass",
+      "evidence": [
+        "feature-register.json",
+        "SAR-D03-feature-register.md",
+        "SAR-D02-scoring-model.md"
+      ],
+      "result": "77 feature-register entries (71 canonical scored features + 6 alias entries); all 44 existing stable-ID candidates from the repository backlogs plus 33 new candidates; every score 1-5 with rationale; no aggregate priority score.",
+      "limitations": [
+        "Scores are reasoned judgments; confidence recorded per feature."
+      ]
+    },
+    {
+      "id": "G03",
+      "name": "Hard-dependency DAG acyclic; soft/research/parallel tracked",
+      "status": "pass",
+      "evidence": [
+        "feature-dependencies.json",
+        "SAR-D04-dependency-dag.md",
+        "validation-report.json"
+      ],
+      "result": "Hard-dependency graph acyclic and wave-ordered; soft dependencies, research prerequisites, alternatives and parallelism recorded separately.",
+      "limitations": []
+    },
+    {
+      "id": "G04",
+      "name": "Waves 0-6 and conditional compiler-intelligence track evaluated and reordered",
+      "status": "pass",
+      "evidence": [
+        "roadmap-waves.json",
+        "SAR-D06-waves-and-tracks.md",
+        "SAR-D07-slices-critical-paths-defer-abandon.md"
+      ],
+      "result": "Waves 0-6 reordered and gated; conditional track defined with phases and stop rule; vertical slices, critical paths and defer/abandon candidates recorded.",
+      "limitations": [
+        "Wave contents are provisional pending research and consumer evidence."
+      ]
+    },
+    {
+      "id": "G05",
+      "name": "Successor research briefs prepared and independent",
+      "status": "pass",
+      "evidence": [
+        "SAR-D08-research-brief-competitive-compiler-intelligence.md",
+        "SAR-D09-research-brief-fsharp-vbnet-managed-native-interop.md",
+        "research-hypotheses.json"
+      ],
+      "result": "R-COMP-01 and R-INT-01 briefs include scope, questions, methods, hypotheses, deliverables, stop rules and independence statement; both may run in parallel.",
+      "limitations": [
+        "Prepared only; neither commission commenced or authorized."
+      ]
+    },
+    {
+      "id": "G06",
+      "name": "Managed-side interop precedence decision recorded",
+      "status": "pass",
+      "evidence": [
+        "SAR-D10-managed-interop-precedence.md",
+        "decision-register.json#DEC-05"
+      ],
+      "result": "DEC-05: yes, managed-side declared interop extraction (INT-01) can precede full cross-language .NET support and is placed in Wave 1 without MGD/NTV dependencies.",
+      "limitations": [
+        "Declared facts only; no native target resolution claim until INT-02/INT-03."
+      ]
+    },
+    {
+      "id": "G07",
+      "name": "Compiler-intelligence negative-result isolation recorded",
+      "status": "pass",
+      "evidence": [
+        "SAR-D08-research-brief-competitive-compiler-intelligence.md",
+        "decision-register.json#DEC-06",
+        "research-hypotheses.json#H-06"
+      ],
+      "result": "Conditional compiler-intelligence track has no hard dependency edge into core waves; negative findings cannot invalidate managed-language/interop roadmap.",
+      "limitations": []
+    },
+    {
+      "id": "G08",
+      "name": "Existing roadmap commitments reconciled without silent replacement",
+      "status": "pass_with_limitations",
+      "evidence": [
+        "SAR-D11-roadmap-reconciliation.md",
+        "SAR-D11-roadmap-reconciliation.md",
+        "ROADMAP.md",
+        "docs/strategic-architecture-roadmap.md"
+      ],
+      "result": "Historical decisions and roadmap commitments preserved; stale claims, version drift, alias duplication and the DF-1 label collision recorded; ROADMAP.md augmented with a reconciliation section rather than overwritten.",
+      "limitations": [
+        "Stale statements in non-authorized existing docs are recorded for later correction, not edited by this commission."
+      ]
+    },
+    {
+      "id": "G09",
+      "name": "MCP dogfooding honestly reported",
+      "status": "pass_with_limitations",
+      "evidence": [
+        "SAR-D12-mcp-dogfood-report.md"
+      ],
+      "result": "Installed/local versions, repository status, tools invoked, useful tasks, fallbacks, incorrect/incomplete/stale results, friction, genuine star ratings and improvement suggestions recorded from observed evidence and predecessor ledger.",
+      "limitations": [
+        "Both indexed repositories reported Stale at baseline; no fabricated feedback; no corrective MCP implementation performed."
+      ]
+    },
+    {
+      "id": "G10",
+      "name": "Machine-readable records validated and consistent",
+      "status": "pass",
+      "evidence": [
+        "validation-report.json",
+        "validation-report.txt",
+        "validate_sar_records.py"
+      ],
+      "result": "Automated validation checks schemas, stable IDs, 1-5 scores with rationales, DAG acyclicity, wave/track coverage, cross-file consistency, gates and documentation presence.",
+      "limitations": []
+    },
+    {
+      "id": "G11",
+      "name": "Toolkit lifecycle, ownership and repository integrity controls",
+      "status": "pass",
+      "evidence": [
+        "Toolkit workspaces ANDIRIT-SAR01 / -R1 / -R2 (paths recorded in the toolkit state records)",
+        "D:\\\\workstation-ops\\\\workstation-toolkit\\\\state\\\\ANDIRIT-SAR01.json",
+        "D:\\\\workstation-ops\\\\workstation-toolkit\\\\state\\\\receipts\\\\ANDIRIT-SAR01",
+        "D:\\\\workstation-ops\\\\workstation-toolkit\\\\state\\\\receipts\\\\ANDIRIT-SAR01-R1",
+        "D:\\\\workstation-ops\\\\workstation-toolkit\\\\state\\\\receipts\\\\ANDIRIT-SAR01-R2",
+        "SAR-D15-terminal-report.md"
+      ],
+      "result": "Three validation runs (ANDIRIT-SAR01 initial, ANDIRIT-SAR01-R1 sanitized content, ANDIRIT-SAR01-R2 final with the full evidence set sealed: run result + stdout/stderr + both validation reports); workspaces reconciled and retained; explicit-path staging, admission/reconciliation controls and ownership release; no worktrees or owner files touched. Seal asymmetry between records disclosed in SAR-D15.",
+      "limitations": [
+        "Workspace retained for owner review; no automated disposal."
+      ]
+    },
+    {
+      "id": "G12",
+      "name": "Terminal disposition and single recommended immediate action",
+      "status": "pass",
+      "evidence": [
+        "SAR-D15-terminal-report.md",
+        "terminal-disposition.json",
+        "decision-register.json#DEC-11"
+      ],
+      "result": "Terminal disposition A with explicit limitations; one recommended immediate action (ACT-01: bounded Wave 0 MCP operational-trust remediation) recorded; no successor implementation automatically commenced.",
+      "limitations": [
+        "Disposition A qualifies the roadmap artifact, not feasibility/originality of every feature."
+      ]
+    }
+  ],
+  "all_gates_satisfied": true,
+  "gate_id_set": [
+    "G00",
+    "G01",
+    "G02",
+    "G03",
+    "G04",
+    "G05",
+    "G06",
+    "G07",
+    "G08",
+    "G09",
+    "G10",
+    "G11",
+    "G12"
+  ]
+}
