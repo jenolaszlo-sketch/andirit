@@ -136,11 +136,15 @@ public sealed record InspectResult(
 /// </summary>
 /// <param name="Outcome">
 /// Truthful outcome of the requested operation: <c>published</c> (a new graph
-/// generation was durably published), <c>no-changes</c> (the authoritative
-/// observation found no source changes and the existing publication stands),
-/// <c>no-publication</c> (no durable publication exists yet), <c>failed</c>
-/// (the refresh cycle failed; the last valid publication is preserved) or
-/// <c>unavailable</c> (the outcome could not be established).
+/// generation was durably published and the analysis is complete),
+/// <c>no-changes</c> (the authoritative observation found no source changes and
+/// the existing publication stands and is current), <c>analysis-incomplete</c>
+/// (the cycle completed, the sources match the publication, but the provider
+/// reported its published analysis is incomplete, so freshness stays Stale and
+/// the graph is not certified current), <c>no-publication</c> (no durable
+/// publication exists yet), <c>failed</c> (the refresh cycle failed; the last
+/// valid publication is preserved) or <c>unavailable</c> (the outcome could
+/// not be established).
 /// </param>
 /// <param name="PublicationId">
 /// Identity of the durable publication in force after the operation, or null

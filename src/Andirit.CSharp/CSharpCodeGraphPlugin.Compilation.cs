@@ -192,10 +192,7 @@ public sealed partial class CSharpCodeGraphPlugin
             if (content.TryGetValue(project.Path, out var xml) && !project.WarningCodes.Contains("csharp.project.invalid-xml"))
             {
                 var document = XDocument.Parse(xml);
-                if (document.Descendants().Any(e => e.Attribute("Condition") is not null ||
-                    e.Name.LocalName is "Import" or "Reference" ||
-                    e.Value.Contains("$(", StringComparison.Ordinal) || e.Value.Contains("@(", StringComparison.Ordinal) ||
-                    e.Attributes().Any(a => a.Value.Contains("$(", StringComparison.Ordinal) || a.Value.Contains("@(", StringComparison.Ordinal))))
+                if (HasUnsupportedProjectEvaluation(document))
                     refusals.Add("UnsupportedProjectEvaluation:" + project.Path);
                 foreach (var include in document.Descendants().Where(e => e.Name.LocalName == "Compile")
                     .Select(e => e.Attribute("Include")?.Value).Where(v => v is not null))
@@ -232,5 +229,61 @@ public sealed partial class CSharpCodeGraphPlugin
         cancellationToken.ThrowIfCancellationRequested();
         return new(ordered.Select(p => prepared[p.Path]).ToImmutableArray(), sources.ToImmutableArray(), universe,
             warnings.Order(StringComparer.Ordinal).ToImmutableArray());
+    }
+
+    // The MSBuild inputs the C# discovery actually consumes. A condition or
+    // property/item expression is refused only when it can change one of the
+    // analyzed inputs; benign MSBuild metadata (for example the ubiquitous
+    // "<NoWarn>$(NoWarn);1591</NoWarn>" property append or a conditional
+    // AssemblyMetadata item) cannot change the analyzed source set or the
+    // compilation options and therefore must not mark the repository analysis
+    // incomplete. Import and Reference elements remain refused wherever they
+    // appear because they can pull in external declarations the lightweight
+    // evaluation never sees (DEF-H03-E fail-closed contract preserved for the
+    // analyzed inputs).
+    private static readonly string[] AnalyzedPropertyNames =
+    [
+        "EnableDefaultCompileItems",
+        "DefineConstants",
+        "TargetFramework",
+        "TargetFrameworks",
+        "AssemblyName",
+        "LangVersion",
+        "Nullable",
+        "ImplicitUsings",
+    ];
+
+    private static readonly string[] AnalyzedItemNames =
+    [
+        "Compile",
+        "ProjectReference",
+        "PackageReference",
+    ];
+
+    private static bool HasUnsupportedProjectEvaluation(XDocument document)
+    {
+        foreach (var element in document.Descendants())
+        {
+            var name = element.Name.LocalName;
+            if (name is "Import" or "Reference")
+                return true;
+            if (!AnalyzedPropertyNames.Contains(name, StringComparer.Ordinal) &&
+                !AnalyzedItemNames.Contains(name, StringComparer.Ordinal))
+                continue;
+            if (element.Attribute("Condition") is not null)
+                return true;
+            if (element.Ancestors().Any(ancestor =>
+                    ancestor.Attribute("Condition") is not null ||
+                    ancestor.Name.LocalName is "Choose" or "When" or "Otherwise"))
+                return true;
+            if (element.Value.Contains("$(", StringComparison.Ordinal) ||
+                element.Value.Contains("@(", StringComparison.Ordinal))
+                return true;
+            if (element.Attributes().Any(attribute =>
+                    attribute.Value.Contains("$(", StringComparison.Ordinal) ||
+                    attribute.Value.Contains("@(", StringComparison.Ordinal)))
+                return true;
+        }
+        return false;
     }
 }

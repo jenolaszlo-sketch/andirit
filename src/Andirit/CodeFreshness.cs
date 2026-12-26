@@ -33,7 +33,8 @@ public sealed record CodeFreshnessResult(
     int ChangedCount,
     int UnchangedCount,
     int DeletedCount,
-    bool AnalysisComplete = true);
+    bool AnalysisComplete = true,
+    IReadOnlyList<string>? AnalysisWarningCodes = null);
 
 /// <summary>
 /// The documented convention that decides when a provider warning code limits

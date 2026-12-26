@@ -823,6 +823,34 @@ public sealed class CodeGraphQueryService
         return SelectPublicSurface(traversal.Nodes);
     }
 
+    /// <summary>
+    /// Returns the nodes transitively contained in <paramref name="targetNodeId"/>
+    /// (bounded by <paramref name="options"/>), excluding the seed node itself.
+    /// This is the target-identity form of the public-surface query used by the
+    /// inspect tool for type, interface, namespace and file targets: the
+    /// project-path form <see cref="GetPublicSurfaceAsync"/> can only resolve a
+    /// project node and previously produced an empty surface for every other
+    /// target.
+    /// </summary>
+    public async ValueTask<IReadOnlyList<CodeGraphNode>> GetContainedSurfaceAsync(
+        CodeRepositoryId repositoryId,
+        CodeNodeId targetNodeId,
+        CodeGraphQueryOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(repositoryId);
+        ArgumentNullException.ThrowIfNull(targetNodeId);
+        options ??= new(maxDepth: 10, maxNodes: 2000, maxEdges: 5000);
+        var traversal = await TraverseAsync(
+            repositoryId,
+            targetNodeId,
+            CodeGraphDirection.Outgoing,
+            CodeGraphTraversalPresets.Containment,
+            options,
+            cancellationToken).ConfigureAwait(false);
+        return traversal.Nodes.Where(node => node.Id != targetNodeId).ToArray();
+    }
+
     public async ValueTask<CodeGraphQueryEnvelope<IReadOnlyList<CodeGraphNode>>?>
         GetPublicSurfaceWithProvenanceAsync(
             CodeRepositoryId repositoryId,

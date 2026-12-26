@@ -189,6 +189,30 @@ Seven tools are exposed (`Andirit.Mcp.Abstractions/Tools/ToolDefinitions.cs`):
 Every response carries freshness and truncation information. Results are bounded
 by the response budget; excessive limits are clamped rather than rejected.
 
+**Seed, kind and truncation rules (RFQR-01 / OPS-02).**
+
+- **Seeds** (`explore.symbol`, `navigate.from`, `impact.target`, `inspect.target`)
+  are resolved against the index by qualified name. A callable's stored
+  qualified name includes its signature (`Ns.Type.Method(TArg, ...)`); a member
+  seed written without the signature (`Ns.Type.Method`) resolves when the member
+  is unambiguous. An unresolvable or ambiguous seed is reported explicitly
+  (`symbol_not_found`, or the `partial_graph` source fallback for `explore`), never
+  as a fabricated graph identity.
+- **`search.kind`** values are the graph node kinds: `type`, `interface`,
+  `callable`, `property`, `field`, `parameter`, `namespace`, `file`, `project`,
+  `repository`, `package`, `export`; `symbol` (default) applies no kind filter.
+  The legacy aliases `method` (→ `callable`) and `class` (→ `type`) are accepted.
+- **Truncation metadata** is internally consistent: a truncated result reports
+  `truncated: true`, the actual reason (`node_limit`, `edge_limit`, `depth_limit`
+  or `token_limit`), `totalCount: null` (unknown) and `hasMore: true`; a complete
+  result reports `truncated: false`, `totalCount` equal to `returnedCount` and
+  `hasMore: false`.
+- **`inspect`** resolves a type, interface, namespace, file or project target and
+  returns the public members transitively contained in it (a project target keeps
+  the project-scoped surface). `includePrivate: true` includes non-public
+  contained nodes. An empty surface is reported unverified (`no_public_surface`,
+  `hasMore: false`) and an unresolved target is `symbol_not_found`.
+
 ## 6. Graph freshness model
 
 - `Manual` mode never observes filesystem changes on its own; the semantic
@@ -211,6 +235,39 @@ by the response budget; excessive limits are clamped rather than rejected.
   startup explicitly with a non-zero exit and a `DatabaseRoot` diagnostic.
 - Check `status` before trusting graph answers after any source change, or set
   the refresh mode to `Hybrid`.
+
+### Incomplete analysis, `reasonCode` and refresh outcomes (RFQR-01 / OPS-01, OPS-05)
+
+`FreshnessInfo` carries, besides the human-readable `reason`, additive
+machine-readable fields:
+
+| Field | Meaning |
+| --- | --- |
+| `reasonCode` | `current`, `stale`, `analysis_incomplete`, `not_indexed`, `refreshing`, `dirty`, `refresh_failed`, `degraded` or `stopped` |
+| `analysisComplete` | Provider-published analysis completeness of the current publication (`false` means the graph must not be certified current) |
+| `analysisWarningCodes` | Bounded provider warning codes that limited the published analysis (identifiers only; no paths) |
+
+- `Stale` + `reasonCode: analysis_incomplete` + `reason` containing
+  `published analysis is incomplete; the graph must not be certified as current`
+  means the live sources match the publication, but a provider flagged the
+  published analysis as incomplete. `require_current` stays fail-closed
+  (`truncationReason: freshness_not_met`); `allow_stale` returns the legitimately
+  available graph with that freshness metadata.
+- For C#, the limiting code is `csharp.provenance.incomplete`, accompanied by
+  one or more bounded category codes (`csharp.provenance.incomplete.<category>`,
+  for example `csharp.provenance.incomplete.missing-restored-assets` or
+  `csharp.provenance.incomplete.unsupported-project-evaluation`). The category
+  names the refusal kind; per-project paths are not embedded in the code.
+  Benign MSBuild metadata (for example `<NoWarn>$(NoWarn);1591</NoWarn>` or a
+  conditional `AssemblyMetadata` item) does not refuse a project; conditions or
+  expressions that can change an analyzed input (`Compile`, `ProjectReference`,
+  `PackageReference`, `DefineConstants`, `LangVersion`, `Nullable`, ...) and
+  `Import`/`Reference` elements still refuse (fail-closed).
+- `refresh` outcomes: `published` (new current publication), `no-changes`
+  (sources unchanged and current), `analysis-incomplete` (the cycle completed but
+  the published analysis is incomplete, so freshness stays `Stale`; the graph is
+  not certified current), `no-publication`, `failed`. A refresh of an incomplete
+  analysis therefore reports `analysis-incomplete`, never `no-changes`.
 
 ### Freshness policy argument contract (R-01)
 
@@ -296,6 +353,10 @@ does not compromise subsequent requests.
 | Tool returns `no_repositories` | No repositories are configured. Configure `McpServer:Repositories` (appsettings.json, `ANDIRIT_MCP_*` env vars, or command line) before querying. |
 | Tool returns `internal_error` | Unexpected server failure. Note the `diagnosticCorrelationId` and match it to the server stderr log; retry once the cause is cleared. Stack traces are never sent to the client. |
 | Refresh takes a long time and never reaches `Current` | Repository scope is too large (see section 11). Register `src` and `tests` instead of the root. |
+| `status` shows `Stale` with `reasonCode: analysis_incomplete` | The provider flagged the published analysis incomplete; see `analysisWarningCodes`. For C# refusal categories check missing/stale restored NuGet assets, missing declared project/source, or an unevaluated project input (conditions/expressions on analyzed items). |
+| `refresh` returns `outcome: analysis-incomplete` | Same cause as above: the graph is published but not certified current. |
+| `search` with `kind: method` returns 0 | Legacy alias mapping is supported (`method` → `callable`); if a custom build omits that, use `kind: callable` or the default `symbol`. |
+| `inspect` returns `no_public_surface` | The resolved target contains no public members under the index. For a C# type target use its qualified name (`Namespace.Type`); `symbol_not_found` means the target did not resolve. |
 | `dotnet build` / `dotnet test` fails with `MSB3027: file locked by ".NET Host (PID)"` | A running MCP server holds its own build outputs, so the project cannot rewrite them. Disconnect the server first - in OpenCode set `"disabled": true` under `mcp.servers.andirit`, or disconnect it in `/mcps` - wait for the process to exit, then rebuild. Verified during this commission: the locks were released immediately and the full suite then passed 1,324/1,324. |
 
 ## 9. Upgrade
@@ -369,3 +430,30 @@ compatibility is unchanged (no schema or format change in this hotfix).
 - Code intelligence follows the language capability profiles: TypeScript and
   JavaScript are structural (no resolved calls/references), Elixir is
   structural, Verse is bounded and experimental.
+- **Solution scope is canonical.** When a `.sln`/`.slnx` is present in the
+  indexed scope, only projects listed in the solution are compiled and added to
+  the graph; other project files on disk are skipped with the warning
+  `csharp.solution.unlisted-project` (their source files remain in the source
+  manifest but contribute no graph nodes). Add the project to the solution or
+  index without the solution to include it.
+- **MSBuild evaluation is deliberately bounded.** Property values are read
+  literally; conditions and property/item expressions are refused (marking the
+  analysis incomplete) only when they can affect an analyzed input, and
+  `Import`/`Reference` elements always refuse. The `UnsupportedProjectEvaluation`
+  refusal category appears as
+  `csharp.provenance.incomplete.unsupported-project-evaluation`.
+- **`inspect` does not model inherited members.** `includeInherited` is accepted
+  for compatibility; only members explicitly contained in the indexed target are
+  returned.
+- **In-memory mode leaves process-local store files.** With `Storage.Mode=InMemory`
+  the server writes a process-scoped database under
+  `%TEMP%/andirit-inmemory/<pid>/<repositoryId>/graph.ltdb`; it is not reused
+  across processes and is not reclaimed automatically. Use a temporary-file
+  cleaner for that directory, or configure `Storage.Mode=Persistent` with
+  `Storage.DatabaseRoot` for durable storage.
+- **First access to a repository is slow.** Repository hosts are initialized
+  lazily on the first tool call that touches them (including `status`), and that
+  initialization performs the initial index of the repository. For a
+  ~200-source C# repository the first call took about 60-70 s in qualification;
+  size client request timeouts accordingly (for example 120 s or more) and call
+  `status` after `refresh` to observe the settled state.

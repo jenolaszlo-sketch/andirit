@@ -10,7 +10,8 @@ public sealed record RefreshObservation(
     int UnchangedCount,
     int DeletedCount,
     long Generation,
-    bool AnalysisComplete = true)
+    bool AnalysisComplete = true,
+    IReadOnlyList<string>? AnalysisWarningCodes = null)
 {
     /// <summary>True when this observation was itself a source conflict.</summary>
     public bool SourceConflict => Status == CodeFreshnessStatus.SourceConflict;

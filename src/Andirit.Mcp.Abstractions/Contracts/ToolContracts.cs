@@ -122,13 +122,32 @@ public enum ResponseDetail
 /// detail for an incomplete analysis or a failed cycle), or null when the
 /// state carries no specific reason.
 /// </param>
+/// <param name="ReasonCode">
+/// Stable machine-readable classification of the reported state: current,
+/// stale, analysis_incomplete, not_indexed, refreshing, dirty, refresh_failed,
+/// degraded or stopped, or null when unavailable.
+/// </param>
+/// <param name="AnalysisComplete">
+/// Provider-published analysis completeness of the current publication when a
+/// recent observation exists (false means the graph must not be certified as
+/// current regardless of source state), or null when no observation exists.
+/// </param>
+/// <param name="AnalysisWarningCodes">
+/// Bounded provider warning codes that limited the published analysis (for
+/// example csharp.provenance.incomplete). Codes are identifiers only; no paths
+/// or source material are disclosed. Null when no publication exists or the
+/// analysis was complete.
+/// </param>
 public sealed record FreshnessInfo(
     FreshnessState State,
     string Generation,
     int PendingInvalidations,
     DateTimeOffset LastRefresh,
     DateTimeOffset? LastObservation = null,
-    string? Reason = null
+    string? Reason = null,
+    string? ReasonCode = null,
+    bool? AnalysisComplete = null,
+    IReadOnlyList<string>? AnalysisWarningCodes = null
 );
 
 /// <summary>

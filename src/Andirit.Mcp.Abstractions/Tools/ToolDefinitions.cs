@@ -52,7 +52,7 @@ public static class AndiritToolDefinitions
 
     private static readonly Tool ExploreTool = CreateTool(
         Names.Explore,
-        "Explore a symbol or component and its surrounding context. Returns declarations, relationships, and source locations within specified depth.",
+        "Explore a symbol or component and its surrounding context. Returns declarations, relationships, and source locations within specified depth. The symbol seed is a qualified name resolved against the index; a member seed may omit the callable signature (Ns.Type.Method resolves the unique member). A truncated result reports totalCount=null and hasMore=true.",
         CreateExploreSchema());
 
     private static readonly Tool ImpactTool = CreateTool(
@@ -62,27 +62,27 @@ public static class AndiritToolDefinitions
 
     private static readonly Tool NavigateTool = CreateTool(
         Names.Navigate,
-        "Navigate semantic relationships from a starting entity. Supports callers, callees, implementations, references, inheritance, containment, dependencies, and dependents.",
+        "Navigate semantic relationships from a starting entity. Supports callers, callees, implementations, references, inheritance, containment, dependencies, and dependents. The seed is a qualified name resolved against the index; a member seed may omit the callable signature (Ns.Type.Method resolves the unique member).",
         CreateNavigateSchema());
 
     private static readonly Tool SearchTool = CreateTool(
         Names.Search,
-        "Search for symbols, types, or patterns across the codebase. Supports qualified names, partial names, and pattern matching.",
+        "Search for symbols, types, or patterns across the codebase. Supports qualified names, partial names, and pattern matching. Kind filter values are the graph node kinds (type, interface, callable, property, field, parameter, namespace, file, project, repository, package, export); the legacy aliases 'method' (callable) and 'class' (type) are accepted. A truncated result reports totalCount=null and hasMore=true; a complete result reports totalCount equal to the returned count.",
         CreateSearchSchema());
 
     private static readonly Tool InspectTool = CreateTool(
         Names.Inspect,
-        "Inspect the public API surface, signatures, and structure of a component, namespace, or assembly.",
+        "Inspect the public API surface, signatures, and structure of a component, namespace, or assembly. A type, interface, namespace, file or project target resolves to the public members transitively contained in it; symbol_not_found and no_public_surface are reported explicitly (an empty surface is never claimed complete).",
         CreateInspectSchema());
 
     private static readonly Tool StatusTool = CreateTool(
         Names.Status,
-        "Report repository, index, and freshness state for one or all registered repositories.",
+        "Report repository, index, and freshness state for one or all registered repositories. Freshness carries a stable reasonCode (current, stale, analysis_incomplete, not_indexed, refreshing, dirty, refresh_failed, degraded, stopped) plus analysisComplete and analysisWarningCodes when a publication exists.",
         CreateStatusSchema());
 
     private static readonly Tool RefreshTool = CreateTool(
         Names.Refresh,
-        "Trigger a refresh operation for a registered repository via Andirit.Refresh.",
+        "Trigger a refresh operation for a registered repository via Andirit.Refresh. Outcomes: published (a new current publication), no-changes (sources unchanged and current), analysis-incomplete (the cycle completed but the provider reported the published analysis is incomplete, so freshness stays Stale and the graph is not certified current), no-publication, failed.",
         CreateRefreshSchema());
 
     private static Tool CreateTool(string name, string description, JsonElement inputSchema)
@@ -181,7 +181,7 @@ public static class AndiritToolDefinitions
             {
                 repositoryId = new { type = "string", description = "Optional repository to query. Omit only when a single repository is registered; otherwise results are limited to the first registered repository." },
                 query = new { type = "string", description = "Search query (qualified name, partial name, or pattern)" },
-                kind = new { type = "string", @enum = new[] { "symbol", "type", "method", "property", "field", "class", "interface", "file" }, @default = "symbol", description = "Result kind filter" },
+                kind = new { type = "string", @enum = new[] { "symbol", "type", "interface", "callable", "property", "field", "parameter", "namespace", "file", "project", "repository", "package", "export" }, @default = "symbol", description = "Node kind filter. 'symbol' (default) applies no kind filter. The graph node kinds are type, interface, callable, property, field, parameter, namespace, file, project, repository, package and export; the legacy aliases 'method' (-> callable) and 'class' (-> type) are also accepted." },
                 @namespace = new { type = "string", description = "Optional namespace filter" },
                 limit = new { type = "integer", minimum = 1, maximum = 100, @default = 20, description = "Maximum results" },
                 freshnessPolicy = new { type = "string", @enum = new[] { "require_current", "allow_stale", "reconcile" }, @default = "require_current", description = "Freshness requirement" },

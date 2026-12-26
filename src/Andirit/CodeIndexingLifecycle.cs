@@ -283,7 +283,9 @@ public sealed class CodeIndexingService
         }
         catch (CodeSourceChangedDuringIndexingException)
         {
-            return new(CodeFreshnessStatus.SourceConflict, publication, 0, 0, 0, 0);
+            return new(CodeFreshnessStatus.SourceConflict, publication, 0, 0, 0, 0,
+                AnalysisComplete: publishedAnalysisComplete,
+                AnalysisWarningCodes: previousState.AnalysisWarningCodes);
         }
         var changed = 0;
         var unchanged = 0;
@@ -307,12 +309,15 @@ public sealed class CodeIndexingService
         if (added + changed + deleted > 0)
         {
             return new(CodeFreshnessStatus.Stale, publication, added, changed, unchanged, deleted,
-                AnalysisComplete: publishedAnalysisComplete);
+                AnalysisComplete: publishedAnalysisComplete,
+                AnalysisWarningCodes: previousState.AnalysisWarningCodes);
         }
 
         return publishedAnalysisComplete
-            ? new(CodeFreshnessStatus.Fresh, publication, 0, 0, unchanged, 0, AnalysisComplete: true)
-            : new(CodeFreshnessStatus.IncompleteAnalysis, publication, 0, 0, unchanged, 0, AnalysisComplete: false);
+            ? new(CodeFreshnessStatus.Fresh, publication, 0, 0, unchanged, 0, AnalysisComplete: true,
+                AnalysisWarningCodes: previousState.AnalysisWarningCodes)
+            : new(CodeFreshnessStatus.IncompleteAnalysis, publication, 0, 0, unchanged, 0, AnalysisComplete: false,
+                AnalysisWarningCodes: previousState.AnalysisWarningCodes);
     }
 
     public async ValueTask<CodeIndexingResult> IndexAsync(

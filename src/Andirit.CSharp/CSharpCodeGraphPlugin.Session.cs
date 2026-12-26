@@ -28,7 +28,20 @@ public sealed partial class CSharpCodeGraphPlugin
             var allDiagnostics = new List<Diagnostic>();
             var warningCodes = new HashSet<string>(StringComparer.Ordinal);
             warningCodes.UnionWith(analysis.DiscoveryWarnings);
-            if (!analysis.Universe.IsComplete) warningCodes.Add("csharp.provenance.incomplete");
+            if (!analysis.Universe.IsComplete)
+            {
+                warningCodes.Add("csharp.provenance.incomplete");
+                // OPS-05 diagnostics: bounded, path-free refusal category codes
+                // explaining WHY the verified universe is incomplete. Codes keep
+                // the "incomplete" token so the completeness contract retains
+                // them in the published analysis warning codes.
+                foreach (var refusal in analysis.Universe.Refusals)
+                {
+                    warningCodes.Add("csharp.provenance.incomplete." + RefusalCategory(refusal));
+                }
+                if (!analysis.Universe.MissingScopeUnits.IsEmpty)
+                    warningCodes.Add("csharp.provenance.incomplete.missing-scope-unit");
+            }
             var contributingSources = new HashSet<string>(StringComparer.Ordinal);
             var runSymbols = new RunSymbols();
             var relationshipTotals = new Dictionary<string, RelationshipCounters>(
@@ -243,6 +256,57 @@ public sealed partial class CSharpCodeGraphPlugin
             Provenance = null;
             return ValueTask.CompletedTask;
         }
+    }
+
+    /// <summary>
+    /// Classifies a verified-universe refusal reason into a bounded, path-free
+    /// diagnostic category (the prefix before ':'). Refusal detail keeps its
+    /// existing per-project form in <c>Universe.Refusals</c>; the category is
+    /// the privacy-safe code published in the analysis warning codes.
+    /// </summary>
+    internal static string RefusalCategory(string refusal)
+    {
+        var colon = refusal.IndexOf(':');
+        var kind = colon >= 0 ? refusal[..colon] : refusal;
+        return kind switch
+        {
+            "UnsupportedProjectEvaluation" => "unsupported-project-evaluation",
+            "MissingDeclaredProject" => "missing-declared-project",
+            "MissingDeclaredSource" => "missing-declared-source",
+            "MissingOrCyclicProjectDependency" => "missing-or-cyclic-project-dependency",
+            "UnsupportedLanguageVersion" => "unsupported-language-version",
+            "UnsupportedNullableConfiguration" => "unsupported-nullable-configuration",
+            "InvalidProjectXml" => "invalid-project-xml",
+            "InvalidSolutionXml" => "invalid-solution-xml",
+            "MissingRestoredAssets" => "missing-restored-assets",
+            "StaleRestoredAssets" => "stale-restored-assets",
+            "InconsistentRestoredAssets" => "inconsistent-restored-assets",
+            "UnverifiableRestoredAssets" => "unverifiable-restored-assets",
+            "UnsupportedRestoredAssets" => "unsupported-restored-assets",
+            "ConflictingSourcePath" => "conflicting-source-path",
+            _ => kind.Length > 0 && kind.All(c => char.IsLetterOrDigit(c) || c == '-')
+                ? ToKebabCase(kind)
+                : "other",
+        };
+    }
+
+    private static string ToKebabCase(string value)
+    {
+        var builder = new StringBuilder(value.Length + 8);
+        for (var i = 0; i < value.Length; i++)
+        {
+            var c = value[i];
+            if (char.IsUpper(c))
+            {
+                if (i > 0) builder.Append('-');
+                builder.Append(char.ToLowerInvariant(c));
+            }
+            else
+            {
+                builder.Append(c);
+            }
+        }
+        return builder.ToString();
     }
 
     /// <summary>

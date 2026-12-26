@@ -104,22 +104,18 @@ public sealed class StatusHandler : IToolHandler
     /// <returns>A freshness info object representing the snapshot state.</returns>
     private static FreshnessInfo MapFreshness(RepositoryFreshnessSnapshot snapshot)
     {
-        return new FreshnessInfo(
-            snapshot.State switch
-            {
-                RepositoryRefreshState.Uninitialized => FreshnessState.Uninitialized,
-                RepositoryRefreshState.Current => FreshnessState.Current,
-                RepositoryRefreshState.Dirty => FreshnessState.Dirty,
-                RepositoryRefreshState.Refreshing => FreshnessState.Refreshing,
-                RepositoryRefreshState.Stale => FreshnessState.Stale,
-                RepositoryRefreshState.Degraded => FreshnessState.Degraded,
-                RepositoryRefreshState.Stopped => FreshnessState.Stopped,
-                _ => FreshnessState.Degraded
-            },
-            $"gen:{snapshot.PublishedGeneration}",
-            snapshot.PendingInvalidationCount,
-            snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow,
-            snapshot.LastObservation?.ObservedAtUtc, snapshot.Detail);
+        var state = snapshot.State switch
+        {
+            RepositoryRefreshState.Uninitialized => FreshnessState.Uninitialized,
+            RepositoryRefreshState.Current => FreshnessState.Current,
+            RepositoryRefreshState.Dirty => FreshnessState.Dirty,
+            RepositoryRefreshState.Refreshing => FreshnessState.Refreshing,
+            RepositoryRefreshState.Stale => FreshnessState.Stale,
+            RepositoryRefreshState.Degraded => FreshnessState.Degraded,
+            RepositoryRefreshState.Stopped => FreshnessState.Stopped,
+            _ => FreshnessState.Degraded
+        };
+        return SemanticService.MapSnapshotFreshness(snapshot, state);
     }
 
     /// <summary>

@@ -1413,7 +1413,8 @@ public sealed class RefreshCoordinator : IRefreshCoordinator
                     observation.UnchangedCount,
                     observation.DeletedCount,
                     cycleGeneration,
-                    observation.AnalysisComplete);
+                    observation.AnalysisComplete,
+                    observation.AnalysisWarningCodes);
             }
         }
 

@@ -19,7 +19,7 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
         new(StringComparer.Ordinal);
     private readonly Dictionary<string, (DateTimeOffset CompletedAt, bool Stale, TimeSpan Duration)> _lastFreshnessVerification =
         new(StringComparer.Ordinal);
-    private readonly Dictionary<string, (DateTimeOffset CompletedAt, ReconciliationCoverage Coverage)> _lastReconciliationCoverage =
+    private readonly Dictionary<string, (DateTimeOffset CompletedAt, ReconciliationCoverage Coverage, CodeFreshnessStatus? Status)> _lastReconciliationCoverage =
         new(StringComparer.Ordinal);
     private bool _disposed;
 
@@ -190,9 +190,9 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
         // partial coverage must never be served as Current.
         if (!stale)
         {
-            var coverage = await VerifyReconciliationCoverageAsync(
+            var verified = await VerifyReconciliationCoverageAsync(
                 snapshot.Descriptor.Id, interval, now, cancellationToken).ConfigureAwait(false);
-            stale = coverage == ReconciliationCoverage.Partial;
+            stale = verified.Coverage == ReconciliationCoverage.Partial;
         }
 
         lock (_sourceFingerprints)
@@ -218,7 +218,7 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
     /// closed to <see cref="ReconciliationCoverage.Partial"/> so an unverifiable
     /// index can never be presented as authoritative current state.
     /// </summary>
-    private async ValueTask<ReconciliationCoverage> VerifyReconciliationCoverageAsync(
+    private async ValueTask<(ReconciliationCoverage Coverage, CodeFreshnessStatus? Status)> VerifyReconciliationCoverageAsync(
         CodeRepositoryId repoId,
         TimeSpan interval,
         DateTimeOffset now,
@@ -229,11 +229,12 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
             if (_lastReconciliationCoverage.TryGetValue(repoId.Value, out var cached) &&
                 now - cached.CompletedAt < interval)
             {
-                return cached.Coverage;
+                return (cached.Coverage, cached.Status);
             }
         }
 
         ReconciliationCoverage coverage;
+        CodeFreshnessStatus? freshnessStatus = null;
         try
         {
             var descriptor = _refreshCoordinator.GetSnapshot(repoId)?.Descriptor;
@@ -245,6 +246,7 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
             {
                 var freshness = await _host.CheckFreshnessAsync(
                     descriptor, null, cancellationToken).ConfigureAwait(false);
+                freshnessStatus = freshness.Status;
                 coverage = freshness.Status switch
                 {
                     CodeFreshnessStatus.Fresh => ReconciliationCoverage.Complete,
@@ -264,9 +266,9 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
 
         lock (_lastReconciliationCoverage)
         {
-            _lastReconciliationCoverage[repoId.Value] = (DateTimeOffset.UtcNow, coverage);
+            _lastReconciliationCoverage[repoId.Value] = (DateTimeOffset.UtcNow, coverage, freshnessStatus);
         }
-        return coverage;
+        return (coverage, freshnessStatus);
     }
 
     /// <summary>
@@ -300,6 +302,25 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
             return rooted.Candidates[0];
         }
 
+        // OPS-02 seed resolution: callable qualified names carry their full
+        // signature (for example "Ns.Type.Method(TArg, ...)"), so an
+        // agent-supplied "Ns.Type.Method" seed never matches the exact-name
+        // lookup and used to end as symbol_not_found. A name-pattern lookup on
+        // the identifier resolves the seed when exactly one node's qualified
+        // name equals the identifier or begins with the identifier followed by
+        // the signature parenthesis; overloaded members stay unresolved.
+        var signatureLookup = await _host.Queries.FindNodesByNamePatternAsync(
+            repoId, identifier, 20, cancellationToken);
+        var signatureMatches = signatureLookup.Candidates
+            .Where(n => n.QualifiedName is not null &&
+                (string.Equals(n.QualifiedName, identifier, StringComparison.Ordinal) ||
+                 n.QualifiedName.StartsWith(identifier + "(", StringComparison.Ordinal)))
+            .ToArray();
+        if (signatureMatches.Length == 1)
+        {
+            return signatureMatches[0];
+        }
+
         var simple = identifier.Split('/', '\\')[^1];
         var lastDot = simple.LastIndexOf('.');
         if (lastDot >= 0 && lastDot < simple.Length - 1)
@@ -317,6 +338,55 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
             string.Equals(n.QualifiedName, identifier, StringComparison.Ordinal) ||
             string.Equals(n.QualifiedName, "/::" + identifier, StringComparison.Ordinal));
         return exact ?? (byName.Candidates.Count == 1 ? byName.Candidates[0] : null);
+    }
+
+    /// <summary>
+    /// Maps the legacy input kind names advertised by the tool schema (method,
+    /// class) onto the authoritative graph node kind vocabulary. Any other
+    /// non-empty value filters on the exact graph node kind; "symbol" (and an
+    /// empty value) means no kind filter.
+    /// </summary>
+    internal static string NormalizeKindFilter(string? kind)
+    {
+        if (string.IsNullOrWhiteSpace(kind))
+            return "symbol";
+        var trimmed = kind.Trim();
+        return trimmed.ToLowerInvariant() switch
+        {
+            "method" or "methods" or "function" or "functions" => CodeNodeKinds.Callable.Value,
+            "class" or "classes" => CodeNodeKinds.Type.Value,
+            _ => trimmed,
+        };
+    }
+
+    private static string? MapTraversalTruncationReason(CodeGraphTruncationReason reason)
+    {
+        if (reason == CodeGraphTruncationReason.None)
+            return null;
+        if (reason.HasFlag(CodeGraphTruncationReason.MaxNodes))
+            return "node_limit";
+        if (reason.HasFlag(CodeGraphTruncationReason.MaxEdges))
+            return "edge_limit";
+        if (reason.HasFlag(CodeGraphTruncationReason.MaxDepth))
+            return "depth_limit";
+        return "node_limit";
+    }
+
+    private static IReadOnlyList<string> ModifiersOf(CodeGraphNode node) =>
+        node.Properties.TryGetValue(CodePropertyKeys.Modifiers, out var value) &&
+        value is CodeTextProperty { Value: var text } &&
+        !string.IsNullOrWhiteSpace(text)
+            ? text.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            : Array.Empty<string>();
+
+    private static string EnclosingNamespace(string qualifiedName)
+    {
+        var name = qualifiedName;
+        var paren = name.IndexOf('(');
+        if (paren >= 0)
+            name = name[..paren];
+        var lastDot = name.LastIndexOf('.');
+        return lastDot > 0 ? name[..lastDot] : string.Empty;
     }
 
     private static readonly HashSet<string> ExcludedFingerprintDirs = new(StringComparer.OrdinalIgnoreCase)
@@ -620,7 +690,16 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
             // Apply explicit budget enforcement
             var totalItems = declarationInfos.Length + referenceInfos.Length + callerInfos.Length + implementationInfos.Length;
             var truncated = references.Truncated || callers.Truncated || implementations.Truncated;
-            var reason = references.Truncated ? "node_limit" : callers.Truncated ? "node_limit" : implementations.Truncated ? "node_limit" : null;
+            // Report the traversal's actual truncation reason (depth, node or
+            // edge limit) instead of labelling every truncation "node_limit".
+            var reason = references.Truncated
+                ? MapTraversalTruncationReason(references.TruncationReason)
+                : callers.Truncated
+                    ? MapTraversalTruncationReason(callers.TruncationReason)
+                    : implementations.Truncated
+                        ? MapTraversalTruncationReason(implementations.TruncationReason)
+                        : null;
+            var traversalTruncated = truncated;
             var returnedCount = totalItems;
 
             if (budget != null)
@@ -663,7 +742,7 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                 truncated,
                 reason,
                 returnedCount,
-                totalItems,
+                traversalTruncated ? null : totalItems,
                 truncated);
 
             return new ExploreResult(
@@ -806,7 +885,8 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
 
             var totalItems = directlyAffected.Length + transitivelyAffected.Length + testImpacts.Length;
             var truncated = impactSet.Truncated;
-            var reason = impactSet.Truncated ? "node_limit" : null;
+            var reason = impactSet.Truncated ? MapTraversalTruncationReason(impactSet.TruncationReason) : null;
+            var traversalTruncated = truncated;
             var returnedCount = totalItems;
 
             if (budget != null)
@@ -849,7 +929,7 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                 truncated,
                 reason,
                 returnedCount,
-                totalItems,
+                traversalTruncated ? null : totalItems,
                 truncated);
 
             return new ImpactResult(
@@ -998,7 +1078,8 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
             // Apply explicit budget enforcement
             var totalItems = nodes.Length + edges.Length;
             var truncated = traversal.Truncated;
-            var reason = traversal.Truncated ? "node_limit" : null;
+            var reason = traversal.Truncated ? MapTraversalTruncationReason(traversal.TruncationReason) : null;
+            var traversalTruncated = truncated;
             var returnedCount = totalItems;
 
             if (budget != null)
@@ -1041,7 +1122,7 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                 truncated,
                 reason,
                 returnedCount,
-                totalItems,
+                traversalTruncated ? null : totalItems,
                 truncated);
 
             return new NavigateResult(nodes, edges, freshness, truncation);
@@ -1122,11 +1203,15 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
             var effectiveLimit = budget?.MaxNodes ?? limit;
             var matches = await _host.Queries.FindNodesByNamePatternAsync(repoId, query, effectiveLimit, cancellationToken);
 
-            // Apply kind and namespace filters
+            // Apply kind and namespace filters. The advertised legacy kind names
+            // (method, class) are mapped onto the authoritative graph node kind
+            // vocabulary (callable, type); every other value filters on the
+            // exact graph kind.
+            var kindFilter = NormalizeKindFilter(kind);
             var filtered = matches.Candidates.AsEnumerable();
-            if (!string.IsNullOrWhiteSpace(kind) && kind != "symbol")
+            if (kindFilter != "symbol")
             {
-                filtered = filtered.Where(n => n.Kind.Value == kind);
+                filtered = filtered.Where(n => n.Kind.Value == kindFilter);
             }
             if (!string.IsNullOrWhiteSpace(@namespace))
             {
@@ -1177,14 +1262,22 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                 }
             }
 
+            // Truncation metadata truthfulness (SAR-D12 D-03/D-08): a truncated
+            // result reports an unknown total (null) and HasMore=true; a complete
+            // result reports the returned count as the known total and HasMore
+            // false. Previously totalCount was set to the returned count even
+            // when truncated, producing "truncated=true, totalCount=returned,
+            // hasMore=true" contradictions.
             var truncation = new TruncationInfo(
                 truncated,
                 reason,
                 returnedCount,
-                totalItems,
+                truncated ? null : totalItems,
                 truncated);
 
-            return new SearchResult(results, results.Length, freshness, truncation);
+            var hasFilter = kindFilter != "symbol" || !string.IsNullOrWhiteSpace(@namespace);
+            var totalCount = hasFilter ? totalItems : matches.TotalMatches;
+            return new SearchResult(results, totalCount, freshness, truncation);
         }
         finally
         {
@@ -1274,7 +1367,23 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                 maxNodes: budget?.MaxNodes ?? 100,
                 maxEdges: budget?.MaxEdges ?? 500);
 
-            var publicSurface = await _host.Queries.GetPublicSurfaceAsync(repoId, target, options, cancellationToken);
+            // OPS-02 inspect: the previous implementation handed the caller's
+            // type/namespace target to GetPublicSurfaceAsync, which only resolves
+            // a project *path* node and therefore returned an empty surface for
+            // every type or namespace target ("no_public_surface"). A project
+            // target keeps the project-path surface; every other resolved target
+            // uses the containment surface of the resolved node itself.
+            IReadOnlyList<CodeGraphNode> publicSurface;
+            if (targetNode.Kind == CodeNodeKinds.Project && targetNode.QualifiedName is not null)
+            {
+                publicSurface = await _host.Queries.GetPublicSurfaceAsync(
+                    repoId, targetNode.QualifiedName, options, cancellationToken);
+            }
+            else
+            {
+                publicSurface = await _host.Queries.GetContainedSurfaceAsync(
+                    repoId, targetNode.Id, options, cancellationToken);
+            }
 
             // Filter by accessibility if needed
             var filtered = publicSurface.AsEnumerable();
@@ -1291,19 +1400,36 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                     n.Name,
                     n.Kind.Value,
                     n.QualifiedName ?? n.Name,
-                    Array.Empty<string>(), // Modifiers not available in current model
+                    ModifiersOf(n),
                     null,
                     null,
                     null))
                 .ToArray();
 
-            var namespaces = members
-                .Select(m => m.Signature.Split('.').FirstOrDefault() ?? "")
-                .Distinct()
-                .ToArray();
+            var namespaceSet = new SortedSet<string>(StringComparer.Ordinal);
+            foreach (var member in members.Where(m =>
+                         m.Kind == CodeNodeKinds.Type.Value || m.Kind == CodeNodeKinds.Interface.Value))
+            {
+                var ns = EnclosingNamespace(member.Signature);
+                if (ns.Length > 0)
+                    namespaceSet.Add(ns);
+            }
+            if (targetNode.Kind == CodeNodeKinds.Namespace &&
+                !string.IsNullOrWhiteSpace(targetNode.QualifiedName))
+            {
+                namespaceSet.Add(targetNode.QualifiedName);
+            }
+            else if ((targetNode.Kind == CodeNodeKinds.Type || targetNode.Kind == CodeNodeKinds.Interface) &&
+                     !string.IsNullOrWhiteSpace(targetNode.QualifiedName))
+            {
+                var ns = EnclosingNamespace(targetNode.QualifiedName!);
+                if (ns.Length > 0)
+                    namespaceSet.Add(ns);
+            }
+            var namespaces = namespaceSet.ToArray();
 
             var types = members
-                .Where(m => m.Kind == CodeNodeKinds.Type.Value)
+                .Where(m => m.Kind == CodeNodeKinds.Type.Value || m.Kind == CodeNodeKinds.Interface.Value)
                 .Select(m => m.Name)
                 .ToArray();
 
@@ -1337,12 +1463,14 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                 }
             }
 
+            // An empty surface has no "more" items to fetch; a budget-limited
+            // non-empty surface does.
             var truncation = new TruncationInfo(
                 truncated,
                 reason,
                 returnedCount,
                 totalItems,
-                truncated);
+                truncated && totalItems > 0);
 
             return new InspectResult(publicApi, members, freshness, truncation);
         }
@@ -1397,16 +1525,6 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
             var cycleFailed = snapshot.LastFailure is not null &&
                 snapshot.LastFailure.ObservedAtUtc >= refreshStartedUtc.AddSeconds(-2);
 
-            string outcome;
-            if (cycleFailed)
-                outcome = "failed";
-            else if (publicationId is null)
-                outcome = "no-publication";
-            else if (string.Equals(publicationId, previousPublicationId, StringComparison.Ordinal))
-                outcome = "no-changes";
-            else
-                outcome = "published";
-
             // DEF-H03-E: a refresh only "reconciles" when the index actually represents
             // the sources. When the language provider publishes partial coverage,
             // the index is incomplete: the fingerprint must NOT be re-baselined
@@ -1421,8 +1539,10 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
             {
                 _lastReconciliationCoverage.Remove(repoId.Value);
             }
-            var coverage = await VerifyReconciliationCoverageAsync(
+            var verification = await VerifyReconciliationCoverageAsync(
                 repoId, interval, DateTimeOffset.UtcNow, cancellationToken).ConfigureAwait(false);
+            var coverage = verification.Coverage;
+            var analysisIncomplete = verification.Status == CodeFreshnessStatus.IncompleteAnalysis;
             var reconciled = coverage != ReconciliationCoverage.Partial;
             if (reconciled)
             {
@@ -1435,6 +1555,22 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                 }
             }
 
+            // WPDCSQ-01 / OPS-01: the outcome must distinguish a completed cycle
+            // whose analysis is incomplete from an ordinary "nothing changed".
+            // Reporting "no-changes" while the graph remains Stale (incomplete
+            // analysis) misleads a caller into believing the index is current.
+            string outcome;
+            if (cycleFailed)
+                outcome = "failed";
+            else if (publicationId is null)
+                outcome = "no-publication";
+            else if (analysisIncomplete)
+                outcome = "analysis-incomplete";
+            else if (string.Equals(publicationId, previousPublicationId, StringComparison.Ordinal))
+                outcome = "no-changes";
+            else
+                outcome = "published";
+
             var reportedState = reconciled ? MapFreshnessState(snapshot.State) : FreshnessState.Stale;
             _logger.LogInformation(
                 "Refresh outcome for repository {RepositoryId}: reconciled={Reconciled}, coverage={Coverage}, reportedState={ReportedState}, outcome={Outcome}, publishedGeneration={Generation}",
@@ -1444,12 +1580,7 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                 publicationId,
                 null, // per-file indexed counts are not exposed by the publication pipeline
                 (int)stopwatch.ElapsedMilliseconds,
-                new FreshnessInfo(
-                    reportedState,
-                    $"gen:{snapshot.PublishedGeneration}",
-                    snapshot.PendingInvalidationCount,
-                    snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow,
-                    snapshot.LastObservation?.ObservedAtUtc, snapshot.Detail),
+                MapSnapshotFreshness(snapshot, reportedState),
                 outcome,
                 snapshot.Publication is null ? null : snapshot.PublishedGeneration);
         }
@@ -1591,14 +1722,14 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
             case FreshnessPolicy.RequireCurrent:
                 if (state != FreshnessState.Current)
                 {
-                    return new FreshnessInfo(state, $"gen:{snapshot.PublishedGeneration}", snapshot.PendingInvalidationCount, snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow, snapshot.LastObservation?.ObservedAtUtc, snapshot.Detail);
+                    return MapSnapshotFreshness(snapshot, state);
                 }
                 break;
             case FreshnessPolicy.AllowStale:
                 // Allow any state except degraded/uninitialized
                 if (state == FreshnessState.Degraded || state == FreshnessState.Uninitialized)
                 {
-                    return new FreshnessInfo(state, $"gen:{snapshot.PublishedGeneration}", snapshot.PendingInvalidationCount, snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow, snapshot.LastObservation?.ObservedAtUtc, snapshot.Detail);
+                    return MapSnapshotFreshness(snapshot, state);
                 }
                 break;
             case FreshnessPolicy.Reconcile:
@@ -1607,13 +1738,56 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                 snapshot = _refreshCoordinator.GetSnapshot(repositoryId);
                 if (snapshot != null)
                 {
-                    return new FreshnessInfo(MapFreshnessState(snapshot.State), $"gen:{snapshot.PublishedGeneration}", snapshot.PendingInvalidationCount, snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow, snapshot.LastObservation?.ObservedAtUtc, snapshot.Detail);
+                    return MapSnapshotFreshness(snapshot, MapFreshnessState(snapshot.State));
                 }
                 return new FreshnessInfo(FreshnessState.Degraded, "gen:0", 0, DateTimeOffset.UtcNow);
         }
 
-        return new FreshnessInfo(state, $"gen:{snapshot.PublishedGeneration}", snapshot.PendingInvalidationCount, snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow, snapshot.LastObservation?.ObservedAtUtc, snapshot.Detail);
+        return MapSnapshotFreshness(snapshot, state);
     }
+
+    /// <summary>
+    /// Maps a coordinator snapshot to the wire freshness contract. The added
+    /// optional fields are additive and backward-compatible: the human-readable
+    /// <see cref="FreshnessInfo.Reason"/> stays, while
+    /// <see cref="FreshnessInfo.ReasonCode"/> is a stable machine-readable
+    /// classification and <see cref="FreshnessInfo.AnalysisComplete"/> /
+    /// <see cref="FreshnessInfo.AnalysisWarningCodes"/> surface the provider's
+    /// own completeness signal (for example "analysis_incomplete" plus
+    /// "csharp.provenance.incomplete"). Warning codes are bounded identifiers;
+    /// no paths are disclosed.
+    /// </summary>
+    internal static FreshnessInfo MapSnapshotFreshness(
+        RepositoryFreshnessSnapshot snapshot,
+        FreshnessState state)
+    {
+        var codes = snapshot.LastObservation?.AnalysisWarningCodes;
+        return new FreshnessInfo(
+            state,
+            $"gen:{snapshot.PublishedGeneration}",
+            snapshot.PendingInvalidationCount,
+            snapshot.LastSuccessfulRefreshAtUtc ?? DateTimeOffset.UtcNow,
+            snapshot.LastObservation?.ObservedAtUtc,
+            snapshot.Detail,
+            ReasonCodeFor(snapshot, state),
+            snapshot.LastObservation?.AnalysisComplete,
+            codes is { Count: > 0 } ? codes.ToArray() : null);
+    }
+
+    private static string ReasonCodeFor(RepositoryFreshnessSnapshot snapshot, FreshnessState state) =>
+        state switch
+        {
+            FreshnessState.Current => "current",
+            FreshnessState.Uninitialized => "not_indexed",
+            FreshnessState.Stale => snapshot.LastObservation?.Status == CodeFreshnessStatus.IncompleteAnalysis
+                ? "analysis_incomplete"
+                : "stale",
+            FreshnessState.Dirty => "dirty",
+            FreshnessState.Refreshing => "refreshing",
+            FreshnessState.Degraded => snapshot.LastFailure is not null ? "refresh_failed" : "degraded",
+            FreshnessState.Stopped => "stopped",
+            _ => "unknown",
+        };
 
     private static FreshnessState MapFreshnessState(RepositoryRefreshState state)
     {

@@ -6,23 +6,23 @@ Andirit is an embedded code knowledge graph for .NET 10. Index a repository and 
 
 ## Install and try it
 
-The current NuGet release is **0.2.0-preview.10**, a preview of the Stage 2 baseline with optional automatic graph refresh. In a .NET 10 console project, install the runtime and the C# plugin:
+The current NuGet release is **0.2.0-preview.12**, a preview of the Stage 2 baseline with optional automatic graph refresh. In a .NET 10 console project, install the runtime and the C# plugin:
 
 ```sh
-dotnet add package Andirit --version 0.2.0-preview.10
-dotnet add package Andirit.CSharp --version 0.2.0-preview.10
+dotnet add package Andirit --version 0.2.0-preview.12
+dotnet add package Andirit.CSharp --version 0.2.0-preview.12
 ```
 
 The optional automatic graph refresh is a separate opt-in package:
 
 ```sh
-dotnet add package Andirit.Refresh --version 0.2.0-preview.10
+dotnet add package Andirit.Refresh --version 0.2.0-preview.12
 ```
 
 The experimental Verse frontend is a separate opt-in package:
 
 ```sh
-dotnet add package Andirit.Verse --version 0.2.0-preview.10
+dotnet add package Andirit.Verse --version 0.2.0-preview.12
 ```
 
 Import the `Andirit.Verse` namespace and call `.AddVerse()` on the host builder. Consumers that do not install `Andirit.Verse` never acquire it or any Verse-specific dependency.
@@ -152,19 +152,19 @@ Semantic facts rely on bindings the provider actually resolves. Structural facts
 
 ## Packages and platforms
 
-All nine packages target `net10.0` and are published at `0.2.0-preview.10`. `Andirit.Verse` and `Andirit.Refresh` are opt-in and are never pulled in transitively by the other seven.
+All nine packages target `net10.0` and are published at `0.2.0-preview.12`. `Andirit.Verse` and `Andirit.Refresh` are opt-in and are never pulled in transitively by the other seven.
 
 | Package | Purpose |
 | --- | --- |
-| [Andirit](https://www.nuget.org/packages/Andirit/0.2.0-preview.10) | Host, incremental indexer, query services, and in-memory store |
-| [Andirit.Abstractions](https://www.nuget.org/packages/Andirit.Abstractions/0.2.0-preview.10) | Graph contracts for consumers, plugins, and providers |
-| [Andirit.CSharp](https://www.nuget.org/packages/Andirit.CSharp/0.2.0-preview.10) | Roslyn C# plugin |
-| [Andirit.TreeSitter](https://www.nuget.org/packages/Andirit.TreeSitter/0.2.0-preview.10) | TypeScript, JavaScript, and Elixir plugins |
-| [Andirit.LatticeDb](https://www.nuget.org/packages/Andirit.LatticeDb/0.2.0-preview.10) | Durable embedded graph store |
-| [Andirit.Testing](https://www.nuget.org/packages/Andirit.Testing/0.2.0-preview.10) | Reusable provider conformance tests |
-| [Andirit.Verse](https://www.nuget.org/packages/Andirit.Verse/0.2.0-preview.10) | Experimental, opt-in Verse structural frontend (`AddVerse()`) |
-| [Andirit.Refresh](https://www.nuget.org/packages/Andirit.Refresh/0.2.0-preview.10) | Optional, opt-in automatic graph refresh coordinator |
-| [Andirit.Mcp.Server](https://www.nuget.org/packages/Andirit.Mcp.Server/0.2.0-preview.10) | MCP server for code intelligence in AI-assisted development |
+| [Andirit](https://www.nuget.org/packages/Andirit/0.2.0-preview.12) | Host, incremental indexer, query services, and in-memory store |
+| [Andirit.Abstractions](https://www.nuget.org/packages/Andirit.Abstractions/0.2.0-preview.12) | Graph contracts for consumers, plugins, and providers |
+| [Andirit.CSharp](https://www.nuget.org/packages/Andirit.CSharp/0.2.0-preview.12) | Roslyn C# plugin |
+| [Andirit.TreeSitter](https://www.nuget.org/packages/Andirit.TreeSitter/0.2.0-preview.12) | TypeScript, JavaScript, and Elixir plugins |
+| [Andirit.LatticeDb](https://www.nuget.org/packages/Andirit.LatticeDb/0.2.0-preview.12) | Durable embedded graph store |
+| [Andirit.Testing](https://www.nuget.org/packages/Andirit.Testing/0.2.0-preview.12) | Reusable provider conformance tests |
+| [Andirit.Verse](https://www.nuget.org/packages/Andirit.Verse/0.2.0-preview.12) | Experimental, opt-in Verse structural frontend (`AddVerse()`) |
+| [Andirit.Refresh](https://www.nuget.org/packages/Andirit.Refresh/0.2.0-preview.12) | Optional, opt-in automatic graph refresh coordinator |
+| [Andirit.Mcp.Server](https://www.nuget.org/packages/Andirit.Mcp.Server/0.2.0-preview.12) | MCP server for code intelligence in AI-assisted development |
 
 Native packages carry Windows x64, Linux x64, and macOS ARM64 assets. The published packages were exercised from NuGet on Windows x64. Linux x64 has native source qualification. The release record lists macOS ARM64 at the asset-evidence level. See the [public-feed qualification](docs/reviews/ANDIRIT-CI1A-S2.5-RELEASE-RECOVERY-01.md) and [grammar pins](src/Andirit.TreeSitter/native/grammar-pins.md).
 
