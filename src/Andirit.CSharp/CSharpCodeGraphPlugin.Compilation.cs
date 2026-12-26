@@ -89,7 +89,7 @@ public sealed partial class CSharpCodeGraphPlugin
         }
         var content = sources.ToDictionary(s => s.Path, s => s.Text.ToString(), StringComparer.Ordinal);
         var byPath = sources.ToDictionary(s => s.Path, StringComparer.Ordinal);
-        var discovery = CSharpProjectDiscovery.Discover(content);
+        var discovery = CSharpProjectDiscovery.Discover(content, context.RepositoryLocation);
         var byProject = discovery.Projects.ToDictionary(p => p.Path, CSharpProjectDiscovery.PathComparer);
         var warnings = new HashSet<string>(discovery.Warnings, StringComparer.Ordinal);
         var prepared = new Dictionary<string, CSharpPreparedProject>(CSharpProjectDiscovery.PathComparer);

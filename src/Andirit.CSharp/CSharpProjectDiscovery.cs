@@ -829,7 +829,8 @@ internal static partial class CSharpProjectDiscovery
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     public static CSharpDiscoveryResult Discover(
-        IReadOnlyDictionary<string, string> content)
+        IReadOnlyDictionary<string, string> content,
+        string? repositoryLocation = null)
     {
         var sourcePaths = content.Keys
             .Where(path => path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
@@ -843,7 +844,7 @@ internal static partial class CSharpProjectDiscovery
             return new([Loose(sourcePaths)], []);
 
         var discovered = projectPaths
-            .Select(path => Parse(path, content[path], sourcePaths))
+            .Select(path => Parse(path, content[path], sourcePaths, repositoryLocation))
             .ToList();
         var solutionPaths = content.Keys
             .Where(path => path.EndsWith(".sln", StringComparison.OrdinalIgnoreCase) ||
@@ -1001,7 +1002,8 @@ internal static partial class CSharpProjectDiscovery
     private static CSharpProjectModel Parse(
         string path,
         string xml,
-        IReadOnlyList<string> repositorySources)
+        IReadOnlyList<string> repositorySources,
+        string? repositoryLocation = null)
     {
         var warnings = new List<string>();
         XDocument document;
@@ -1032,7 +1034,7 @@ internal static partial class CSharpProjectDiscovery
         selected = selected.Where(source =>
             !removes.Any(pattern => Matches(source, directory, pattern)));
         var references = Attributes(document, "ProjectReference", "Include")
-            .Select(reference => Combine(directory, reference))
+            .Select(reference => ResolveReference(directory, reference, repositoryLocation))
             .Where(reference => reference.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase))
             .Distinct(PathComparer)
             .Order(StringComparer.Ordinal)
@@ -1141,6 +1143,43 @@ internal static partial class CSharpProjectDiscovery
     private static string Directory(string path) => path.Contains('/')
         ? path[..path.LastIndexOf('/')]
         : string.Empty;
+
+    /// <summary>
+    /// Resolves a declared ProjectReference to a repository-relative path.
+    /// When the real repository location is known, the reference is resolved
+    /// against the filesystem first: repositories scoped to a subdirectory (for
+    /// example <c>src</c>) legitimately contain references written from the
+    /// repository root such as <c>..\..\src\Other\Other.csproj</c>, which leave
+    /// the indexed root and re-enter it. The pure relative <see cref="Combine"/>
+    /// clamps <c>..</c> at the repository root and cannot resolve those.
+    /// References that genuinely point outside the repository keep the
+    /// relative form (and are refused as missing), fail-closed.
+    /// </summary>
+    private static string ResolveReference(string directory, string reference, string? repositoryLocation)
+    {
+        var combined = Combine(directory, reference);
+        if (string.IsNullOrWhiteSpace(repositoryLocation) ||
+            !Path.IsPathFullyQualified(repositoryLocation))
+            return combined;
+        try
+        {
+            var basePath = Path.GetFullPath(repositoryLocation);
+            var target = Path.GetFullPath(Path.Combine(
+                basePath,
+                directory.Replace('/', Path.DirectorySeparatorChar),
+                reference.Replace('\\', '/')));
+            var relative = Path.GetRelativePath(basePath, target);
+            if (relative == ".." ||
+                relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) ||
+                Path.IsPathRooted(relative))
+                return combined;
+            return relative.Replace('\\', '/');
+        }
+        catch (Exception error) when (error is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return combined;
+        }
+    }
 
     internal static string Combine(string directory, string value)
     {

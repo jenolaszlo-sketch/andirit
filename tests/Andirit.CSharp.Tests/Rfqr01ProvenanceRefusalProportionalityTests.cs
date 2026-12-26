@@ -25,6 +25,59 @@ public sealed class Rfqr01ProvenanceRefusalProportionalityTests
     private static ValueTask<VerifiedCSharpAnalysis> Prepare(params (string Path, string Text)[] sources) =>
         CSharpCodeGraphPlugin.PrepareAnalysisAsync(Context(sources));
 
+    private static CodeGraphPluginContext ContextAt(string location, IEnumerable<(string Path, string Text)> sources) =>
+        new(new("repo:rfqr01"), location, new("run:rfqr01"),
+            sources.Select(s => Source(s.Path, s.Text)).ToArray());
+
+    [Fact]
+    public async Task ReferenceEscapingAndReenteringScopedRootResolvesFromRepositoryLocation()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "andirit-rfqr01-scope-" + Guid.NewGuid().ToString("N")[..8]);
+        var location = Path.Combine(root, "src");
+        Directory.CreateDirectory(location);
+        try
+        {
+            // The App project references the sibling project by a path written
+            // from the *true* repository root: it leaves the scoped root
+            // (src) and re-enters it. Resolving against the real repository
+            // location finds Lib; the pure relative combiner clamped ".." and
+            // produced the nonexistent "src/Lib/Lib.csproj".
+            var analysis = await CSharpCodeGraphPlugin.PrepareAnalysisAsync(ContextAt(location, new (string, string)[]
+            {
+                ("Lib/Lib.csproj", "<Project><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>"),
+                ("Lib/Lib.cs", "namespace Lib; public static class Helper { public static int Answer() => 42; }"),
+                ("App/App.csproj", "<Project><ItemGroup><ProjectReference Include=\"..\\..\\src\\Lib\\Lib.csproj\" /></ItemGroup></Project>"),
+                ("App/App.cs", "public class App { public int Read() => Lib.Helper.Answer(); }"),
+            }));
+
+            Assert.True(analysis.Universe.IsComplete, string.Join(";", analysis.Universe.Refusals));
+            Assert.All(analysis.Projects, project => Assert.NotNull(project.Verified));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public async Task ReferenceOutsideScopedRepositoryStillRefuses()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "andirit-rfqr01-scope-" + Guid.NewGuid().ToString("N")[..8]);
+        var location = Path.Combine(root, "src");
+        Directory.CreateDirectory(location);
+        try
+        {
+            var analysis = await CSharpCodeGraphPlugin.PrepareAnalysisAsync(ContextAt(location, new (string, string)[]
+            {
+                ("App/App.csproj", "<Project><ItemGroup><ProjectReference Include=\"..\\..\\outside\\Ext.csproj\" /></ItemGroup></Project>"),
+                ("App/App.cs", "public class App {}"),
+            }));
+
+            Assert.False(analysis.Universe.IsComplete);
+            Assert.Contains(analysis.Universe.Refusals,
+                r => r.StartsWith("MissingOrCyclicProjectDependency", StringComparison.Ordinal));
+            Assert.Null(Assert.Single(analysis.Projects).Verified);
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
     [Fact]
     public async Task BenignNoWarnPropertyAppendDoesNotRefuseProject()
     {
