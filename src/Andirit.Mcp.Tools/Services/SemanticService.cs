@@ -675,13 +675,22 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
             var references = includeReferences
                 ? await _host.Queries.FindReferencesAsync(repoId, node.Id, options, cancellationToken)
                 : new CodeGraphTraversalResult(Array.Empty<CodeGraphNode>(), Array.Empty<CodeGraphEdge>(), false);
+            var referenceNodes = references.Nodes
+                .GroupBy(n => n.Id.Value, StringComparer.Ordinal)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
             var referenceInfos = references.Edges
-                .Select(edge => new ReferenceInfo(
-                    edge.SourceId.Value,
-                    edge.Kind.Value,
-                    edge.Evidence.Location?.Path ?? "",
-                    edge.Evidence.Location?.StartLine ?? 0,
-                    edge.Evidence.Location?.StartColumn ?? 0))
+                .Select(edge =>
+                {
+                    referenceNodes.TryGetValue(edge.SourceId.Value, out var sourceNode);
+                    return new ReferenceInfo(
+                        edge.SourceId.Value,
+                        edge.Kind.Value,
+                        edge.Evidence.Location?.Path ?? "",
+                        edge.Evidence.Location?.StartLine ?? 0,
+                        edge.Evidence.Location?.StartColumn ?? 0,
+                        sourceNode?.Name,
+                        sourceNode?.QualifiedName);
+                })
                 .ToArray();
 
             // Get callers if requested. Relationship traversal nodes include the

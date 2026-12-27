@@ -196,12 +196,16 @@ public sealed record DeclarationInfo(
 /// <param name="File">Source file path relative to repository root.</param>
 /// <param name="Line">Line number of the reference (1-based).</param>
 /// <param name="Column">Column number of the reference (1-based).</param>
+/// <param name="Name">Simple name of the referencing symbol when available.</param>
+/// <param name="QualifiedName">Qualified name of the referencing symbol when available.</param>
 public sealed record ReferenceInfo(
     string TargetId,
     string Kind,
     string File,
     int Line,
-    int Column
+    int Column,
+    string? Name = null,
+    string? QualifiedName = null
 );
 
 /// <summary>
