@@ -669,23 +669,37 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
             var declarations = await _host.Queries.FindDeclarationsAsync(repoId, node.SymbolId!, cancellationToken);
             var declarationInfos = declarations.Select(MapToDeclarationInfo).ToArray();
 
-            // Get references if requested
+            // Get references if requested. References are projected from the
+            // actual relationship edges (source identity, edge kind and the
+            // occurrence location), never from traversal node placeholders.
             var references = includeReferences
                 ? await _host.Queries.FindReferencesAsync(repoId, node.Id, options, cancellationToken)
                 : new CodeGraphTraversalResult(Array.Empty<CodeGraphNode>(), Array.Empty<CodeGraphEdge>(), false);
-            var referenceInfos = references.Nodes.Select(n => MapToReferenceInfo(n, repoId, cancellationToken)).ToArray();
+            var referenceInfos = references.Edges
+                .Select(edge => new ReferenceInfo(
+                    edge.SourceId.Value,
+                    edge.Kind.Value,
+                    edge.Evidence.Location?.Path ?? "",
+                    edge.Evidence.Location?.StartLine ?? 0,
+                    edge.Evidence.Location?.StartColumn ?? 0))
+                .ToArray();
 
-            // Get callers if requested
+            // Get callers if requested. Relationship traversal nodes include the
+            // seed node for continuity; the seed is excluded from the projected
+            // relationship set unless an actual self edge (recursion) connects
+            // the seed to itself.
             var callers = includeCallers
                 ? await _host.Queries.FindCallersAsync(repoId, node.Id, options, cancellationToken)
                 : new CodeGraphTraversalResult(Array.Empty<CodeGraphNode>(), Array.Empty<CodeGraphEdge>(), false);
-            var callerInfos = callers.Nodes.Select(n => MapToCallerInfo(n, repoId, cancellationToken)).ToArray();
+            var callerInfos = RelationshipNodes(callers, node.Id).Select(n => MapToCallerInfo(n, repoId, cancellationToken)).ToArray();
 
-            // Get implementations if requested
+            // Get implementations if requested. Same seed-projection rule: a
+            // sealed class with no inheritors reports no implementations rather
+            // than reporting itself through the traversal's seed node.
             var implementations = includeImplementations
                 ? await _host.Queries.FindImplementationsAsync(repoId, node.Id, options, cancellationToken)
                 : new CodeGraphTraversalResult(Array.Empty<CodeGraphNode>(), Array.Empty<CodeGraphEdge>(), false);
-            var implementationInfos = implementations.Nodes.Select(n => MapToImplementationInfo(n, repoId, cancellationToken)).ToArray();
+            var implementationInfos = RelationshipNodes(implementations, node.Id).Select(n => MapToImplementationInfo(n, repoId, cancellationToken)).ToArray();
 
             // Apply explicit budget enforcement
             var totalItems = declarationInfos.Length + referenceInfos.Length + callerInfos.Length + implementationInfos.Length;
@@ -1056,7 +1070,10 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                 traversal = await _host.Queries.GetNeighborhoodAsync(repoId, startNode.Id, null, options, cancellationToken);
             }
 
-            // Apply filters if specified
+            // Navigate returns the traversal graph (nodes plus edges); the seed
+            // node remains part of that graph by contract. Relationship-list
+            // projections (explore) exclude the seed unless a real self edge
+            // exists.
             var filteredNodes = traversal.Nodes.AsEnumerable();
             if (!string.IsNullOrWhiteSpace(filterKind))
             {
@@ -1428,10 +1445,19 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
             }
             var namespaces = namespaceSet.ToArray();
 
-            var types = members
+            var typeList = members
                 .Where(m => m.Kind == CodeNodeKinds.Type.Value || m.Kind == CodeNodeKinds.Interface.Value)
                 .Select(m => m.Name)
-                .ToArray();
+                .ToList();
+            if ((targetNode.Kind == CodeNodeKinds.Type || targetNode.Kind == CodeNodeKinds.Interface) &&
+                !typeList.Contains(targetNode.Name, StringComparer.Ordinal))
+            {
+                // For a type/interface target the inspected type is part of the
+                // reported public API types (it is excluded from Members because
+                // it is the target itself).
+                typeList.Insert(0, targetNode.Name);
+            }
+            var types = typeList.ToArray();
 
             var publicApi = new PublicApiInfo(target, namespaces, types, members);
 
@@ -1813,8 +1839,55 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
             node.Name,
             node.QualifiedName ?? node.Name,
             node.Kind.Value,
-            node.QualifiedName?.Split('.').FirstOrDefault() ?? "",
+            SymbolNamespace(node),
             null);
+    }
+
+    /// <summary>
+    /// Projects relationship traversal nodes while excluding the traversal seed
+    /// node unless an actual self relationship edge connects the seed to
+    /// itself. Graph traversal results include the start node for continuity;
+    /// projecting it unconditionally made a symbol appear as its own caller,
+    /// reference or implementation. A genuine recursive call produces a real
+    /// self-loop edge and is retained; a sealed class has no self
+    /// implementation edge and therefore none is reported.
+    /// </summary>
+    private static IEnumerable<CodeGraphNode> RelationshipNodes(
+        CodeGraphTraversalResult traversal,
+        CodeNodeId seed)
+    {
+        var hasSelfEdge = traversal.Edges.Any(edge =>
+            edge.SourceId == seed && edge.TargetId == seed);
+        return traversal.Nodes.Where(node => node.Id != seed || hasSelfEdge);
+    }
+
+    /// <summary>
+    /// Derives the containing namespace from a node's qualified name. The
+    /// previous mapping reported only the first dot-segment of the qualified
+    /// name. Member nodes (callable/property/field/parameter) drop the member
+    /// and its owning type; type/interface nodes drop the type name; namespace
+    /// nodes report their own qualified name.
+    /// </summary>
+    private static string SymbolNamespace(CodeGraphNode node)
+    {
+        var qualifiedName = node.QualifiedName;
+        if (string.IsNullOrWhiteSpace(qualifiedName))
+            return "";
+        if (node.Kind == CodeNodeKinds.Namespace)
+            return qualifiedName;
+        var name = qualifiedName;
+        var paren = name.IndexOf('(');
+        if (paren >= 0)
+            name = name[..paren];
+        var segments = name.Split('.', StringSplitOptions.RemoveEmptyEntries);
+        var drop = node.Kind == CodeNodeKinds.Callable ||
+                   node.Kind == CodeNodeKinds.Property ||
+                   node.Kind == CodeNodeKinds.Field ||
+                   node.Kind == CodeNodeKinds.Parameter
+            ? 2
+            : 1;
+        var keep = segments.Length - drop;
+        return keep <= 0 ? "" : string.Join('.', segments, 0, keep);
     }
 
     private static DeclarationInfo MapToDeclarationInfo(CodeGraphDeclaration declaration)
