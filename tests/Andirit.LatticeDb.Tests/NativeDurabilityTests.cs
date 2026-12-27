@@ -917,12 +917,7 @@ public sealed class NativeDurabilityTests(ITestOutputHelper output)
             return local;
 
         // Fallback: a full solution build leaves the worker in its own bin/<config>/net10.0 folder.
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null &&
-               !File.Exists(Path.Combine(directory.FullName, "Andirit.slnx")))
-            directory = directory.Parent;
-        var root = directory?.FullName
-            ?? throw new InvalidOperationException("The repository root (Andirit.slnx) was not found.");
+        var root = Andirit.Mcp.Testing.TestRepositoryRoot.Resolve();
         foreach (var configuration in new[] { "Release", "Debug" })
         {
             var candidate = Path.Combine(

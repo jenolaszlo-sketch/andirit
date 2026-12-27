@@ -172,15 +172,7 @@ public sealed class Wpnr01OperationalFixture : IAsyncDisposable
         RepositoryDir = repoDir;
         BuildFixture(repoDir);
 
-        var localCopy = Path.Combine(AppContext.BaseDirectory, "Andirit.Mcp.Server.dll");
-        var projectOutput = Path.GetFullPath(Path.Combine(
-            AppContext.BaseDirectory, "..", "..", "..", "..", "..",
-            "src", "Andirit.Mcp.Server", "bin", "Release", "net10.0", "Andirit.Mcp.Server.dll"));
-        var serverDll = File.Exists(localCopy) ? localCopy : projectOutput;
-        if (!File.Exists(serverDll))
-        {
-            throw new FileNotFoundException("Server assembly not found", serverDll);
-        }
+        var serverDll = Andirit.Mcp.Testing.TestServerAssembly.Resolve();
 
         var psi = new ProcessStartInfo
         {

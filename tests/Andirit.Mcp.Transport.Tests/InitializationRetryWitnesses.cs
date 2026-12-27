@@ -18,10 +18,7 @@ public sealed class InitializationRetryWitnesses : IAsyncLifetime
 
     public Task InitializeAsync()
     {
-        var serverDll = Path.GetFullPath(Path.Combine(
-            AppContext.BaseDirectory, "..", "..", "..", "..", "..",
-            "src", "Andirit.Mcp.Server", "bin", "Release", "net10.0", "Andirit.Mcp.Server.dll"));
-        Assert.True(File.Exists(serverDll), $"server assembly not found: {serverDll}");
+        var serverDll = Andirit.Mcp.Testing.TestServerAssembly.Resolve();
 
         var repoDir = Path.Combine(Path.GetTempPath(), "andirit-retry-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(repoDir);

@@ -178,16 +178,8 @@ public sealed class S24SurfaceAuthenticCorpusTests : IDisposable
 
     private static string CorpusRoot() => Path.Combine(Root(), "docs", "planning", "adr-ci1-01-ci1a-s2-0", "corpus", "repo");
 
-    private static string Root()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null)
-        {
-            if (File.Exists(Path.Combine(directory.FullName, "Andirit.slnx"))) return directory.FullName;
-            directory = directory.Parent;
-        }
-        throw new InvalidOperationException("Repository root not found.");
-    }
+    private static string Root() =>
+        Andirit.Mcp.Testing.TestRepositoryRoot.Resolve();
 
     private static CodeGraphPluginContext Context(string run, IReadOnlyDictionary<string, string> files) =>
         new(Repo, null, new CodeIndexRunId(run),

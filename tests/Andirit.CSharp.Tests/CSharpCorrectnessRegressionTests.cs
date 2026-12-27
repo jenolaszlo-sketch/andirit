@@ -981,19 +981,6 @@ public sealed partial class CSharpCodeGraphPluginTests
             "real-source extraction did not reach relationship extraction");
     }
 
-    private static string RepositoryRoot
-    {
-        get
-        {
-            var directory = new DirectoryInfo(AppContext.BaseDirectory);
-            while (directory is not null &&
-                   !File.Exists(Path.Combine(directory.FullName, "Andirit.slnx")))
-            {
-                directory = directory.Parent;
-            }
-
-            return directory?.FullName ??
-                throw new InvalidOperationException("Repository root not found.");
-        }
-    }
+    private static string RepositoryRoot =>
+        Andirit.Mcp.Testing.TestRepositoryRoot.Resolve();
 }

@@ -53,25 +53,10 @@ public sealed class StrykerConfigurationContractTests
         "verbosity",
     };
 
-    private static string RepositoryRoot
-    {
-        get
-        {
-            var dir = new DirectoryInfo(AppContext.BaseDirectory);
-            while (dir is not null)
-            {
-                if (Directory.Exists(Path.Combine(dir.FullName, "src")) &&
-                    Directory.Exists(Path.Combine(dir.FullName, "tests")))
-                {
-                    return dir.FullName;
-                }
-                dir = dir.Parent;
-            }
-
-            throw new InvalidOperationException(
-                "repository root could not be located from the test output directory");
-        }
-    }
+    private static string RepositoryRoot =>
+        Andirit.Mcp.Testing.TestRepositoryRoot.Resolve(dir =>
+            Directory.Exists(Path.Combine(dir, "src")) &&
+            Directory.Exists(Path.Combine(dir, "tests")));
 
     private static string[] ConfigPaths => new[]
     {

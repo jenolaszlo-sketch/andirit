@@ -9,7 +9,7 @@ namespace Andirit.Refresh.Tests;
 internal static class TestPaths
 {
     public static string WorkspaceRoot { get; } =
-        Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+        Andirit.Mcp.Testing.TestRepositoryRoot.Resolve();
 
     public static string FixtureRoot(string name) =>
         Path.Combine(WorkspaceRoot, "fixtures", "refresh-tests", $"{name}-{Guid.NewGuid():N}");

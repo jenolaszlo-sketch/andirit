@@ -31,10 +31,7 @@ public sealed class ZeroScopeWitnesses : IAsyncLifetime
 
     public Task InitializeAsync()
     {
-        var serverDll = Path.GetFullPath(Path.Combine(
-            AppContext.BaseDirectory, "..", "..", "..", "..", "..",
-            "src", "Andirit.Mcp.Server", "bin", "Release", "net10.0", "Andirit.Mcp.Server.dll"));
-        Assert.True(File.Exists(serverDll), $"server assembly not found: {serverDll}");
+        var serverDll = Andirit.Mcp.Testing.TestServerAssembly.Resolve();
 
         var psi = new ProcessStartInfo
         {

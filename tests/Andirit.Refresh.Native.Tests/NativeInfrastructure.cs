@@ -6,7 +6,7 @@ namespace Andirit.Refresh.Native.Tests;
 internal static class NativePaths
 {
     public static string WorkspaceRoot { get; } =
-        Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+        Andirit.Mcp.Testing.TestRepositoryRoot.Resolve();
 
     public static string FixtureRoot(string name) =>
         Path.Combine(WorkspaceRoot, "fixtures", "refresh-native", $"{name}-{Guid.NewGuid():N}");

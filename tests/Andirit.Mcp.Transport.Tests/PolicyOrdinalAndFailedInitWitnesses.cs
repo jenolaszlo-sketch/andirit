@@ -443,12 +443,5 @@ public sealed class FailedInitStatusWitnesses : IAsyncLifetime
 
 internal static class ServerAssembly
 {
-    public static string Path()
-    {
-        var serverDll = System.IO.Path.GetFullPath(System.IO.Path.Combine(
-            AppContext.BaseDirectory, "..", "..", "..", "..", "..",
-            "src", "Andirit.Mcp.Server", "bin", "Release", "net10.0", "Andirit.Mcp.Server.dll"));
-        Assert.True(File.Exists(serverDll), $"server assembly not found: {serverDll}");
-        return serverDll;
-    }
+    public static string Path() => Andirit.Mcp.Testing.TestServerAssembly.Resolve();
 }

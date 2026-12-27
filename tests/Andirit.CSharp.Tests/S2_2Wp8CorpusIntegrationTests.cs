@@ -681,14 +681,6 @@ public sealed class S2_2Wp8CorpusIntegrationTests
         return Convert.ToHexStringLower(hash.GetHashAndReset());
     }
 
-    private static string FindRepositoryRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null)
-        {
-            if (File.Exists(Path.Combine(directory.FullName, "Andirit.slnx"))) return directory.FullName;
-            directory = directory.Parent;
-        }
-        throw new InvalidOperationException("Repository root not found.");
-    }
+    private static string FindRepositoryRoot() =>
+        Andirit.Mcp.Testing.TestRepositoryRoot.Resolve();
 }

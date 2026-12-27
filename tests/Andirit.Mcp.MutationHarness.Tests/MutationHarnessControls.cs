@@ -21,7 +21,7 @@ namespace Andirit.Mcp.MutationHarness.Tests;
 public sealed class MutationHarnessControls
 {
     private static string ServerDll =>
-        Path.Combine(AppContext.BaseDirectory, "Andirit.Mcp.Server.dll");
+        Andirit.Mcp.Testing.TestServerAssembly.Resolve();
 
     private static string MakeRepo()
     {

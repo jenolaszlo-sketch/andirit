@@ -26,18 +26,7 @@ public sealed class StdioServerFixture : IAsyncDisposable
             "namespace Test { public class MyClass { public void Method() {} } }");
         RepositoryId = "test:transport";
 
-        // Prefer the copy next to the test assembly: mutation runs (Stryker.NET)
-        // inject the instrumented server dll there, and the launched process must
-        // load that copy. Fall back to the server project's own build output.
-        var localCopy = Path.Combine(AppContext.BaseDirectory, "Andirit.Mcp.Server.dll");
-        var projectOutput = Path.GetFullPath(Path.Combine(
-            AppContext.BaseDirectory, "..", "..", "..", "..", "..",
-            "src", "Andirit.Mcp.Server", "bin", "Release", "net10.0", "Andirit.Mcp.Server.dll"));
-        var serverDll = File.Exists(localCopy) ? localCopy : projectOutput;
-        if (!File.Exists(serverDll))
-        {
-            throw new FileNotFoundException("Server assembly not found", serverDll);
-        }
+        var serverDll = Andirit.Mcp.Testing.TestServerAssembly.Resolve();
 
         var psi = new ProcessStartInfo
         {
