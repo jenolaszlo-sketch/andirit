@@ -731,10 +731,15 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
             // seed node for continuity; the seed is excluded from the projected
             // relationship set unless an actual self edge (recursion) connects
             // the seed to itself.
-            var callers = includeCallers
-                ? await _host.Queries.FindCallersAsync(repoId, node.Id, options, cancellationToken)
-                : new CodeGraphTraversalResult(Array.Empty<CodeGraphNode>(), Array.Empty<CodeGraphEdge>(), false);
-            var callerInfos = RelationshipNodes(callers, node.Id).Select(n => MapToCallerInfo(n, repoId, cancellationToken)).ToArray();
+            var callerProjection = includeCallers
+                ? await FindCallersProjectionAsync(repoId, node, options, cancellationToken)
+                : new CallerProjection(
+                    new CodeGraphTraversalResult(
+                        Array.Empty<CodeGraphNode>(), Array.Empty<CodeGraphEdge>(), false),
+                    Array.Empty<CodeGraphNode>());
+            var callerInfos = callerProjection.Callers
+                .Select(n => MapToCallerInfo(n, repoId, cancellationToken))
+                .ToArray();
 
             // Get implementations if requested. Same seed-projection rule: a
             // sealed class with no inheritors reports no implementations rather
@@ -746,13 +751,13 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
 
             // Apply explicit budget enforcement
             var totalItems = declarationInfos.Length + referenceInfos.Length + callerInfos.Length + implementationInfos.Length;
-            var truncated = references.Truncated || callers.Truncated || implementations.Truncated;
+            var truncated = references.Truncated || callerProjection.Traversal.Truncated || implementations.Truncated;
             // Report the traversal's actual truncation reason (depth, node or
             // edge limit) instead of labelling every truncation "node_limit".
             var reason = references.Truncated
                 ? MapTraversalTruncationReason(references.TruncationReason)
-                : callers.Truncated
-                    ? MapTraversalTruncationReason(callers.TruncationReason)
+                : callerProjection.Traversal.Truncated
+                    ? MapTraversalTruncationReason(callerProjection.Traversal.TruncationReason)
                     : implementations.Truncated
                         ? MapTraversalTruncationReason(implementations.TruncationReason)
                         : null;
@@ -906,25 +911,55 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                     0);
             }
 
-            var node = targetNode;
-            var options = new CodeGraphQueryOptions(
-                maxDepth: budget?.MaxDepth ?? 1,
-                maxNodes: budget?.MaxNodes ?? 100,
-                maxEdges: budget?.MaxEdges ?? 250);
+            // SCQU F09: for a type or interface target the impact boundary
+            // covers the type itself and its transitively contained symbol
+            // members (constructors, methods, properties, fields, parameters).
+            // A test or consumer that calls/references a member is affected by
+            // the type; the component's own members are never reported as
+            // external affected entities.
+            var seeds = await GetImpactSeedsAsync(repoId, targetNode, cancellationToken);
+            var maxNodes = budget?.MaxNodes ?? 100;
+            var maxEdges = budget?.MaxEdges ?? 250;
+            var includeTransitive =
+                string.Equals(scope, "transitive", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(scope, "full", StringComparison.OrdinalIgnoreCase);
 
-            // Get impact set (incoming relationships)
-            var impactSet = await _host.Queries.GetImpactSetAsync(repoId, node.Id, options, cancellationToken);
-
-            // Map to affected entities
-            var directlyAffected = impactSet.Nodes
-                .Where(n => n.Id != node.Id)
+            // Direct evidence: incoming impact relationships at depth 1.
+            var directOptions = new CodeGraphQueryOptions(
+                maxDepth: 1, maxNodes: maxNodes, maxEdges: maxEdges);
+            var directImpact = await CollectImpactSetAsync(
+                repoId, seeds, directOptions, cancellationToken);
+            var directlyAffected = directImpact.Nodes.Values
+                .OrderBy(n => n.QualifiedName ?? n.Name, StringComparer.Ordinal)
+                .ThenBy(n => n.Id.Value, StringComparer.Ordinal)
                 .Select(n => MapToAffectedEntity(n, "Modified", "PotentiallyBreaking"))
                 .ToArray();
 
-            // For transitive scope, get dependencies
-            var transitivelyAffected = scope == "transitive"
-                ? (await _host.Queries.FindDependentsAsync(repoId, node.Id, options, cancellationToken)).Nodes
-                    .Where(n => n.Id != node.Id)
+            // Transitive evidence: incoming impact closure within the declared
+            // bound (default depth 3), strictly excluding the direct set and the
+            // target component itself. Direct scope never reports transitive
+            // entities.
+            Dictionary<string, CodeGraphNode> fullNodes = directImpact.Nodes;
+            var traversalTruncated = directImpact.Truncated;
+            var traversalReason = directImpact.Reason;
+            if (includeTransitive)
+            {
+                var transitiveOptions = new CodeGraphQueryOptions(
+                    maxDepth: budget?.MaxDepth ?? 3,
+                    maxNodes: maxNodes,
+                    maxEdges: maxEdges);
+                var transitiveImpact = await CollectImpactSetAsync(
+                    repoId, seeds, transitiveOptions, cancellationToken);
+                fullNodes = transitiveImpact.Nodes;
+                traversalTruncated = transitiveImpact.Truncated;
+                traversalReason = transitiveImpact.Reason;
+            }
+            var directIds = directImpact.Nodes.Keys.ToHashSet(StringComparer.Ordinal);
+            var transitivelyAffected = includeTransitive
+                ? fullNodes.Values
+                    .Where(n => !directIds.Contains(n.Id.Value))
+                    .OrderBy(n => n.QualifiedName ?? n.Name, StringComparer.Ordinal)
+                    .ThenBy(n => n.Id.Value, StringComparer.Ordinal)
                     .Select(n => MapToAffectedEntity(n, "Modified", "PotentiallyBreaking"))
                     .ToArray()
                 : Array.Empty<AffectedEntity>();
@@ -933,17 +968,24 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
             var totalAffected = directlyAffected.Length + transitivelyAffected.Length;
             var riskScore = Math.Min(100, totalAffected * 5);
 
-            // Get affected tests if requested
+            // Test classification is the explicit extractor test-method marker
+            // only; tests are filtered from the same bounded impact evidence as
+            // the affected entities (never inferred from names or locations).
             var testImpacts = includeTests
-                ? (await _host.Queries.GetAffectedTestsAsync(repoId, new[] { node.Id }, options, cancellationToken))?.TestsBySeed
-                    .SelectMany(kvp => kvp.Value.Select(t => new TestImpact(t.Id.Value, t.Name, "PotentiallyAffected", "Test may be affected by changes")))
-                    .ToArray() ?? Array.Empty<TestImpact>()
+                ? (includeTransitive ? fullNodes : directImpact.Nodes).Values
+                    .Where(IsTestMethodNode)
+                    .OrderBy(n => n.Name, StringComparer.Ordinal)
+                    .ThenBy(n => n.Id.Value, StringComparer.Ordinal)
+                    .Select(n => new TestImpact(
+                        n.Id.Value, n.Name, "PotentiallyAffected", "Test may be affected by changes"))
+                    .ToArray()
                 : Array.Empty<TestImpact>();
 
             var totalItems = directlyAffected.Length + transitivelyAffected.Length + testImpacts.Length;
-            var truncated = impactSet.Truncated;
-            var reason = impactSet.Truncated ? MapTraversalTruncationReason(impactSet.TruncationReason) : null;
-            var traversalTruncated = truncated;
+            var truncated = traversalTruncated;
+            var reason = traversalTruncated
+                ? MapTraversalTruncationReason(traversalReason)
+                : null;
             var returnedCount = totalItems;
 
             if (budget != null)
@@ -954,20 +996,6 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                     truncated = true;
                     reason = "node_limit";
                     returnedCount = budget.MaxNodes.Value;
-                }
-                // Check MaxEdges budget
-                else if (budget.MaxEdges.HasValue && 0 > budget.MaxEdges.Value) // No edges in impact result
-                {
-                    truncated = true;
-                    reason = "edge_limit";
-                    returnedCount = Math.Min(returnedCount, budget.MaxEdges.Value);
-                }
-                // Check MaxDepth budget
-                else if (budget.MaxDepth.HasValue && 1 > budget.MaxDepth.Value) // Impact depth is 1
-                {
-                    truncated = true;
-                    reason = "depth_limit";
-                    returnedCount = Math.Min(returnedCount, budget.MaxDepth.Value);
                 }
                 // Check MaxTokens budget (approximate)
                 else if (budget.MaxTokens.HasValue)
@@ -1089,11 +1117,16 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                 maxNodes: budget?.MaxNodes ?? 100,
                 maxEdges: budget?.MaxEdges ?? 250);
 
-            // Perform traversal based on direction
+            // Perform traversal based on direction. A type/interface caller
+            // query aggregates the resolved callers of the type and its
+            // contained callable members (SCQU F09); other targets keep the
+            // exact node-level traversal.
             CodeGraphTraversalResult traversal;
             if (direction == "callers")
             {
-                traversal = await _host.Queries.FindCallersAsync(repoId, startNode.Id, options, cancellationToken);
+                var callerProjection = await FindCallersProjectionAsync(
+                    repoId, startNode, options, cancellationToken);
+                traversal = callerProjection.Traversal;
             }
             else if (direction == "callees")
             {
@@ -1127,9 +1160,8 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                 filteredNodes = filteredNodes.Where(n => n.QualifiedName?.StartsWith(filterNamespace + ".") == true);
             }
 
-            var nodes = filteredNodes
-                .Select(n => MapToNodeInfo(n, repoId, cancellationToken))
-                .ToArray();
+            var nodes = await MapToNodeInfosAsync(
+                filteredNodes, repoId, cancellationToken);
 
             var edges = traversal.Edges
                 .Select(e => new EdgeInfo(e.SourceId.Value, e.TargetId.Value, e.Kind.Value))
@@ -1459,11 +1491,11 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
                     n.Id.Value,
                     n.Name,
                     n.Kind.Value,
-                    n.QualifiedName ?? n.Name,
+                    TextProperty(n, CodePropertyKeys.Signature) ?? n.QualifiedName ?? n.Name,
                     ModifiersOf(n),
-                    null,
-                    null,
-                    null))
+                    TextProperty(n, CodePropertyKeys.ReturnType),
+                    ListProperty(n, CodePropertyKeys.TypeParameters),
+                    ListProperty(n, CodePropertyKeys.Parameters)))
                 .ToArray();
 
             var namespaceSet = new SortedSet<string>(StringComparer.Ordinal);
@@ -1884,7 +1916,7 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
             node.QualifiedName ?? node.Name,
             node.Kind.Value,
             SymbolNamespace(node),
-            null);
+            TextProperty(node, CodePropertyKeys.Signature));
     }
 
     /// <summary>
@@ -1903,6 +1935,229 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
         var hasSelfEdge = traversal.Edges.Any(edge =>
             edge.SourceId == seed && edge.TargetId == seed);
         return traversal.Nodes.Where(node => node.Id != seed || hasSelfEdge);
+    }
+
+    private static bool IsTypeLike(CodeGraphNode node) =>
+        node.Kind == CodeNodeKinds.Type || node.Kind == CodeNodeKinds.Interface;
+
+    private static string? TextProperty(CodeGraphNode node, string key) =>
+        node.Properties.TryGetValue(key, out var value) && value is CodeTextProperty text
+            ? text.Value
+            : null;
+
+    private static IReadOnlyList<string>? ListProperty(CodeGraphNode node, string key)
+    {
+        if (!node.Properties.TryGetValue(key, out var value))
+            return null;
+        return value switch
+        {
+            CodeTextListProperty list => list.Values,
+            CodeTextProperty text when !string.IsNullOrEmpty(text.Value) =>
+                text.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries),
+            _ => null
+        };
+    }
+
+    private static bool IsTestMethodNode(CodeGraphNode node) =>
+        node.Properties.TryGetValue(CodePropertyKeys.TestMethod, out var value) &&
+        value is CodeBooleanProperty { Value: true };
+
+    private sealed record CallerProjection(
+        CodeGraphTraversalResult Traversal,
+        IReadOnlyList<CodeGraphNode> Callers);
+
+    /// <summary>
+    /// Finds resolved incoming callers of a symbol. For a type or interface the
+    /// type-level callers are the external callers of the type node itself and
+    /// of its transitively contained callable members, aggregated from actual
+    /// Calls edges with the containing member identity preserved. Calls between
+    /// members of the target type are internal and are not reported as
+    /// type-level callers. No caller is inferred without a resolved edge.
+    /// </summary>
+    private async ValueTask<CallerProjection> FindCallersProjectionAsync(
+        CodeRepositoryId repoId,
+        CodeGraphNode target,
+        CodeGraphQueryOptions options,
+        CancellationToken cancellationToken)
+    {
+        if (!IsTypeLike(target))
+        {
+            var traversal = await _host.Queries.FindCallersAsync(
+                repoId, target.Id, options, cancellationToken);
+            return new CallerProjection(
+                traversal,
+                RelationshipNodes(traversal, target.Id).ToArray());
+        }
+
+        var contained = await _host.Queries.GetContainedSurfaceAsync(
+            repoId,
+            target.Id,
+            new CodeGraphQueryOptions(maxDepth: 10, maxNodes: 2000, maxEdges: 5000),
+            cancellationToken);
+        var containedIds = contained.Select(node => node.Id.Value)
+            .ToHashSet(StringComparer.Ordinal);
+        var memberSeeds = contained
+            .Where(node => node.Kind == CodeNodeKinds.Callable)
+            .ToArray();
+
+        var nodes = new Dictionary<string, CodeGraphNode>(StringComparer.Ordinal)
+        {
+            [target.Id.Value] = target
+        };
+        var edges = new Dictionary<string, CodeGraphEdge>(StringComparer.Ordinal);
+        var truncated = false;
+        var truncationReason = CodeGraphTruncationReason.None;
+        var depthReached = 0;
+        var nodesExamined = 0;
+        var edgesExamined = 0;
+        var omittedFrontierCount = 0;
+
+        foreach (var seed in new[] { target }.Concat(memberSeeds))
+        {
+            var traversal = await _host.Queries.FindCallersAsync(
+                repoId, seed.Id, options, cancellationToken);
+            truncated |= traversal.Truncated;
+            truncationReason |= traversal.TruncationReason;
+            depthReached = Math.Max(depthReached, traversal.DepthReached);
+            nodesExamined += traversal.NodesExamined;
+            edgesExamined += traversal.EdgesExamined;
+            omittedFrontierCount += traversal.OmittedFrontierCount;
+            var localNodes = traversal.Nodes
+                .GroupBy(node => node.Id.Value, StringComparer.Ordinal)
+                .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+
+            foreach (var edge in traversal.Edges)
+            {
+                // Calls inside the target type are not type-level caller edges.
+                if (containedIds.Contains(edge.SourceId.Value) || edge.SourceId == target.Id)
+                    continue;
+                edges[edge.Id.Value] = edge;
+                if (localNodes.TryGetValue(edge.SourceId.Value, out var sourceNode))
+                    nodes[edge.SourceId.Value] = sourceNode;
+                if (localNodes.TryGetValue(edge.TargetId.Value, out var targetNode))
+                    nodes[edge.TargetId.Value] = targetNode;
+            }
+        }
+
+        var orderedNodes = new[] { target }
+            .Concat(nodes.Values
+                .Where(node => node.Id != target.Id)
+                .OrderBy(node => node.QualifiedName ?? node.Name, StringComparer.Ordinal)
+                .ThenBy(node => node.Id.Value, StringComparer.Ordinal))
+            .ToArray();
+        var orderedEdges = edges.Values
+            .OrderBy(edge => edge.SourceId.Value, StringComparer.Ordinal)
+            .ThenBy(edge => edge.TargetId.Value, StringComparer.Ordinal)
+            .ThenBy(edge => edge.Kind.Value, StringComparer.Ordinal)
+            .ThenBy(edge => edge.Id.Value, StringComparer.Ordinal)
+            .ToArray();
+        var callers = nodes.Values
+            .Where(node => node.Id != target.Id && !containedIds.Contains(node.Id.Value))
+            .OrderBy(node => node.QualifiedName ?? node.Name, StringComparer.Ordinal)
+            .ThenBy(node => node.Id.Value, StringComparer.Ordinal)
+            .ToArray();
+
+        var aggregated = new CodeGraphTraversalResult(
+            orderedNodes,
+            orderedEdges,
+            truncated,
+            truncationReason,
+            depthReached,
+            nodesExamined,
+            edgesExamined,
+            omittedFrontierCount);
+        return new CallerProjection(aggregated, callers);
+    }
+
+    private async ValueTask<IReadOnlyList<CodeGraphNode>> GetImpactSeedsAsync(
+        CodeRepositoryId repoId,
+        CodeGraphNode target,
+        CancellationToken cancellationToken)
+    {
+        if (!IsTypeLike(target))
+            return new[] { target };
+
+        var contained = await _host.Queries.GetContainedSurfaceAsync(
+            repoId,
+            target.Id,
+            new CodeGraphQueryOptions(maxDepth: 10, maxNodes: 2000, maxEdges: 5000),
+            cancellationToken);
+        return new[] { target }
+            .Concat(contained.Where(node => node.SymbolId is not null))
+            .GroupBy(node => node.Id.Value, StringComparer.Ordinal)
+            .Select(group => group.First())
+            .ToArray();
+    }
+
+    private async ValueTask<(
+        Dictionary<string, CodeGraphNode> Nodes,
+        bool Truncated,
+        CodeGraphTruncationReason Reason)> CollectImpactSetAsync(
+        CodeRepositoryId repoId,
+        IReadOnlyList<CodeGraphNode> seeds,
+        CodeGraphQueryOptions options,
+        CancellationToken cancellationToken)
+    {
+        var nodes = new Dictionary<string, CodeGraphNode>(StringComparer.Ordinal);
+        var seedIds = seeds.Select(seed => seed.Id.Value)
+            .ToHashSet(StringComparer.Ordinal);
+        var truncated = false;
+        var reason = CodeGraphTruncationReason.None;
+        foreach (var seed in seeds)
+        {
+            var traversal = await _host.Queries.GetImpactSetAsync(
+                repoId, seed.Id, options, cancellationToken);
+            truncated |= traversal.Truncated;
+            reason |= traversal.TruncationReason;
+            foreach (var node in traversal.Nodes)
+            {
+                if (seedIds.Contains(node.Id.Value))
+                    continue;
+                nodes[node.Id.Value] = node;
+            }
+        }
+
+        return (nodes, truncated, reason);
+    }
+
+    private async ValueTask<NodeInfo[]> MapToNodeInfosAsync(
+        IEnumerable<CodeGraphNode> nodes,
+        CodeRepositoryId repositoryId,
+        CancellationToken cancellationToken)
+    {
+        var result = new List<NodeInfo>();
+        foreach (var node in nodes)
+        {
+            var file = string.Empty;
+            var line = 0;
+            var column = 0;
+            if (node.SymbolId is not null)
+            {
+                var declarations = await _host.Queries.FindDeclarationsAsync(
+                    repositoryId, node.SymbolId, cancellationToken);
+                var declaration = declarations
+                    .OrderBy(item => item.Location.Path, StringComparer.Ordinal)
+                    .ThenBy(item => item.Location.StartLine)
+                    .ThenBy(item => item.Location.StartColumn)
+                    .FirstOrDefault();
+                if (declaration is not null)
+                {
+                    file = declaration.Location.Path;
+                    line = declaration.Location.StartLine;
+                    column = declaration.Location.StartColumn;
+                }
+            }
+            result.Add(new NodeInfo(
+                node.Id.Value,
+                node.Name,
+                node.QualifiedName ?? node.Name,
+                node.Kind.Value,
+                file,
+                line,
+                column));
+        }
+
+        return result.ToArray();
     }
 
     /// <summary>

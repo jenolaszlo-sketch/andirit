@@ -100,6 +100,35 @@ public sealed partial class CSharpCodeGraphPlugin
                     properties[CodePropertyKeys.ConstantValue] = literal;
             }
 
+            // Compiler-backed declaration metadata for the query surface (SCQU
+            // F05/F07). Signature and member shape are derived from the bound
+            // Roslyn symbol, never reconstructed from display names or source
+            // text; languages without an equivalent extractor leave the keys
+            // absent so projection reports null rather than a fabricated value.
+            var signature = BuildSignature(symbol);
+            if (signature is not null)
+                properties[CodePropertyKeys.Signature] = new CodeTextProperty(signature);
+            if (symbol is IMethodSymbol methodSymbol)
+            {
+                if (methodSymbol.MethodKind is not (
+                    MethodKind.Constructor or
+                    MethodKind.StaticConstructor or
+                    MethodKind.Destructor))
+                {
+                    properties[CodePropertyKeys.ReturnType] =
+                        new CodeTextProperty(FormatType(methodSymbol.ReturnType));
+                }
+                properties[CodePropertyKeys.Parameters] = new CodeTextListProperty(
+                    methodSymbol.Parameters.Select(FormatParameter).ToArray());
+                properties[CodePropertyKeys.TypeParameters] = new CodeTextListProperty(
+                    methodSymbol.TypeParameters.Select(parameter => parameter.Name).ToArray());
+            }
+            else if (symbol is INamedTypeSymbol namedType)
+            {
+                properties[CodePropertyKeys.TypeParameters] = new CodeTextListProperty(
+                    namedType.TypeParameters.Select(parameter => parameter.Name).ToArray());
+            }
+
             var summary = GetDocTag(syntax, "summary");
             if (summary is not null)
                 properties[CodePropertyKeys.DocSummary] = new CodeTextProperty(summary);
@@ -110,6 +139,86 @@ public sealed partial class CSharpCodeGraphPlugin
 
             return properties;
         }
+
+        internal static string? BuildSignature(ISymbol symbol)
+        {
+            switch (symbol)
+            {
+                case IMethodSymbol method:
+                    var typeParameters = method.TypeParameters.Length == 0
+                        ? string.Empty
+                        : $"<{string.Join(", ", method.TypeParameters.Select(tp => tp.Name))}>";
+                    var parameters = FormatParameterList(method.Parameters);
+                    if (method.MethodKind is MethodKind.Constructor or MethodKind.StaticConstructor)
+                        return $"{method.ContainingType.Name}({parameters})";
+                    if (method.MethodKind == MethodKind.Destructor)
+                        return $"~{method.ContainingType.Name}()";
+                    return $"{FormatType(method.ReturnType)} {method.Name}{typeParameters}({parameters})";
+                case IPropertySymbol property:
+                    var accessors = new List<string>(2);
+                    if (property.GetMethod is not null)
+                        accessors.Add("get;");
+                    if (property.SetMethod is not null)
+                        accessors.Add(property.SetMethod.IsInitOnly ? "init;" : "set;");
+                    var accessorText = accessors.Count == 0
+                        ? string.Empty
+                        : $" {{ {string.Join(" ", accessors)} }}";
+                    return $"{FormatType(property.Type)} {property.Name}{accessorText}";
+                case IFieldSymbol field:
+                    return $"{FormatType(field.Type)} {field.Name}";
+                case IParameterSymbol parameter:
+                    return $"{FormatType(parameter.Type)} {parameter.Name}";
+                case INamedTypeSymbol type:
+                    var kind = type.TypeKind switch
+                    {
+                        TypeKind.Interface => "interface",
+                        TypeKind.Struct => "struct",
+                        TypeKind.Enum => "enum",
+                        TypeKind.Delegate => "delegate",
+                        _ => "class"
+                    };
+                    var typeParameterList = type.TypeParameters.Length == 0
+                        ? string.Empty
+                        : $"<{string.Join(", ", type.TypeParameters.Select(tp => tp.Name))}>";
+                    return $"{kind} {type.Name}{typeParameterList}";
+                default:
+                    return null;
+            }
+        }
+
+        private static string FormatType(ITypeSymbol type) =>
+            type.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat);
+
+        private static string FormatParameterList(
+            System.Collections.Immutable.ImmutableArray<IParameterSymbol> parameters) =>
+            string.Join(", ", parameters.Select(FormatParameter));
+
+        private static string FormatParameter(IParameterSymbol parameter)
+        {
+            var prefix = parameter.RefKind switch
+            {
+                RefKind.Ref => "ref ",
+                RefKind.Out => "out ",
+                RefKind.In => "in ",
+                _ => string.Empty
+            };
+            if (parameter.IsParams)
+                prefix = "params " + prefix;
+            var text = $"{prefix}{FormatType(parameter.Type)} {parameter.Name}";
+            if (parameter.HasExplicitDefaultValue)
+                text += $" = {FormatConstant(parameter.ExplicitDefaultValue)}";
+            return text;
+        }
+
+        private static string FormatConstant(object? value) => value switch
+        {
+            null => "null",
+            string text => $"\"{text.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal)}\"",
+            char character => $"'{character}'",
+            bool flag => flag ? "true" : "false",
+            IFormattable formattable => formattable.ToString(null, System.Globalization.CultureInfo.InvariantCulture),
+            _ => value.ToString() ?? "null"
+        };
 
         private static string? GetDocTag(SyntaxNode syntax, string tag)
         {

@@ -12,6 +12,10 @@ public static class CodePropertyKeys
     public const string SymbolKind = "symbol-kind";
     public const string Access = "access";
     public const string Modifiers = "modifiers";
+    public const string Signature = "signature";
+    public const string ReturnType = "return-type";
+    public const string Parameters = "parameters";
+    public const string TypeParameters = "type-parameters";
     public const string Attributes = "attributes";
     public const string Obsolete = "obsolete";
     public const string TestMethod = "test-method";
