@@ -170,6 +170,50 @@ public sealed class Scqu01RelationshipWitnesses : IAsyncDisposable
         Assert.DoesNotContain(result.Members, m => m.Name == "Call");
     }
 
+    [Fact]
+    public async Task StatusAndQueriesExposeAnalyzedSnapshotIdentity()
+    {
+        var result = await _semantic.SearchAsync(_repoId, "SealedThing", "symbol", null, 20,
+            FreshnessPolicy.RequireCurrent, null, CancellationToken.None);
+        Assert.False(string.IsNullOrWhiteSpace(result.Freshness.AnalyzedSnapshotIdentity));
+        var first = result.Freshness.AnalyzedSnapshotIdentity;
+
+        // A source change makes the live state stale (after the bounded
+        // verification window), while the reported analyzed snapshot identity
+        // remains the identity of the publication.
+        await Task.Delay(400);
+        File.AppendAllText(Path.Combine(_dir, "Demo.cs"), "\npublic sealed class AddedLater { }\n");
+        var stale = await _semantic.SearchAsync(_repoId, "SealedThing", "symbol", null, 20,
+            FreshnessPolicy.AllowStale, null, CancellationToken.None);
+        Assert.Equal(FreshnessState.Stale, stale.Freshness.State);
+        Assert.Equal(first, stale.Freshness.AnalyzedSnapshotIdentity);
+
+        // Refresh publishes a new snapshot identity.
+        await _semantic.RefreshAsync(_repoId, "full", true, 120, CancellationToken.None);
+        var refreshed = await _semantic.SearchAsync(_repoId, "AddedLater", "symbol", null, 20,
+            FreshnessPolicy.AllowStale, null, CancellationToken.None);
+        Assert.NotEqual(first, refreshed.Freshness.AnalyzedSnapshotIdentity);
+    }
+
+    [Fact]
+    public async Task SearchRanksExactNameBeforeSubstringMatches()
+    {
+        var result = await _semantic.SearchAsync(_repoId, "SealedThing", "symbol", null, 20,
+            FreshnessPolicy.RequireCurrent, null, CancellationToken.None);
+        Assert.NotEmpty(result.Results);
+        Assert.Equal("SealedThing", result.Results[0].Name);
+        Assert.True(result.Results[0].Kind == "type" || result.Results[0].Kind == "file",
+            $"unexpected exact-name result kind: {result.Results[0].Kind}");
+    }
+
+    [Fact]
+    public async Task InspectMembersExposeAccessibilityModifiers()
+    {
+        var result = await _semantic.InspectAsync(_repoId, "Demo.Rel.SealedThing", false, true,
+            FreshnessPolicy.RequireCurrent, null, CancellationToken.None);
+        Assert.All(result.Members, m => Assert.Contains("public", m.Modifiers, StringComparer.OrdinalIgnoreCase));
+    }
+
     public async ValueTask DisposeAsync()
     {
         try { await _semantic.UnregisterRepositoryAsync(_repoId, CancellationToken.None); } catch { }

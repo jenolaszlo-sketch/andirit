@@ -138,6 +138,13 @@ public enum ResponseDetail
 /// or source material are disclosed. Null when no publication exists or the
 /// analysis was complete.
 /// </param>
+/// <param name="AnalyzedSnapshotIdentity">
+/// Deterministic content identity of the source snapshot represented by the
+/// current publication (the graph publication's index identity). It reflects
+/// the actual analyzed inputs (including uncommitted working-tree content when
+/// they were analyzed) and is tied to the same publication as the graph
+/// queries. Null when no publication exists. It is not a Git commit SHA.
+/// </param>
 public sealed record FreshnessInfo(
     FreshnessState State,
     string Generation,
@@ -147,7 +154,8 @@ public sealed record FreshnessInfo(
     string? Reason = null,
     string? ReasonCode = null,
     bool? AnalysisComplete = null,
-    IReadOnlyList<string>? AnalysisWarningCodes = null
+    IReadOnlyList<string>? AnalysisWarningCodes = null,
+    string? AnalyzedSnapshotIdentity = null
 );
 
 /// <summary>

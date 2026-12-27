@@ -372,12 +372,46 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
         return "node_limit";
     }
 
-    private static IReadOnlyList<string> ModifiersOf(CodeGraphNode node) =>
-        node.Properties.TryGetValue(CodePropertyKeys.Modifiers, out var value) &&
-        value is CodeTextProperty { Value: var text } &&
-        !string.IsNullOrWhiteSpace(text)
-            ? text.Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            : Array.Empty<string>();
+    private static IReadOnlyList<string> ModifiersOf(CodeGraphNode node)
+    {
+        var modifiers = new List<string>();
+        if (node.Properties.TryGetValue(CodePropertyKeys.Access, out var access) &&
+            access is CodeTextProperty { Value: var accessText } &&
+            !string.IsNullOrWhiteSpace(accessText))
+        {
+            modifiers.Add(accessText);
+        }
+        if (node.Properties.TryGetValue(CodePropertyKeys.Modifiers, out var value) &&
+            value is CodeTextProperty { Value: var text } &&
+            !string.IsNullOrWhiteSpace(text))
+        {
+            modifiers.AddRange(text.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        }
+        return modifiers;
+    }
+
+    /// <summary>
+    /// Deterministic bounded search relevance ordering: exact name match, then
+    /// exact qualified name, then name prefix, then remaining substring
+    /// matches; ties broken by qualified name then stable node id. Does not
+    /// change the membership of the match set.
+    /// </summary>
+    private static IEnumerable<CodeGraphNode> OrderBySearchRelevance(
+        IEnumerable<CodeGraphNode> nodes,
+        string query)
+    {
+        var trimmed = query.Trim();
+        return nodes
+            .OrderBy(node => string.Equals(node.Name, trimmed, StringComparison.OrdinalIgnoreCase)
+                ? 0
+                : string.Equals(node.QualifiedName, trimmed, StringComparison.OrdinalIgnoreCase)
+                    ? 1
+                    : node.Name.StartsWith(trimmed, StringComparison.OrdinalIgnoreCase)
+                        ? 2
+                        : 3)
+            .ThenBy(node => node.QualifiedName ?? node.Name, StringComparer.Ordinal)
+            .ThenBy(node => node.Id.Value, StringComparer.Ordinal);
+    }
 
     private static string EnclosingNamespace(string qualifiedName)
     {
@@ -1246,7 +1280,7 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
 
             // Each hit carries a real symbol identity so that search results are
             // inspectable through the other tools (cross-tool identity invariant).
-            var results = filtered
+            var results = OrderBySearchRelevance(filtered, query)
                 .Select(n =>
                 {
                     var info = MapToSymbolInfo(n);
@@ -1806,7 +1840,8 @@ public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDispo
             snapshot.Detail,
             ReasonCodeFor(snapshot, state),
             snapshot.LastObservation?.AnalysisComplete,
-            codes is { Count: > 0 } ? codes.ToArray() : null);
+            codes is { Count: > 0 } ? codes.ToArray() : null,
+            snapshot.Publication?.IndexIdentity.Value);
     }
 
     private static string ReasonCodeFor(RepositoryFreshnessSnapshot snapshot, FreshnessState state) =>
