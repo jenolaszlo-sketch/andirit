@@ -110,6 +110,7 @@ public sealed partial class CSharpCodeGraphPlugin
                 properties[CodePropertyKeys.Signature] = new CodeTextProperty(signature);
             if (symbol is IMethodSymbol methodSymbol)
             {
+                properties[CodePropertyKeys.Arity] = new CodeIntegerProperty(methodSymbol.Arity);
                 if (methodSymbol.MethodKind is not (
                     MethodKind.Constructor or
                     MethodKind.StaticConstructor or
@@ -122,11 +123,20 @@ public sealed partial class CSharpCodeGraphPlugin
                     methodSymbol.Parameters.Select(FormatParameter).ToArray());
                 properties[CodePropertyKeys.TypeParameters] = new CodeTextListProperty(
                     methodSymbol.TypeParameters.Select(parameter => parameter.Name).ToArray());
+                AddTypeParameterMetadata(
+                    properties,
+                    methodSymbol.TypeParameters,
+                    CanonicalSymbolKey(methodSymbol));
             }
             else if (symbol is INamedTypeSymbol namedType)
             {
+                properties[CodePropertyKeys.Arity] = new CodeIntegerProperty(namedType.Arity);
                 properties[CodePropertyKeys.TypeParameters] = new CodeTextListProperty(
                     namedType.TypeParameters.Select(parameter => parameter.Name).ToArray());
+                AddTypeParameterMetadata(
+                    properties,
+                    namedType.TypeParameters,
+                    CanonicalSymbolKey(namedType));
             }
 
             var summary = GetDocTag(syntax, "summary");
@@ -186,14 +196,54 @@ public sealed partial class CSharpCodeGraphPlugin
             }
         }
 
-        private static string FormatType(ITypeSymbol type) =>
+        private static void AddTypeParameterMetadata(
+            Dictionary<string, CodePropertyValue> properties,
+            System.Collections.Immutable.ImmutableArray<ITypeParameterSymbol> typeParameters,
+            string ownerCanonicalKey)
+        {
+            if (typeParameters.Length == 0)
+                return;
+            properties[CodePropertyKeys.TypeParameterConstraints] = new CodeTextListProperty(
+                typeParameters.Select(FormatTypeParameterConstraints).ToArray());
+            properties[CodePropertyKeys.TypeParameterOwners] = new CodeTextListProperty(
+                typeParameters.Select(_ => ownerCanonicalKey).ToArray());
+        }
+
+        private static string FormatTypeParameterConstraints(ITypeParameterSymbol parameter)
+        {
+            var clauses = new List<string>();
+            if (parameter.Variance == VarianceKind.In)
+                clauses.Add("in");
+            else if (parameter.Variance == VarianceKind.Out)
+                clauses.Add("out");
+            if (parameter.HasReferenceTypeConstraint)
+            {
+                clauses.Add(parameter.ReferenceTypeConstraintNullableAnnotation ==
+                    NullableAnnotation.Annotated
+                    ? "class?"
+                    : "class");
+            }
+            if (parameter.HasUnmanagedTypeConstraint)
+                clauses.Add("unmanaged");
+            else if (parameter.HasValueTypeConstraint)
+                clauses.Add("struct");
+            if (parameter.HasNotNullConstraint)
+                clauses.Add("notnull");
+            foreach (var constraintType in parameter.ConstraintTypes)
+                clauses.Add(FormatType(constraintType));
+            if (parameter.HasConstructorConstraint)
+                clauses.Add("new()");
+            return $"{parameter.Name}: {(clauses.Count == 0 ? "none" : string.Join(", ", clauses))}";
+        }
+
+        internal static string FormatType(ITypeSymbol type) =>
             type.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat);
 
         private static string FormatParameterList(
             System.Collections.Immutable.ImmutableArray<IParameterSymbol> parameters) =>
             string.Join(", ", parameters.Select(FormatParameter));
 
-        private static string FormatParameter(IParameterSymbol parameter)
+        internal static string FormatParameter(IParameterSymbol parameter)
         {
             var prefix = parameter.RefKind switch
             {

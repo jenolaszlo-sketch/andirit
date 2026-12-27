@@ -59,4 +59,17 @@ public sealed record CodeTextListProperty : CodePropertyValue
     }
 
     public IReadOnlyList<string> Values { get; }
+
+    public bool Equals(CodeTextListProperty? other) =>
+        other is not null &&
+        Values.SequenceEqual(other.Values, StringComparer.Ordinal);
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(Values.Count);
+        foreach (var value in Values)
+            hash.Add(value, StringComparer.Ordinal);
+        return hash.ToHashCode();
+    }
 }

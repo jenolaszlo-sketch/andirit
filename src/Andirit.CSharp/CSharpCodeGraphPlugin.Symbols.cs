@@ -10,10 +10,17 @@ namespace Andirit;
 
 public sealed partial class CSharpCodeGraphPlugin
 {
-    private static ISymbol Normalize(ISymbol symbol) =>
-        symbol is IMethodSymbol method
-            ? method.ReducedFrom ?? method.OriginalDefinition
-            : symbol.OriginalDefinition;
+    private static ISymbol Normalize(ISymbol symbol)
+    {
+        if (symbol is IMethodSymbol method)
+        {
+            return method.ReducedFrom is { } reduced
+                ? Normalize(reduced)
+                : method.OriginalDefinition;
+        }
+
+        return symbol.OriginalDefinition;
+    }
 
     private static ISymbol? GetSupportedSymbol(
     SyntaxNode syntax,
@@ -62,15 +69,44 @@ public sealed partial class CSharpCodeGraphPlugin
 
     private static string CanonicalSymbolKey(ISymbol symbol)
     {
-        var documentationId = symbol.GetDocumentationCommentId();
-        if (documentationId is not null)
-            return documentationId;
-        if (symbol is IParameterSymbol parameter)
+        var normalized = Normalize(symbol);
+        if (normalized is IParameterSymbol parameter)
         {
             return $"P:{CanonicalSymbolKey(parameter.ContainingSymbol)}:{parameter.Ordinal}:{parameter.Name}";
         }
 
-        return $"{symbol.Kind}:{symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}";
+        // Roslyn documentation IDs for local functions identify the containing
+        // type and local signature but not the containing method. Build an
+        // explicit lexical containment key so same-signature local functions in
+        // different methods never share a canonical identity.
+        if (normalized is IMethodSymbol { MethodKind: MethodKind.LocalFunction } localFunction)
+        {
+            var builder = new StringBuilder();
+            builder.Append("LF:")
+                .Append(CanonicalSymbolKey(localFunction.ContainingSymbol))
+                .Append("::")
+                .Append(localFunction.Name)
+                .Append('`')
+                .Append(localFunction.Arity)
+                .Append('(');
+            for (var index = 0; index < localFunction.Parameters.Length; index++)
+            {
+                if (index > 0)
+                    builder.Append(',');
+                var localParameter = localFunction.Parameters[index];
+                builder.Append(localParameter.RefKind).Append(':')
+                    .Append(TypeIdentity(localParameter.Type));
+            }
+
+            builder.Append(')');
+            return builder.ToString();
+        }
+
+        var documentationId = normalized.GetDocumentationCommentId();
+        if (documentationId is not null)
+            return documentationId;
+
+        return $"{normalized.Kind}:{normalized.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}";
     }
 
     /// <summary>

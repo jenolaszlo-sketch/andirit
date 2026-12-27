@@ -193,6 +193,7 @@ public sealed partial class CSharpCodeGraphPlugin
                     {
                         case TypeDeclarationSyntax typeDeclaration:
                             HandleBaseTypes(path, typeDeclaration, model);
+                            HandleMemberRelationships(path, typeDeclaration, model);
                             break;
                         case InvocationExpressionSyntax invocation:
                             HandleInvocation(path, invocation, model);
@@ -506,7 +507,16 @@ public sealed partial class CSharpCodeGraphPlugin
             first.SymbolId == second.SymbolId &&
             first.Properties.Count == second.Properties.Count &&
             first.Properties.All(pair =>
-                second.Properties.TryGetValue(pair.Key, out var value) && value == pair.Value);
+                second.Properties.TryGetValue(pair.Key, out var value) &&
+                PropertyValuesEquivalent(pair.Value, value));
+
+        private static bool PropertyValuesEquivalent(
+            CodePropertyValue first,
+            CodePropertyValue second) =>
+            first is CodeTextListProperty firstList &&
+            second is CodeTextListProperty secondList
+                ? firstList.Values.SequenceEqual(secondList.Values, StringComparer.Ordinal)
+                : Equals(first, second);
 
         private void AddEdge(
             CodeEdgeKind kind,
@@ -606,6 +616,7 @@ public sealed partial class CSharpCodeGraphPlugin
             out CodeNodeId nodeId)
         {
             nodeId = null!;
+            target = Normalize(target);
 
             var canonical = CanonicalSymbolKey(target);
             var fingerprint = DefinitionFingerprint(target);
@@ -759,18 +770,259 @@ public sealed partial class CSharpCodeGraphPlugin
                 : TargetMatch.External;
         }
 
+        private const string TargetFormDefinition = "definition";
+        private const string TargetFormConstructed = "constructed";
+        private const string TargetFormUnboundGeneric = "unbound-generic";
+        private const string MethodArgumentsExplicit = "explicit";
+        private const string MethodArgumentsInferred = "inferred";
+        private const string MemberRelationshipOverride = "override";
+        private const string MemberRelationshipImplicitInterface = "implicit-interface-implementation";
+        private const string MemberRelationshipExplicitInterface = "explicit-interface-implementation";
+
+        private enum TargetFormKind
+        {
+            Definition,
+            Constructed,
+            UnboundGeneric
+        }
+
         private void TryAddRelationshipEdge(
             CodeEdgeKind kind,
             CodeNodeId sourceId,
             ISymbol target,
-            CodeLocation location)
+            CodeLocation location,
+            bool includeDefinitionMetadata = false,
+            bool includeEffectiveSignature = false,
+            bool includeCallMetadata = false,
+            string? methodTypeArgumentsSource = null,
+            IReadOnlyDictionary<string, CodePropertyValue>? properties = null)
         {
+            var edgeProperties = BuildTargetMetadata(
+                target,
+                includeDefinitionMetadata,
+                includeEffectiveSignature,
+                includeCallMetadata,
+                methodTypeArgumentsSource,
+                properties);
             if (!TryResolveEmissionTarget(target, kind.Value, out var targetId))
                 return;
 
-            AddEdge(kind, sourceId, targetId, location);
+            AddEdge(
+                kind,
+                sourceId,
+                targetId,
+                location,
+                discriminator: includeCallMetadata ? CallEdgeDiscriminator(target) : null,
+                properties: edgeProperties);
             CountEmitted(kind.Value, targetId);
         }
+
+        private static string? CallEdgeDiscriminator(ISymbol bound)
+        {
+            var effective = bound.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat);
+            var definition = Normalize(bound).ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat);
+            var reduced = bound is IMethodSymbol { ReducedFrom: not null };
+            return reduced || !string.Equals(effective, definition, StringComparison.Ordinal)
+                ? $"call:{effective}:{(reduced ? "reduced" : "static")}"
+                : null;
+        }
+
+        private static Dictionary<string, CodePropertyValue>? BuildTargetMetadata(
+            ISymbol bound,
+            bool includeDefinitionMetadata,
+            bool includeEffectiveSignature,
+            bool includeCallMetadata,
+            string? methodTypeArgumentsSource,
+            IReadOnlyDictionary<string, CodePropertyValue>? extraProperties)
+        {
+            var form = TargetFormOf(bound);
+            if (!includeDefinitionMetadata && form == TargetFormKind.Definition)
+            {
+                return extraProperties is null
+                    ? null
+                    : new Dictionary<string, CodePropertyValue>(extraProperties);
+            }
+
+            var properties = new Dictionary<string, CodePropertyValue>();
+            if (extraProperties is not null)
+            {
+                foreach (var pair in extraProperties)
+                    properties[pair.Key] = pair.Value;
+            }
+
+            properties[CodePropertyKeys.EffectiveTarget] = new CodeTextProperty(
+                bound.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat));
+            properties[CodePropertyKeys.TargetForm] = new CodeTextProperty(
+                form switch
+                {
+                    TargetFormKind.Constructed => TargetFormConstructed,
+                    TargetFormKind.UnboundGeneric => TargetFormUnboundGeneric,
+                    _ => TargetFormDefinition
+                });
+
+            var reducedMethod = bound is IMethodSymbol { ReducedFrom: not null } method
+                ? method
+                : null;
+            if (includeCallMetadata)
+                properties[CodePropertyKeys.ReducedExtension] =
+                    new CodeBooleanProperty(reducedMethod is not null);
+
+            var typeArguments = TypeArgumentsOf(bound, form);
+            if (typeArguments is { Count: > 0 })
+            {
+                properties[CodePropertyKeys.TypeArguments] = new CodeTextListProperty(
+                    typeArguments.Select(CSharpSymbolPropertyFactory.FormatType).ToArray());
+            }
+
+            var methodTypeArguments = MethodTypeArgumentsOf(bound);
+            if (methodTypeArguments is { Count: > 0 })
+            {
+                properties[CodePropertyKeys.MethodTypeArguments] = new CodeTextListProperty(
+                    methodTypeArguments.Select(CSharpSymbolPropertyFactory.FormatType).ToArray());
+                if (includeCallMetadata && methodTypeArgumentsSource is not null)
+                {
+                    properties[CodePropertyKeys.MethodTypeArgumentsSource] =
+                        new CodeTextProperty(methodTypeArgumentsSource);
+                }
+            }
+
+            if (includeCallMetadata &&
+                reducedMethod?.ReceiverType is { } receiverType)
+            {
+                properties[CodePropertyKeys.ReceiverType] = new CodeTextProperty(
+                    CSharpSymbolPropertyFactory.FormatType(receiverType));
+            }
+
+            if (includeEffectiveSignature)
+                AddEffectiveSignature(properties, bound);
+
+            return properties;
+        }
+
+        private static void AddEffectiveSignature(
+            Dictionary<string, CodePropertyValue> properties,
+            ISymbol bound)
+        {
+            switch (bound)
+            {
+                case IMethodSymbol method:
+                    if (method.MethodKind is not (
+                        MethodKind.Constructor or
+                        MethodKind.StaticConstructor or
+                        MethodKind.Destructor))
+                    {
+                        properties[CodePropertyKeys.ResolvedReturnType] =
+                            new CodeTextProperty(CSharpSymbolPropertyFactory.FormatType(method.ReturnType));
+                    }
+                    properties[CodePropertyKeys.ResolvedParameters] =
+                        new CodeTextListProperty(
+                            method.Parameters
+                                .Select(CSharpSymbolPropertyFactory.FormatParameter)
+                                .ToArray());
+                    break;
+                case IPropertySymbol property:
+                    properties[CodePropertyKeys.ResolvedReturnType] =
+                        new CodeTextProperty(CSharpSymbolPropertyFactory.FormatType(property.Type));
+                    break;
+            }
+        }
+
+        private static TargetFormKind TargetFormOf(ISymbol symbol)
+        {
+            switch (symbol)
+            {
+                case INamedTypeSymbol type:
+                    if (type.IsUnboundGenericType)
+                        return TargetFormKind.UnboundGeneric;
+                    return !SymbolEqualityComparer.Default.Equals(type, type.OriginalDefinition)
+                        ? TargetFormKind.Constructed
+                        : TargetFormKind.Definition;
+                case IMethodSymbol method:
+                    if (method.ReducedFrom is { } reduced)
+                    {
+                        var reducedForm = TargetFormOf(reduced);
+                        if (reducedForm != TargetFormKind.Definition)
+                            return reducedForm;
+                        return IsMethodGenericConstruction(method)
+                            ? TargetFormKind.Constructed
+                            : TargetFormKind.Definition;
+                    }
+                    if (!SymbolEqualityComparer.Default.Equals(method, method.OriginalDefinition))
+                        return TargetFormKind.Constructed;
+                    return IsMethodGenericConstruction(method)
+                        ? TargetFormKind.Constructed
+                        : TargetFormKind.Definition;
+                case IPropertySymbol or IFieldSymbol or IEventSymbol:
+                    if (symbol.ContainingType is { } containingType &&
+                        TargetFormOf(containingType) == TargetFormKind.Constructed)
+                    {
+                        return TargetFormKind.Constructed;
+                    }
+                    return !SymbolEqualityComparer.Default.Equals(symbol, symbol.OriginalDefinition)
+                        ? TargetFormKind.Constructed
+                        : TargetFormKind.Definition;
+                default:
+                    return TargetFormKind.Definition;
+            }
+        }
+
+        private static bool IsMethodGenericConstruction(IMethodSymbol method)
+        {
+            if (method.Arity == 0 && method.TypeArguments.Length == 0)
+                return false;
+            if (method.TypeArguments.Length != method.TypeParameters.Length)
+                return method.TypeArguments.Length > 0;
+            for (var index = 0; index < method.TypeArguments.Length; index++)
+            {
+                if (!SymbolEqualityComparer.Default.Equals(
+                        method.TypeArguments[index],
+                        method.TypeParameters[index]))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static IReadOnlyList<ITypeSymbol>? TypeArgumentsOf(
+            ISymbol bound,
+            TargetFormKind form)
+        {
+            if (form != TargetFormKind.Constructed)
+                return null;
+            if (bound is INamedTypeSymbol type)
+            {
+                return type.IsUnboundGenericType || type.TypeArguments.Length == 0
+                    ? null
+                    : type.TypeArguments;
+            }
+
+            var containing = bound.ContainingType;
+            return containing is not null &&
+                   !containing.IsUnboundGenericType &&
+                   TargetFormOf(containing) == TargetFormKind.Constructed &&
+                   containing.TypeArguments.Length > 0
+                ? containing.TypeArguments
+                : null;
+        }
+
+        private static IReadOnlyList<ITypeSymbol>? MethodTypeArgumentsOf(ISymbol bound)
+        {
+            if (bound is not IMethodSymbol method)
+                return null;
+            return IsMethodGenericConstruction(method) && method.TypeArguments.Length > 0
+                ? method.TypeArguments
+                : null;
+        }
+
+        private static bool HasExplicitMethodTypeArguments(InvocationExpressionSyntax invocation) =>
+            invocation.Expression switch
+            {
+                GenericNameSyntax => true,
+                MemberAccessExpressionSyntax { Name: GenericNameSyntax } => true,
+                MemberBindingExpressionSyntax { Name: GenericNameSyntax } => true,
+                _ => false
+            };
 
         /// <summary>
         /// Resolves an emission target, counting external and ambiguous
@@ -856,10 +1108,147 @@ public sealed partial class CSharpCodeGraphPlugin
                 TryAddRelationshipEdge(
                     kind,
                     sourceNode,
-                    Normalize(targetType),
-                    Location(path, baseType));
+                    targetType,
+                    Location(path, baseType),
+                    includeDefinitionMetadata: true);
             }
         }
+
+        private void HandleMemberRelationships(
+            string path,
+            TypeDeclarationSyntax declaration,
+            SemanticModel model)
+        {
+            if (model.GetDeclaredSymbol(declaration) is not INamedTypeSymbol sourceType)
+                return;
+            if (sourceType.TypeKind == TypeKind.Interface)
+                return;
+
+            var declared = new Dictionary<string, (ISymbol Symbol, SyntaxNode Syntax)>(
+                StringComparer.Ordinal);
+            foreach (var member in declaration.Members)
+            {
+                ISymbol? symbol = member switch
+                {
+                    BaseMethodDeclarationSyntax method => model.GetDeclaredSymbol(method),
+                    BasePropertyDeclarationSyntax property => model.GetDeclaredSymbol(property),
+                    _ => null
+                };
+                if (symbol is null)
+                    continue;
+                var key = CanonicalSymbolKey(Normalize(symbol));
+                declared.TryAdd(key, (symbol, member));
+            }
+            if (declared.Count == 0)
+                return;
+
+            foreach (var pair in declared.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+            {
+                var (memberSymbol, memberSyntax) = pair.Value;
+                switch (memberSymbol)
+                {
+                    case IMethodSymbol method
+                        when method.IsOverride && method.OverriddenMethod is { } overridden:
+                    {
+                        var sourceNode = SourceNodeFor(method);
+                        if (sourceNode is not null)
+                        {
+                            TryAddRelationshipEdge(
+                                CodeEdgeKinds.Inherits,
+                                sourceNode,
+                                overridden,
+                                Location(path, memberSyntax),
+                                includeDefinitionMetadata: true,
+                                includeEffectiveSignature: true,
+                                properties: MemberRelationshipProperty(MemberRelationshipOverride));
+                        }
+                        break;
+                    }
+                    case IPropertySymbol property
+                        when property.IsOverride && property.OverriddenProperty is { } overriddenProperty:
+                    {
+                        var sourceNode = SourceNodeFor(property);
+                        if (sourceNode is not null)
+                        {
+                            TryAddRelationshipEdge(
+                                CodeEdgeKinds.Inherits,
+                                sourceNode,
+                                overriddenProperty,
+                                Location(path, memberSyntax),
+                                includeDefinitionMetadata: true,
+                                includeEffectiveSignature: true,
+                                properties: MemberRelationshipProperty(MemberRelationshipOverride));
+                        }
+                        break;
+                    }
+                }
+            }
+
+            var sourceTypeKey = CanonicalSymbolKey(Normalize(sourceType));
+            var interfaces = sourceType.AllInterfaces
+                .OrderBy(interfaceType => CanonicalSymbolKey(Normalize(interfaceType)), StringComparer.Ordinal)
+                .ToArray();
+            foreach (var interfaceType in interfaces)
+            {
+                var interfaceMembers = interfaceType.GetMembers()
+                    .Where(member => member is IMethodSymbol or IPropertySymbol)
+                    .OrderBy(member => CanonicalSymbolKey(Normalize(member)), StringComparer.Ordinal)
+                    .ToArray();
+                foreach (var interfaceMember in interfaceMembers)
+                {
+                    var implementation = sourceType.FindImplementationForInterfaceMember(interfaceMember);
+                    if (implementation is not (IMethodSymbol or IPropertySymbol))
+                        continue;
+                    if (implementation.ContainingType is null ||
+                        implementation.ContainingType.TypeKind == TypeKind.Interface)
+                    {
+                        continue;
+                    }
+
+                    var implementationKey = CanonicalSymbolKey(Normalize(implementation));
+                    if (!declared.TryGetValue(implementationKey, out var entry))
+                        continue;
+                    if (!string.Equals(
+                            CanonicalSymbolKey(Normalize(implementation.ContainingType)),
+                            sourceTypeKey,
+                            StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    var sourceNode = SourceNodeFor(entry.Symbol);
+                    if (sourceNode is null)
+                        continue;
+                    var isExplicit =
+                        implementation is IMethodSymbol
+                        {
+                            MethodKind: MethodKind.ExplicitInterfaceImplementation
+                        } ||
+                        implementation is IPropertySymbol
+                        {
+                            ExplicitInterfaceImplementations.Length: > 0
+                        };
+                    TryAddRelationshipEdge(
+                        CodeEdgeKinds.Implements,
+                        sourceNode,
+                        interfaceMember,
+                        Location(path, entry.Syntax),
+                        includeDefinitionMetadata: true,
+                        includeEffectiveSignature: true,
+                        properties: MemberRelationshipProperty(
+                            isExplicit
+                                ? MemberRelationshipExplicitInterface
+                                : MemberRelationshipImplicitInterface));
+                }
+            }
+        }
+
+        private static IReadOnlyDictionary<string, CodePropertyValue> MemberRelationshipProperty(
+            string relationship) =>
+            new Dictionary<string, CodePropertyValue>
+            {
+                [CodePropertyKeys.MemberRelationship] = new CodeTextProperty(relationship)
+            };
 
         private void HandleInvocation(
             string path,
@@ -868,34 +1257,48 @@ public sealed partial class CSharpCodeGraphPlugin
         {
             var info = model.GetSymbolInfo(invocation);
 
-            if (info.Symbol is null &&
-                info.CandidateSymbols.Length == 0)
+            if (info.Symbol is null)
             {
                 if (SourceNodeFor(EnclosingCallable(invocation, model)) is not null)
-                    CountUnresolved(CodeEdgeKinds.Calls.Value);
+                {
+                    if (info.CandidateSymbols.Length > 0)
+                        CountAmbiguous(CodeEdgeKinds.Calls.Value);
+                    else
+                        CountUnresolved(CodeEdgeKinds.Calls.Value);
+                }
                 return;
             }
 
             if (info.Symbol is not IMethodSymbol method)
                 return;
 
-            if (!TryResolveEmissionTarget(
-                    method.ReducedFrom ?? method,
-                    CodeEdgeKinds.Calls.Value,
-                    out var targetNode))
-                return; // external or ambiguous callee, already counted
-
-            var sourceNode =
-                SourceNodeFor(EnclosingCallable(invocation, model));
+            var sourceNode = SourceNodeFor(EnclosingCallable(invocation, model));
             if (sourceNode is null)
-                return; // e.g. constructor initializers, field initializers
+            {
+                // Keep coverage counting behavior for unattributable calls
+                // (for example calls in field initializers) without emitting
+                // an edge with no source.
+                _ = TryResolveEmissionTarget(
+                    method,
+                    CodeEdgeKinds.Calls.Value,
+                    out _);
+                return;
+            }
 
-            AddEdge(
+            var typeArgumentsSource = method.Arity > 0
+                ? HasExplicitMethodTypeArguments(invocation)
+                    ? MethodArgumentsExplicit
+                    : MethodArgumentsInferred
+                : null;
+            TryAddRelationshipEdge(
                 CodeEdgeKinds.Calls,
                 sourceNode,
-                targetNode,
-                Location(path, invocation));
-            CountEmitted(CodeEdgeKinds.Calls.Value, targetNode);
+                method,
+                Location(path, invocation),
+                includeDefinitionMetadata: true,
+                includeEffectiveSignature: true,
+                includeCallMetadata: true,
+                methodTypeArgumentsSource: typeArgumentsSource);
         }
 
         private void HandleCreation(
@@ -910,22 +1313,22 @@ public sealed partial class CSharpCodeGraphPlugin
                     SourceNodeFor(EnclosingCallable(creation, model));
                 if (sourceNode is null)
                     return;
-                if (!TryResolveEmissionTarget(
-                        constructor,
-                        CodeEdgeKinds.Calls.Value,
-                        out var constructorTarget))
-                    return; // external or ambiguous callee, already counted
-                AddEdge(
+                TryAddRelationshipEdge(
                     CodeEdgeKinds.Calls,
                     sourceNode,
-                    constructorTarget,
-                    Location(path, creation));
-                CountEmitted(CodeEdgeKinds.Calls.Value, constructorTarget);
+                    constructor,
+                    Location(path, creation),
+                    includeDefinitionMetadata: true,
+                    includeEffectiveSignature: true,
+                    includeCallMetadata: true);
             }
-            else if (info.Symbol is null && info.CandidateSymbols.Length == 0 &&
+            else if (info.Symbol is null &&
                      SourceNodeFor(EnclosingCallable(creation, model)) is not null)
             {
-                CountUnresolved(CodeEdgeKinds.Calls.Value);
+                if (info.CandidateSymbols.Length > 0)
+                    CountAmbiguous(CodeEdgeKinds.Calls.Value);
+                else
+                    CountUnresolved(CodeEdgeKinds.Calls.Value);
             }
         }
 
@@ -953,22 +1356,21 @@ public sealed partial class CSharpCodeGraphPlugin
 
             if (info.Symbol is IMethodSymbol constructor)
             {
-                if (!TryResolveEmissionTarget(
-                        constructor,
-                        CodeEdgeKinds.Calls.Value,
-                        out var targetNode))
-                    return; // external or ambiguous callee, already counted
-
-                AddEdge(
+                TryAddRelationshipEdge(
                     CodeEdgeKinds.Calls,
                     sourceNode,
-                    targetNode,
-                    Location(path, syntax));
-                CountEmitted(CodeEdgeKinds.Calls.Value, targetNode);
+                    constructor,
+                    Location(path, syntax),
+                    includeDefinitionMetadata: true,
+                    includeEffectiveSignature: true,
+                    includeCallMetadata: true);
             }
-            else if (info.Symbol is null && info.CandidateSymbols.Length == 0)
+            else if (info.Symbol is null)
             {
-                CountUnresolved(CodeEdgeKinds.Calls.Value);
+                if (info.CandidateSymbols.Length > 0)
+                    CountAmbiguous(CodeEdgeKinds.Calls.Value);
+                else
+                    CountUnresolved(CodeEdgeKinds.Calls.Value);
             }
         }
 
@@ -1000,8 +1402,12 @@ public sealed partial class CSharpCodeGraphPlugin
                 TryAddRelationshipEdge(
                     CodeEdgeKinds.References,
                     sourceNode,
-                    Normalize(symbol),
+                    symbol,
                     Location(path, syntax));
+            }
+            else if (symbol is null && info.CandidateSymbols.Length > 0)
+            {
+                CountAmbiguous(CodeEdgeKinds.References.Value);
             }
             else if (symbol is null && info.CandidateSymbols.Length == 0)
             {
@@ -1025,8 +1431,12 @@ public sealed partial class CSharpCodeGraphPlugin
                 TryAddRelationshipEdge(
                     CodeEdgeKinds.References,
                     sourceNode,
-                    Normalize(constructor.ContainingType),
+                    constructor.ContainingType,
                     Location(path, attribute));
+            }
+            else if (info.Symbol is null && info.CandidateSymbols.Length > 0)
+            {
+                CountAmbiguous(CodeEdgeKinds.References.Value);
             }
             else if (info.Symbol is null && info.CandidateSymbols.Length == 0)
             {
@@ -1102,19 +1512,26 @@ public sealed partial class CSharpCodeGraphPlugin
             {
                 var aliasName = usingDirective.Alias?.Name.Identifier.ValueText ?? string.Empty;
                 var isStatic = usingDirective.StaticKeyword != default;
+                var importProperties = new Dictionary<string, CodePropertyValue>
+                {
+                    [CodePropertyKeys.ImportAlias] = new CodeTextProperty(aliasName),
+                    [CodePropertyKeys.ImportStatic] = new CodeBooleanProperty(isStatic),
+                    [CodePropertyKeys.ImportGlobal] = new CodeBooleanProperty(isGlobal),
+                    [CodePropertyKeys.ImportScope] = new CodeTextProperty(scope)
+                };
                 AddEdge(
                     CodeEdgeKinds.Imports,
                     sourceNode,
                     targetNode,
                     Location(path, usingDirective),
                     discriminator: $"{scope}:{aliasName}:{isStatic}:{isGlobal}",
-                    properties: new Dictionary<string, CodePropertyValue>
-                    {
-                        [CodePropertyKeys.ImportAlias] = new CodeTextProperty(aliasName),
-                        [CodePropertyKeys.ImportStatic] = new CodeBooleanProperty(isStatic),
-                        [CodePropertyKeys.ImportGlobal] = new CodeBooleanProperty(isGlobal),
-                        [CodePropertyKeys.ImportScope] = new CodeTextProperty(scope)
-                    });
+                    properties: BuildTargetMetadata(
+                        target,
+                        includeDefinitionMetadata: false,
+                        includeEffectiveSignature: false,
+                        includeCallMetadata: false,
+                        methodTypeArgumentsSource: null,
+                        extraProperties: importProperties));
                 CountEmitted(CodeEdgeKinds.Imports.Value, targetNode);
             }
             else if (match == TargetMatch.Ambiguous)
