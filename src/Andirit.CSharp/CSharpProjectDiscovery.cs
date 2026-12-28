@@ -751,10 +751,29 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
                 .ToImmutableArray(),
             ProjectReferences = projectReferences
                 .Order(StringComparer.Ordinal)
-                .ToImmutableArray()
+                .ToImmutableArray(),
+            CompilerIdentity = BuildCompilerIdentity()
         };
 
         return fingerprint.ComputeDigest();
+    }
+
+    private static readonly Lazy<string> CompilerIdentity =
+        new(BuildCompilerIdentityCore, LazyThreadSafetyMode.ExecutionAndPublication);
+
+    /// <summary>
+    /// Deterministic compiler library identity for the semantic context
+    /// fingerprint (Roslyn assembly name | version | MVID), read from the
+    /// actually loaded compiler assembly rather than a requested version label.
+    /// </summary>
+    internal static string BuildCompilerIdentity() => CompilerIdentity.Value;
+
+    private static string BuildCompilerIdentityCore()
+    {
+        var assembly = typeof(Microsoft.CodeAnalysis.CSharp.CSharpSyntaxNode).Assembly;
+        return assembly.GetName().Name + "|" +
+               assembly.GetName().Version?.ToString() + "|" +
+               assembly.ManifestModule.ModuleVersionId.ToString();
     }
 
     private static string? FindCentralPackagesProps(string startDir)
