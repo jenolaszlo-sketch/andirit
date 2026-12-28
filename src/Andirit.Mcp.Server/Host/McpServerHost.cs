@@ -373,7 +373,7 @@ public sealed class McpServerHost : IHostedService, IDisposable, IAsyncDisposabl
     /// </summary>
     private static string ServerVersion =>
         typeof(McpServerHost).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
-            ?.InformationalVersion ?? "0.2.0-preview.11";
+            ?.InformationalVersion ?? "0.2.0-preview.12";
 
     /// <summary>
     /// Starts the MCP server on stdio transport.

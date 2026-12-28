@@ -144,6 +144,13 @@ public sealed partial class CSharpCodeGraphPlugin
             warningCodes.UnionWith(diagnostics
                 .Select(diagnostic => $"csharp.roslyn.{diagnostic.Id.ToLowerInvariant()}")
                 .Take(100));
+            // Error-level diagnostics mean the analysis cannot be certified
+            // complete: publish a bounded parse-error limiting token so the
+            // freshness contract correctly refuses Current for sources that
+            // could not be fully analyzed. csharp.roslyn.csXXXX by itself does
+            // not carry a CodeAnalysisCompleteness limiting token.
+            if (diagnostics.Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error))
+                warningCodes.Add("csharp.roslyn.parse-error");
             var currentUnits = projects
                 .Select(project => new CodeIndexUnitId(CSharpProjectDiscovery.IndexUnitId(project.Path)))
                 .ToHashSet();
