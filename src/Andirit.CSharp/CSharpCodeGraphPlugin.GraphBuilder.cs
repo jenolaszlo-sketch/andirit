@@ -308,6 +308,17 @@ public sealed partial class CSharpCodeGraphPlugin
             var qualifiedName = QualifiedName(symbol);
             var location = Location(path, syntax);
 
+            // Skip malformed recovery symbols whose display name is empty or
+            // whitespace: they cannot form a valid CodeGraphNode
+            // (ContractValue.Required rejects empty names) and carry no
+            // indexable facts. Roslyn diagnostics for the underlying parse or
+            // compile error are preserved separately via compilation.GetDiagnostics
+            // in Session.ExtractAsync, so skipping here does not lose the error
+            // signal and does not falsely claim completeness.
+            var displayName = DisplayName(symbol);
+            if (string.IsNullOrWhiteSpace(displayName))
+                return;
+
             // Register in the run-wide map before constructing properties so
             // later projects can resolve this symbol as a relationship target.
             // The canonical key is a lookup aid; the registration also carries
@@ -325,7 +336,7 @@ public sealed partial class CSharpCodeGraphPlugin
             var node = new CodeGraphNode(
                 nodeId,
                 kind,
-                DisplayName(symbol),
+                displayName,
                 qualifiedName,
                 symbolId,
                 properties);

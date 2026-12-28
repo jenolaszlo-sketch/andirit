@@ -227,6 +227,63 @@ public sealed partial class CSharpCodeGraphPluginTests
     }
 
     [Fact]
+    public async Task ExtractAsync_Lang14UnionParseErrorDoesNotCrash()
+    {
+        // Reproduces C15INT S-pin-14: a project pinned to LangVersion 14 with
+        // union syntax (not recognized by the compiler) drives parse-error
+        // recovery into GraphBuilder.AddSymbol with empty display names.
+        // Before the fix this threw ArgumentException from ContractValue.Required;
+        // after the fix extraction completes truthfully with diagnostics.
+        var extracted = await ExtractAsync(
+            ("src/Outcome/Outcome.csproj", """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFramework>net10.0</TargetFramework>
+                    <LangVersion>14</LangVersion>
+                    <Nullable>enable</Nullable>
+                  </PropertyGroup>
+                  <ItemGroup>
+                    <Compile Include="Outcome.cs" />
+                  </ItemGroup>
+                </Project>
+                """),
+            ("src/Outcome/Outcome.cs", """
+                namespace OutcomeLib;
+
+                public record class Success<T>(T Value);
+
+                public record class Failure(string Reason);
+
+                public union Outcome<T>(Success<T>, Failure);
+
+                public static class OutcomeOps
+                {
+                    public static Outcome<int> MakeSuccess(int value)
+                        => new Success<int>(value);
+                }
+                """));
+
+        // No unhandled ArgumentException: extraction completes.
+        Assert.NotEmpty(extracted.Nodes);
+
+        // Valid symbols are still extracted despite the parse errors.
+        Assert.Contains(extracted.Nodes, node =>
+            node.Kind == CodeNodeKinds.Type && node.Name == "Success");
+        Assert.Contains(extracted.Nodes, node =>
+            node.Kind == CodeNodeKinds.Type && node.Name == "Failure");
+        Assert.Contains(extracted.Nodes, node =>
+            node.Kind == CodeNodeKinds.Callable && node.Name == "MakeSuccess");
+
+        // Roslyn parse diagnostics are preserved as warning codes.
+        Assert.Contains(extracted.Result.WarningCodes, code => code == "csharp.roslyn.cs1001");
+
+        // Error-level diagnostics publish a parse-error limiting token so the
+        // freshness contract correctly refuses Current (no false currentness).
+        Assert.Contains(extracted.Result.WarningCodes, code => code == "csharp.roslyn.parse-error");
+        Assert.True(CodeAnalysisCompleteness.LimitsAnalysis("csharp.roslyn.parse-error"));
+    }
+
+    [Fact]
     public async Task IndexingLifecycle_PersistsAndSkipsUnchangedCSharpRepository()
     {
         var root = Path.Combine(Path.GetTempPath(), $"hetu-csharp-{Guid.NewGuid():N}");

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Andirit.Mcp.Abstractions.Contracts;
 
 /// <summary>
@@ -362,7 +364,7 @@ public sealed record TestImpact(
 public sealed record RepositoryStatus(
     string RepositoryId,
     string Location,
-    FreshnessInfo Freshness,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] FreshnessInfo? Freshness,
     int? IndexedFiles = null,
     long? IndexSizeBytes = null,
     DateTimeOffset? LastIndexed = null,
