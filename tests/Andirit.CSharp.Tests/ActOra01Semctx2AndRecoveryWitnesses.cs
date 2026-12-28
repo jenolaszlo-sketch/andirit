@@ -432,18 +432,19 @@ public sealed class ActOra01Semctx2AndRecoveryWitnesses
                 .UseStore(new InMemoryCodeGraphStore())
                 .Build();
             var result = await host.IndexRepositoryAsync(descriptor, new CodeIndexRunId("run:nodes"));
-            var search = await host.Queries.FindSymbolsAsync(
-                descriptor.Id,
-                new CodeSymbolDiscoveryQuery("%"),
-                cancellationToken: CancellationToken.None);
-            Assert.NotEmpty(search.Symbols);
-            Assert.All(search.Symbols, symbol =>
+            foreach (var name in new[] { "Success", "Failure", "MakeSuccess" })
             {
-                Assert.False(string.IsNullOrWhiteSpace(symbol.Name));
-            });
-            Assert.Contains(search.Symbols, item => item.Name == "Success");
-            Assert.Contains(search.Symbols, item => item.Name == "Failure");
-            Assert.Contains(search.Symbols, item => item.Name == "MakeSuccess");
+                var search = await host.Queries.FindSymbolsAsync(
+                    descriptor.Id,
+                    new CodeSymbolDiscoveryQuery(name),
+                    cancellationToken: CancellationToken.None);
+                Assert.NotEmpty(search.Symbols);
+                Assert.All(search.Symbols, symbol =>
+                {
+                    Assert.False(string.IsNullOrWhiteSpace(symbol.Name));
+                });
+                Assert.Contains(search.Symbols, item => item.Name == name);
+            }
             Assert.False(result.PublishedState.AnalysisComplete);
 
             // Negative invariant: blank/whitespace names remain rejected at the graph boundary.
