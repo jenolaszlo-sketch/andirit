@@ -42,6 +42,9 @@ public sealed partial class CSharpCodeGraphPlugin : ICodeGraphPlugin
     public CodePluginId Id { get; } = new("penghou.hetu.csharp");
     public string Version => PackageVersion;
     public string Language => "csharp";
+    public string? ContextIdentity =>
+        SemanticContextFingerprint.SchemaVersion + "|" +
+        DefaultNuGetDependencyResolver.BuildCompilerIdentity();
     public IReadOnlyCollection<string> FileExtensions =>
         [".cs", ".csproj", ".sln", ".slnx", ".props", ".targets"];
     public CodeGraphCapabilities Capabilities =>

@@ -877,7 +877,12 @@ public sealed class CodeIndexingService
         {
             foreach (var source in previousState.Sources)
             {
+                // A fingerprint is only reusable under the same extraction
+                // context identity (schema + compiler identity). Legacy or
+                // incompatible context fingerprints are omitted so the plugin
+                // performs a fresh analysis and publishes the new context.
                 if (source.PluginId == plugin.Id &&
+                    string.Equals(source.ContextIdentity, plugin.ContextIdentity, StringComparison.Ordinal) &&
                     !string.IsNullOrEmpty(source.SemanticContextFingerprint))
                 {
                     previousFingerprints[source.SourcePath] = source.SemanticContextFingerprint;
@@ -1049,7 +1054,8 @@ public sealed class CodeIndexingService
                         manifest.PluginVersion,
                         manifest.SourcePath,
                         manifest.SourceHash,
-                        fingerprint);
+                        fingerprint,
+                        manifest.ContextIdentity);
                 }
                 return manifest;
             });

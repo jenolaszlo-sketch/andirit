@@ -22,9 +22,17 @@ namespace Andirit;
 internal sealed record SemanticContextFingerprint
 {
     /// <summary>Schema version of the fingerprint format. Changing this invalidates all previously stored fingerprints.</para>
-    public const string SchemaVersion = "semctx1";
+    public const string SchemaVersion = "semctx2";
 
     public string Schema { get; init; } = SchemaVersion;
+
+    /// <summary>
+    /// Effective compiler library identity (Roslyn assembly name | version | MVID).
+    /// Compiler-only changes at identical content/options/reference inputs must
+    /// change the fingerprint. The schema bump invalidates stored semctx1
+    /// fingerprints by design.
+    /// </summary>
+    public string CompilerIdentity { get; init; } = string.Empty;
 
     /// <summary>Canonical index unit identity for the project.</summary>
     public string ProjectUnitId { get; init; } = string.Empty;
@@ -98,6 +106,8 @@ internal sealed record SemanticContextFingerprint
 
         foreach (var reference in ProjectReferences)
             Append(reference);
+
+        Append(CompilerIdentity);
 
         return Convert.ToHexStringLower(hash.GetHashAndReset());
     }

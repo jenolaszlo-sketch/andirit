@@ -194,7 +194,8 @@ public sealed class CodeIndexPlanner(CodeGraphPluginRegistry plugins)
                 plugin.Id,
                 plugin.Version,
                 entry.Path,
-                hash);
+                hash,
+                contextIdentity: plugin.ContextIdentity);
             var key = ManifestKey(manifest);
             if (!currentKeys.Add(key))
             {
@@ -203,7 +204,9 @@ public sealed class CodeIndexPlanner(CodeGraphPluginRegistry plugins)
             }
             var status = !previous.TryGetValue(key, out var old)
                 ? CodeIndexPlanStatus.New
-                : old.PluginVersion == manifest.PluginVersion && old.SourceHash == manifest.SourceHash
+                : old.PluginVersion == manifest.PluginVersion &&
+                  old.SourceHash == manifest.SourceHash &&
+                  string.Equals(old.ContextIdentity, manifest.ContextIdentity, StringComparison.Ordinal)
                     ? CodeIndexPlanStatus.Unchanged
                     : CodeIndexPlanStatus.Changed;
             items.Add(new(status, manifest, entry));

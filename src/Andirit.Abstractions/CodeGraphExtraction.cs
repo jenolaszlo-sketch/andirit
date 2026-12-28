@@ -378,6 +378,14 @@ public interface ICodeGraphPlugin
     IReadOnlyCollection<string> FileExtensions { get; }
     CodeGraphCapabilities Capabilities { get; }
 
+    /// <summary>
+    /// Optional identity of the extraction context that can change results even
+    /// when source content is unchanged (for example the fingerprint schema and
+    /// loaded compiler/library identity). A change marks the plugin's sources
+    /// as changed during incremental planning so the publication is re-extracted.
+    /// </summary>
+    string? ContextIdentity => null;
+
     bool CanHandle(string path);
 
     ValueTask<ICodeGraphExtractionSession> CreateSessionAsync(
