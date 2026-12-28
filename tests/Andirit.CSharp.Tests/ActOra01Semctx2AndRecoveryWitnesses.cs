@@ -458,6 +458,51 @@ public sealed class ActOra01Semctx2AndRecoveryWitnesses
         }
     }
 
+    [Fact]
+    public async Task SemanticUnresolvedErrors_AreCoveragePartial_NotParseErrorIncomplete()
+    {
+        var directory = Directory.CreateTempSubdirectory("andirit-act-semantic-");
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(directory.FullName, "App"));
+            await File.WriteAllTextAsync(
+                Path.Combine(directory.FullName, "App", "App.csproj"),
+                """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFramework>net10.0</TargetFramework>
+                    <Nullable>enable</Nullable>
+                  </PropertyGroup>
+                </Project>
+                """);
+            await File.WriteAllTextAsync(
+                Path.Combine(directory.FullName, "App", "Broken.cs"),
+                "namespace App; public sealed class Broken : MissingBase { public MissingType Use() => null!; }");
+
+            var descriptor = new CodeRepositoryDescriptor(
+                new CodeRepositoryId("repo:act-semantic-errors"),
+                directory.FullName);
+            await using var host = new AndiritHostBuilder()
+                .AddPlugin(new CSharpCodeGraphPlugin())
+                .UseStore(new InMemoryCodeGraphStore())
+                .Build();
+            var result = await host.IndexRepositoryAsync(descriptor, new CodeIndexRunId("run:semantic"));
+            var diagnostics = Assert.Single(result.Diagnostics.Plugins);
+            Assert.Contains("csharp.roslyn.cs0246", diagnostics.WarningCodes);
+            Assert.DoesNotContain("csharp.roslyn.parse-error", diagnostics.WarningCodes);
+            Assert.True(result.PublishedState.AnalysisComplete);
+            Assert.DoesNotContain("csharp.roslyn.parse-error", result.PublishedState.AnalysisWarningCodes);
+            Assert.True(result.Diagnostics.UnresolvedRelationships > 0);
+            var check = await host.CheckFreshnessAsync(descriptor);
+            Assert.Equal(CodeFreshnessStatus.Fresh, check.Status);
+            Assert.True(check.AnalysisComplete);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     private static void WritePackagedProject(string root)
     {
         var projectDir = Path.Combine(root, "src", "App");

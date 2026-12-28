@@ -43,6 +43,7 @@ public sealed partial class CSharpCodeGraphPlugin
                     warningCodes.Add("csharp.provenance.incomplete.missing-scope-unit");
             }
             var contributingSources = new HashSet<string>(StringComparer.Ordinal);
+            var hasParseErrors = false;
             var runSymbols = new RunSymbols();
             var relationshipTotals = new Dictionary<string, RelationshipCounters>(
                 StringComparer.Ordinal);
@@ -63,6 +64,11 @@ public sealed partial class CSharpCodeGraphPlugin
                 var project = prepared.Project;
                 var compilation = prepared.Compilation;
                 var trees = compilation.SyntaxTrees.ToArray();
+                if (trees.Any(tree => tree.GetDiagnostics(cancellationToken).Any(
+                        diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)))
+                {
+                    hasParseErrors = true;
+                }
                 var availableCompilations = prepared.AvailableCompilations;
                 var builder = new GraphBuilder(
                     context,
@@ -144,12 +150,13 @@ public sealed partial class CSharpCodeGraphPlugin
             warningCodes.UnionWith(diagnostics
                 .Select(diagnostic => $"csharp.roslyn.{diagnostic.Id.ToLowerInvariant()}")
                 .Take(100));
-            // Error-level diagnostics mean the analysis cannot be certified
-            // complete: publish a bounded parse-error limiting token so the
-            // freshness contract correctly refuses Current for sources that
-            // could not be fully analyzed. csharp.roslyn.csXXXX by itself does
-            // not carry a CodeAnalysisCompleteness limiting token.
-            if (diagnostics.Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error))
+            // Syntactically invalid trees cannot be certified complete: publish
+            // the bounded parse-error limiting token so the freshness contract
+            // correctly refuses Current for sources whose grammar could not be
+            // fully parsed. Semantic unresolved-name diagnostics are reported
+            // separately as unresolved relationships/coverage and do not by
+            // themselves claim a parse failure.
+            if (hasParseErrors)
                 warningCodes.Add("csharp.roslyn.parse-error");
             var currentUnits = projects
                 .Select(project => new CodeIndexUnitId(CSharpProjectDiscovery.IndexUnitId(project.Path)))
