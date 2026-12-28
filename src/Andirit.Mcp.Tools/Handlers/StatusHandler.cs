@@ -71,7 +71,7 @@ public sealed class StatusHandler : IToolHandler
             var repositories = snapshots.Select(s => new RepositoryStatus(
                 s.Descriptor.Id.Value,
                 s.Descriptor.Location,
-                includeFreshness ? MapFreshness(s) : new FreshnessInfo(FreshnessState.Uninitialized, "gen:0", 0, DateTimeOffset.UtcNow),
+                includeFreshness ? MapFreshness(s) : null,
                 includeIndexStats ? null : null, // IndexedFiles not available in CodeGraphPublication
                 includeIndexStats ? null : null, // IndexSizeBytes not available
                 includeIndexStats ? s.LastSuccessfulRefreshAtUtc : null,

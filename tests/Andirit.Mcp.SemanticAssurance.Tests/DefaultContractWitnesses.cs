@@ -141,6 +141,25 @@ public sealed class DefaultContractWitnesses : IAsyncDisposable
     }
 
     [Fact]
+    public async Task SW_DF_04b_StatusWithoutFreshness_DoesNotFabricateUninitializedFreshness()
+    {
+        await RegisterAsync();
+        try
+        {
+            var (body, isError) = Call(_tools, "status", new { includeFreshness = false });
+            Assert.False(isError);
+            foreach (var repo in body.GetProperty("repositories").EnumerateArray())
+            {
+                if (repo.TryGetProperty("freshness", out var freshness))
+                {
+                    Assert.Equal(JsonValueKind.Null, freshness.ValueKind);
+                }
+            }
+        }
+        finally { await _semantic.UnregisterRepositoryAsync(_id, CancellationToken.None); Directory.Delete(_dir, true); }
+    }
+
+    [Fact]
     public async Task SW_DF_05_RefreshDefaults_MintExecutionIdentityAndStayCurrent()
     {
         await RegisterAsync();

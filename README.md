@@ -50,7 +50,7 @@ The default store is in memory. For persistence across processes, install `Andir
 
 ## A. Supported languages
 
-Five languages are supported today. Every language capability claim below is bound to commit `c31101d` and released package `0.2.0-preview.10`.
+Five languages are supported today. The language capability claims below were established at commit `c31101d` and remain the supported baseline for the current released package `0.2.0-preview.12`.
 
 | Language | Package | Provider technology | Analysis approach | Maturity |
 | --- | --- | --- | --- | --- |
@@ -125,7 +125,7 @@ Compact matrices are below; the authoritative per-language matrices, with eviden
 | Elixir | [docs/languages/elixir.md](docs/languages/elixir.md) | `Andirit` + `Andirit.TreeSitter` |
 | Verse | [docs/languages/verse.md](docs/languages/verse.md) | `Andirit` + `Andirit.Verse` (opt-in) |
 
-All packages at `0.2.0-preview.10`, `net10.0`. Optional extras: `Andirit.LatticeDb` (durable embedded store), `Andirit.Refresh` (automatic graph refresh coordinator), `Andirit.Testing` (store conformance suite). Tree-sitter natives ship for Windows x64, Linux x64 and macOS ARM64. Configuration details per language (registration calls, provider maps, policies) are in each profile.
+All packages at `0.2.0-preview.12`, `net10.0`. Optional extras: `Andirit.LatticeDb` (durable embedded store), `Andirit.Refresh` (automatic graph refresh coordinator), `Andirit.Testing` (store conformance suite). Tree-sitter natives ship for Windows x64, Linux x64 and macOS ARM64. Configuration details per language (registration calls, provider maps, policies) are in each profile.
 
 Supporting canonical documents: [feature catalogue](docs/language-feature-matrix.md) Â· [language roadmap](docs/language-support-roadmap.md) Â· [evidence/provider ADR](docs/evidence-quality-and-provider-strategy.md) Â· [ECMAScript identity](docs/ecmascript-symbol-identity.md) Â· [module resolution policy](docs/ecmascript-module-resolution.md) Â· [qualified-name lookup guide](docs/consumer-guidance-qualified-name-lookup.md) Â· [runtime guide](docs/runtime-guide.md). The capability tables above are generated from the [capability registry](docs/languages/capability-registry.json) (machine-readable, schema `1.0.0`); the [registry package](docs/languages/registry/README.md) documents its schema, governance and validator.
 
@@ -170,11 +170,11 @@ Native packages carry Windows x64, Linux x64, and macOS ARM64 assets. The publis
 
 ## Unreleased and planned
 
-The optional `Andirit.Refresh` package is released in `0.2.0-preview.10` as the ninth public package (alongside `Andirit.Mcp.Server` and `Andirit.Mcp.Abstractions`). Stage 2.6 work package S6.3 is closed with qualifications on the unreleased source. The accepted evidence covers native publication correctness, explicit stale-query refusal, deterministic current-query results and result limits. A current query can examine all entries for its target even when returning one result. The S6.1 cancellation and S6.2 durability limits still apply, including the obligation to await native execution once started. Full crash, power-loss and broader platform guarantees remain outside this scope. [S6.3 acceptance](docs/reviews/ANDIRIT-CI1A-S2.6-WP-S63-ACCEPT-01.md) Â· [S6.1 acceptance](docs/reviews/ANDIRIT-CI1A-S2.6-WP-S61-ACCEPT-01.md) Â· [S6.2 acceptance](docs/reviews/ANDIRIT-CI1A-S2.6-WP-S62-ACCEPT-01.md)
+The optional `Andirit.Refresh` package is released in `0.2.0-preview.12` as the ninth public package (alongside `Andirit.Mcp.Server` and `Andirit.Mcp.Abstractions`). Stage 2.6 work package S6.3 is closed with qualifications on the unreleased source. The accepted evidence covers native publication correctness, explicit stale-query refusal, deterministic current-query results and result limits. A current query can examine all entries for its target even when returning one result. The S6.1 cancellation and S6.2 durability limits still apply, including the obligation to await native execution once started. Full crash, power-loss and broader platform guarantees remain outside this scope. [S6.3 acceptance](docs/reviews/ANDIRIT-CI1A-S2.6-WP-S63-ACCEPT-01.md) Â· [S6.1 acceptance](docs/reviews/ANDIRIT-CI1A-S2.6-WP-S61-ACCEPT-01.md) Â· [S6.2 acceptance](docs/reviews/ANDIRIT-CI1A-S2.6-WP-S62-ACCEPT-01.md)
 
-The TypeScript interface-impact query (EC-6D, accepted with qualifications) is present in the `0.2.0-preview.10` release. See the [verification report](docs/languages/verification-report.md) for the recorded gap and disposition. Agent-oriented capabilities (Find Usages, dependency intelligence, refactoring preflight) remain candidates in the [agent roadmap](docs/agent-code-intelligence-roadmap.md).
+The TypeScript interface-impact query (EC-6D, accepted with qualifications) is present in the `0.2.0-preview.12` release. See the [verification report](docs/languages/verification-report.md) for the recorded gap and disposition. Agent-oriented capabilities (Find Usages, dependency intelligence, refactoring preflight) remain candidates in the [agent roadmap](docs/agent-code-intelligence-roadmap.md).
 
-The MCP server (`Andirit.Mcp.Server`) is released in `0.2.0-preview.10` as a .NET tool package, providing seven MCP tools (`search`, `explore`, `impact`, `navigate`, `inspect`, `status`, `refresh`) for code intelligence in AI-assisted development workflows.
+The MCP server (`Andirit.Mcp.Server`) is released in `0.2.0-preview.12` as a .NET tool package, providing seven MCP tools (`search`, `explore`, `impact`, `navigate`, `inspect`, `status`, `refresh`) for code intelligence in AI-assisted development workflows.
 
 The [project roadmap](ROADMAP.md) tracks operational hardening and semantic expansion. Python, Java, Go, Rust, and Kotlin are planned in the [language roadmap](docs/language-support-roadmap.md).
 
