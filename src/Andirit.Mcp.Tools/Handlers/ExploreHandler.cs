@@ -67,6 +67,12 @@ public sealed class ExploreHandler : IToolHandler
             var includeImplementations = arguments.GetPropertyOrDefault("includeImplementations", false);
             var freshnessPolicyStr = arguments.GetPropertyOrDefault("freshnessPolicy", "require_current");
             var detailStr = arguments.GetPropertyOrDefault("detail", "summary");
+            var hasContext = arguments.TryGetProperty("context", out var contextElement) &&
+                             contextElement.ValueKind != JsonValueKind.Null;
+            if (hasContext && contextElement.ValueKind != JsonValueKind.Object)
+            {
+                return CreateErrorResult("The context parameter must be a JSON object", "invalid_argument");
+            }
 
             // M-02/R-01: policy values arrive in the documented textual form
             // (require_current / allow_stale / reconcile). The shared parser
@@ -118,6 +124,54 @@ public sealed class ExploreHandler : IToolHandler
 
                 // Use the first registered repository
                 repositoryId = firstSnapshot.Descriptor.Id.Value;
+            }
+
+            if (hasContext)
+            {
+                if (symbol.Length > 512)
+                {
+                    return CreateErrorResult("Symbol parameter is too long", "invalid_argument");
+                }
+
+                CompositeContextOptions? rawContext;
+                try
+                {
+                    rawContext = JsonSerializer.Deserialize<CompositeContextOptions>(
+                        contextElement.GetRawText(),
+                        JsonSerialization.McpOptions);
+                }
+                catch (JsonException)
+                {
+                    return CreateErrorResult("Invalid context object", "invalid_argument");
+                }
+
+                if (!CompositeContextOptionsNormalizer.TryNormalize(
+                        rawContext,
+                        includeCallers,
+                        includeReferences,
+                        includeImplementations,
+                        out var contextOptions,
+                        out var contextError))
+                {
+                    return CreateErrorResult(contextError ?? "Invalid context options", "invalid_argument");
+                }
+
+                var composite = await _semanticService.ExploreContextAsync(
+                    repositoryId,
+                    symbol,
+                    depth,
+                    freshnessPolicy,
+                    contextOptions,
+                    cancellationToken);
+
+                _logger.LogInformation("{CorrelationId} {EventId} {Phase} tool={ToolName} repository={RepositoryId} symbol={Symbol} mode=context status={Status} classification=success",
+                    correlationId, "mcp.tool", "completion", ToolName, repositoryId, symbol, composite.Status);
+
+                return new CallToolResponse
+                {
+                    Content = [new Content { Type = "text", Text = JsonSerializer.Serialize(composite, JsonSerialization.McpOptions) }],
+                    IsError = false
+                };
             }
 
             // Execute explore

@@ -52,7 +52,7 @@ public static class AndiritToolDefinitions
 
     private static readonly Tool ExploreTool = CreateTool(
         Names.Explore,
-        "Explore a symbol or component and its surrounding context. Returns declarations, relationships, and source locations within specified depth. The symbol seed is a qualified name resolved against the index; a member seed may omit the callable signature (Ns.Type.Method resolves the unique member). A truncated result reports totalCount=null and hasMore=true.",
+        "Explore a symbol or component and its surrounding context. Returns declarations, relationships, and source locations within specified depth. The symbol seed is a qualified name resolved against the index; a member seed may omit the callable signature (Ns.Type.Method resolves the unique member). A truncated result reports totalCount=null and hasMore=true. Supplying the optional opt-in context object requests a bounded composite response that adds verified source slices from the registered repository bound to the analyzed publication and explicit directional relationships; omitting context preserves the legacy response unchanged and reads no source content.",
         CreateExploreSchema());
 
     private static readonly Tool ImpactTool = CreateTool(
@@ -122,7 +122,30 @@ public static class AndiritToolDefinitions
                         preferSummary = new { type = "boolean" }
                     }
                 },
-                detail = new { type = "string", @enum = new[] { "summary", "standard", "detailed" }, @default = "summary", description = "Response detail level" }
+                detail = new { type = "string", @enum = new[] { "summary", "standard", "detailed" }, @default = "summary", description = "Response detail level" },
+                context = new
+                {
+                    type = "object",
+                    description = "Opt-in bounded composite context. When present, explore resolves the seed without silently choosing among ambiguous candidates, returns bounded directional relationships, and (when includeSource is true) adds verified source slices whose raw-byte SHA-256 identity matches the analyzed publication manifest. Omitting context keeps the legacy response and performs no source reads.",
+                    properties = new
+                    {
+                        includeSource = new { type = "boolean", @default = true, description = "Include verified source slices bound to the captured publication" },
+                        relationships = new
+                        {
+                            type = "array",
+                            description = "Requested relationship families. Omit to use legacy includeCallers/includeReferences/includeImplementations flags, or callers+callees when none are set. Supply [] for seed-only composite context.",
+                            items = new { type = "string", @enum = new[] { "callers", "callees", "implementations", "references", "dependencies", "dependents", "tests" } }
+                        },
+                        includeRelatedSource = new { type = "boolean", @default = true, description = "Also slice declarations of related symbols (bounded by limits)" },
+                        maxFiles = new { type = "integer", minimum = 1, maximum = 16, @default = 4, description = "Maximum distinct source files read" },
+                        maxSpans = new { type = "integer", minimum = 0, maximum = 32, @default = 8, description = "Maximum distinct requested source windows" },
+                        maxBytesPerFile = new { type = "integer", minimum = 256, maximum = 1048576, @default = 262144, description = "Raw-byte limit per source file" },
+                        maxTotalReadBytes = new { type = "integer", minimum = 256, maximum = 4194304, @default = 1048576, description = "Aggregate raw-byte read limit" },
+                        maxResponseBytes = new { type = "integer", minimum = 2048, maximum = 262144, @default = 65536, description = "UTF-8 JSON response byte limit" },
+                        maxRelationships = new { type = "integer", minimum = 0, maximum = 200, @default = 40, description = "Maximum relationship records returned after filtering and deduplication" },
+                        neighbourLines = new { type = "integer", minimum = 0, maximum = 5, @default = 0, description = "Complete neighbouring lines added around each verified span" }
+                    }
+                }
             },
             required = new[] { "symbol" }
         };

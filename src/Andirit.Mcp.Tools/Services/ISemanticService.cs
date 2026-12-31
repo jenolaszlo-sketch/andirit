@@ -45,6 +45,12 @@ public interface ISemanticService
     ValueTask<ExploreResult> ExploreAsync(string repositoryId, string symbol, int depth, bool includeReferences, bool includeCallers, bool includeImplementations, FreshnessPolicy freshnessPolicy, ResponseBudget? budget, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Builds a bounded opt-in composite graph/source context response for a seed
+    /// using the existing publication-bound query services.
+    /// </summary>
+    ValueTask<CompositeExploreResult> ExploreContextAsync(string repositoryId, string symbol, int depth, FreshnessPolicy freshnessPolicy, CompositeContextOptions context, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Analyzes impact of a change.
     /// </summary>
     ValueTask<ImpactResult> AnalyzeImpactAsync(string repositoryId, string target, string changeType, string scope, bool includeTests, FreshnessPolicy freshnessPolicy, ResponseBudget? budget, CancellationToken cancellationToken = default);

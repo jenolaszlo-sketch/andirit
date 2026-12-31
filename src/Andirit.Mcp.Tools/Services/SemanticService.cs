@@ -9,7 +9,7 @@ using System.Diagnostics;
 /// <summary>
 /// Implementation of semantic operations using Andirit.Host and Andirit.Refresh.
 /// </summary>
-public sealed class SemanticService : ISemanticService, IDisposable, IAsyncDisposable
+public sealed partial class SemanticService : ISemanticService, IDisposable, IAsyncDisposable
 {
     private readonly AndiritHost _host;
     private readonly IRefreshCoordinator _refreshCoordinator;

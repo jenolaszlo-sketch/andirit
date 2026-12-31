@@ -216,6 +216,20 @@ internal sealed class RoutingSemanticService : ISemanticService, IDisposable, IA
     }
 
     /// <inheritdoc />
+    public async ValueTask<CompositeExploreResult> ExploreContextAsync(
+        string repositoryId,
+        string symbol,
+        int depth,
+        FreshnessPolicy freshnessPolicy,
+        CompositeContextOptions context,
+        CancellationToken cancellationToken = default)
+    {
+        var semanticService = await _router.GetSemanticServiceAsync(repositoryId, cancellationToken).ConfigureAwait(false);
+        return await semanticService.ExploreContextAsync(
+            repositoryId, symbol, depth, freshnessPolicy, context, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
     public async ValueTask<ImpactResult> AnalyzeImpactAsync(
         string repositoryId,
         string target,

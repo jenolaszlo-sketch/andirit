@@ -170,6 +170,19 @@ public sealed class AndiritHost : IAsyncDisposable
     /// <summary>Read-only store access for advanced scenarios.</summary>
     public ICodeGraphReader Reader => _store;
 
+    /// <summary>
+    /// Gets the latest published repository index state (source manifest and
+    /// analyzed snapshot identity) for one repository. Read-only; returns null
+    /// when no successful publication exists.
+    /// </summary>
+    public ValueTask<CodeRepositoryIndexState?> GetLatestIndexStateAsync(
+        CodeRepositoryId repositoryId,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(repositoryId);
+        return _store.GetLatestIndexStateAsync(repositoryId, cancellationToken);
+    }
+
     /// <summary>Indexes a repository and publishes its graph atomically.</summary>
     public ValueTask<CodeIndexingResult> IndexRepositoryAsync(
         CodeRepositoryDescriptor descriptor,
