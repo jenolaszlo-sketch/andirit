@@ -123,13 +123,24 @@ public sealed partial class CSharpCodeGraphPlugin
             var trees = project.SourcePaths.Where(byPath.ContainsKey)
                 .Select(path => CSharpSyntaxTree.ParseText(byPath[path].Text, parse, path,
                     cancellationToken: cancellationToken)).ToArray();
-            var metadata = PlatformReferenceEvidence.Value;
+            // C15INT-01 S4 candidate seam: effective reference resolution mode is
+            // explicit and visible; explicit mode never silently falls back to host TPA.
+            var targetReferenceResolution = TargetReferenceContext.Resolve(context.Settings, PlatformReferenceEvidence.Value);
+            var metadata = targetReferenceResolution.References;
             var available = project.ProjectReferences.Where(prepared.ContainsKey)
                 .ToDictionary(p => p, p => prepared[p].Compilation, CSharpProjectDiscovery.PathComparer);
             var refs = metadata.Select(m => (MetadataReference)m.Reference).ToList();
             refs.AddRange(available.Values.Select(c => c.ToMetadataReference()));
             var compilation = CSharpCompilation.Create(project.AssemblyName, trees, refs, CreateCompilationOptions(project));
             var refusals = new List<string>();
+            if (!string.IsNullOrEmpty(targetReferenceResolution.ModeWarningCode))
+            {
+                warnings.Add(targetReferenceResolution.ModeWarningCode);
+            }
+            if (targetReferenceResolution.Rejection is not null)
+            {
+                refusals.Add(targetReferenceResolution.Rejection);
+            }
             if (byPath.TryGetValue(project.Path, out var projectSource) && projectSource.Refusal is not null)
                 refusals.Add(projectSource.Refusal);
             if (project.ProjectReferences.Any(p => !prepared.ContainsKey(p) || prepared[p].Verified is null))
