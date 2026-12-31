@@ -93,7 +93,17 @@ public sealed record McpServerOptions
 public sealed record StorageOptions
 {
     /// <summary>
-    /// Storage mode: InMemory (default) or Persistent (LatticeDB).
+    /// Graph store backend selector. <c>Default</c> preserves the existing
+    /// <see cref="Mode"/>-driven store selection. <c>GremlinInMemory</c> selects
+    /// the opt-in volatile GremlinSharp InMemory reference backend for
+    /// development, tests and isolated demonstrations. Unknown, unavailable and
+    /// held values fail closed before provider construction.
+    /// </summary>
+    public string Backend { get; init; } = GraphStoreBackends.Default;
+
+    /// <summary>
+    /// Storage mode: InMemory (default) or Persistent (LatticeDB). Applies to
+    /// the <c>Default</c> backend only.
     /// </summary>
     public StorageMode Mode { get; init; } = StorageMode.InMemory;
 

@@ -8,6 +8,9 @@ using Andirit.Mcp.Tools.Services;
 using Andirit.Refresh;
 using Andirit.TreeSitter;
 using Andirit.Verse;
+#if ANDIRIT_GREMLIN
+using Andirit.Gremlin.InMemory;
+#endif
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System.Diagnostics;
@@ -27,7 +30,7 @@ internal sealed class LazyRepository : IAsyncDisposable
     private readonly ActivitySource _activitySource;
     private readonly SemaphoreSlim _initLock = new(1, 1);
     private AndiritHost? _host;
-    private LatticeCodeGraphStore? _store;
+    private ICodeGraphStore? _store;
     private RefreshCoordinator? _refreshCoordinator;
     private SemanticService? _semanticService;
     private bool _initialized;
@@ -124,61 +127,80 @@ internal sealed class LazyRepository : IAsyncDisposable
 
             _logger.LogInformation("Initializing repository: {RepositoryId}", _repositoryId);
 
-            // 1. Determine database path. Precedence: explicit per-repository
-            // DatabasePath, then Storage:DatabaseRoot in persistent mode. In
-            // in-memory mode the store is process-local: a per-process
-            // temporary path keeps the mode truthful (graphs do not persist
-            // across restarts) and removes the machine-specific default.
-            // An explicit DatabasePath or DatabaseRoot always wins and is
-            // honored regardless of mode.
-            string dbPath;
-            var processLocalStore = false;
-            if (!string.IsNullOrWhiteSpace(_registration.DatabasePath))
+            var backend = GraphStoreBackendConfiguration.Validate(_storageOptions, [_registration]);
+            if (string.Equals(backend, GraphStoreBackends.GremlinInMemory, StringComparison.Ordinal))
             {
-                dbPath = _registration.DatabasePath!;
-            }
-            else if (!string.IsNullOrWhiteSpace(_storageOptions.DatabaseRoot))
-            {
-                var sanitizedId = SanitizePathComponent(_repositoryId);
-                dbPath = Path.Combine(_storageOptions.DatabaseRoot!, sanitizedId, "graph.ltdb");
-            }
-            else if (_storageOptions.Mode == StorageMode.Persistent)
-            {
-                throw new InvalidOperationException(
-                    $"A database path is required for repository '{_repositoryId}': set " +
-                    $"McpServer:Storage:DatabaseRoot (persistent mode) or " +
-                    $"McpServer:Repositories[{_repositoryId}]:DatabasePath.");
-            }
-            else
-            {
-                // InMemory without an explicit path: process-local store.
-                processLocalStore = true;
-                var sanitizedId = SanitizePathComponent(_repositoryId);
-                dbPath = Path.Combine(
-                    Path.GetTempPath(), "andirit-inmemory", Environment.ProcessId.ToString(), sanitizedId, "graph.ltdb");
-            }
-
-            // Ensure directory exists
-            var dbDirectory = Path.GetDirectoryName(dbPath);
-            if (!string.IsNullOrEmpty(dbDirectory))
-            {
-                Directory.CreateDirectory(dbDirectory);
-            }
-
-            // 2. Open/create LatticeDB store
-            var latticeOptions = _storageOptions.LatticeOptions ?? new LatticeDbStoreOptions();
-            if (processLocalStore)
-            {
+#if ANDIRIT_GREMLIN
+                // One provider/adapter instance per repository scope, reused by
+                // every request through this LazyRepository. Disposed with the host.
                 _logger.LogInformation(
-                    "Repository {RepositoryId} uses a process-local graph store (Storage.Mode=InMemory): {DatabasePath}",
-                    _repositoryId, dbPath);
+                    "Repository {RepositoryId} uses the volatile GremlinSharp InMemory reference store " +
+                    "(Storage.Backend=GremlinInMemory): process-local graph, discarded on disposal.",
+                    _repositoryId);
+                _store = new GremlinInMemoryGraphStore();
+#else
+                throw new InvalidOperationException(
+                    "McpServer:Storage:Backend=GremlinInMemory is not available in this build.");
+#endif
             }
             else
             {
-                _logger.LogDebug("Opening LatticeDB store at: {DatabasePath}", dbPath);
-            }
+                // 1. Determine database path. Precedence: explicit per-repository
+                // DatabasePath, then Storage:DatabaseRoot in persistent mode. In
+                // in-memory mode the store is process-local: a per-process
+                // temporary path keeps the mode truthful (graphs do not persist
+                // across restarts) and removes the machine-specific default.
+                // An explicit DatabasePath or DatabaseRoot always wins and is
+                // honored regardless of mode.
+                string dbPath;
+                var processLocalStore = false;
+                if (!string.IsNullOrWhiteSpace(_registration.DatabasePath))
+                {
+                    dbPath = _registration.DatabasePath!;
+                }
+                else if (!string.IsNullOrWhiteSpace(_storageOptions.DatabaseRoot))
+                {
+                    var sanitizedId = SanitizePathComponent(_repositoryId);
+                    dbPath = Path.Combine(_storageOptions.DatabaseRoot!, sanitizedId, "graph.ltdb");
+                }
+                else if (_storageOptions.Mode == StorageMode.Persistent)
+                {
+                    throw new InvalidOperationException(
+                        $"A database path is required for repository '{_repositoryId}': set " +
+                        $"McpServer:Storage:DatabaseRoot (persistent mode) or " +
+                        $"McpServer:Repositories[{_repositoryId}]:DatabasePath.");
+                }
+                else
+                {
+                    // InMemory without an explicit path: process-local store.
+                    processLocalStore = true;
+                    var sanitizedId = SanitizePathComponent(_repositoryId);
+                    dbPath = Path.Combine(
+                        Path.GetTempPath(), "andirit-inmemory", Environment.ProcessId.ToString(), sanitizedId, "graph.ltdb");
+                }
 
-            _store = await LatticeCodeGraphStore.OpenAsync(dbPath, latticeOptions, cancellationToken).ConfigureAwait(false);
+                // Ensure directory exists
+                var dbDirectory = Path.GetDirectoryName(dbPath);
+                if (!string.IsNullOrEmpty(dbDirectory))
+                {
+                    Directory.CreateDirectory(dbDirectory);
+                }
+
+                // 2. Open/create LatticeDB store
+                var latticeOptions = _storageOptions.LatticeOptions ?? new LatticeDbStoreOptions();
+                if (processLocalStore)
+                {
+                    _logger.LogInformation(
+                        "Repository {RepositoryId} uses a process-local graph store (Storage.Mode=InMemory): {DatabasePath}",
+                        _repositoryId, dbPath);
+                }
+                else
+                {
+                    _logger.LogDebug("Opening LatticeDB store at: {DatabasePath}", dbPath);
+                }
+
+                _store = await LatticeCodeGraphStore.OpenAsync(dbPath, latticeOptions, cancellationToken).ConfigureAwait(false);
+            }
 
             // 3. Build AndiritHost with this store
             var nuGetResolver = CreateNuGetResolver(_indexingOptions.NuGet);

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>Andirit.Gremlin.Sample</AssemblyName>
+    <RootNamespace>Andirit.Gremlin.Sample</RootNamespace>
+    <GremlinSharpSourceRoot Condition="'$(GremlinSharpSourceRoot)' == ''">$(MSBuildThisFileDirectory)..\..\..\gremlin-sharp</GremlinSharpSourceRoot>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Andirit\Andirit.csproj" />
+    <ProjectReference Include="..\..\src\Andirit.CSharp\Andirit.CSharp.csproj" />
+    <ProjectReference Include="..\..\src\Andirit.Refresh\Andirit.Refresh.csproj" />
+    <ProjectReference Include="..\..\src\Andirit.Gremlin\Andirit.Gremlin.csproj" />
+    <ProjectReference Include="..\..\src\Andirit.Gremlin.InMemory\Andirit.Gremlin.InMemory.csproj" />
+  </ItemGroup>
+
+</Project>

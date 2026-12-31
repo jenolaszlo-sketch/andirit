@@ -2,6 +2,9 @@ namespace Andirit.Mcp.Server.Host;
 
 using Andirit;
 using Andirit.CSharp;
+#if ANDIRIT_GREMLIN
+using Andirit.Gremlin.InMemory;
+#endif
 using Andirit.LatticeDb;
 using Andirit.TreeSitter;
 using Andirit.Verse;
@@ -52,6 +55,20 @@ public static class AndiritHostFactory
             .AddVerse()
             .UseLatticeStore(databasePath, options)
             .Build();
+
+#if ANDIRIT_GREMLIN
+    /// <summary>
+    /// Creates a host configured with the opt-in volatile GremlinSharp InMemory
+    /// reference store and every supported language plugin. This route is for
+    /// development, tests and isolated demonstrations only: the graph is
+    /// process-local and discarded on disposal. It never substitutes for
+    /// durable storage.
+    /// </summary>
+    public static AndiritHost CreateWithGremlinInMemoryStore() =>
+        CreateBuilder()
+            .UseGremlinInMemoryStore()
+            .Build();
+#endif
 
     /// <summary>
     /// Creates an AndiritHostBuilder pre-configured with all supported language plugins.

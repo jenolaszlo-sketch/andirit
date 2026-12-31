@@ -76,7 +76,9 @@ public sealed class McpServerHost : IHostedService, IDisposable, IAsyncDisposabl
 
         _logger.LogInformation("Starting Andirit MCP Server...");
 
-        // Validate storage configuration
+        // Validate the backend selection and storage configuration before any
+        // provider or store is constructed.
+        _ = GraphStoreBackendConfiguration.Validate(_options.Storage, _options.Repositories);
         if (_options.Storage.Mode == StorageMode.Persistent)
         {
             if (string.IsNullOrWhiteSpace(_options.Storage.DatabaseRoot))

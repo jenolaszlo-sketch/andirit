@@ -21,6 +21,21 @@
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <!--
+      ANDIRIT-GSI-01: the opt-in GremlinSharp InMemory reference backend is a
+      build-time opt-in dependency. When an authenticated GremlinSharp source
+      tree is supplied (or present as the sibling checkout), the composition
+      boundary includes Andirit.Gremlin.InMemory; otherwise the default build
+      is unchanged and Storage.Backend=GremlinInMemory fails closed with an
+      actionable diagnostic. No package is published or invented.
+    -->
+    <GremlinSharpSourceRoot Condition="'$(GremlinSharpSourceRoot)' == ''">$(MSBuildThisFileDirectory)..\..\..\gremlin-sharp</GremlinSharpSourceRoot>
+    <!-- Explicit build-time opt-in: the default build never pulls the sibling dependency. -->
+    <IncludeGremlinInMemoryStore Condition="'$(IncludeGremlinInMemoryStore)' == ''">false</IncludeGremlinInMemoryStore>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(IncludeGremlinInMemoryStore)' == 'true'">
+    <DefineConstants>$(DefineConstants);ANDIRIT_GREMLIN</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>
@@ -32,6 +47,8 @@
     <ProjectReference Include="..\..\src\Andirit.TreeSitter\Andirit.TreeSitter.csproj" />
     <ProjectReference Include="..\..\src\Andirit.Verse\Andirit.Verse.csproj" />
     <ProjectReference Include="..\..\src\Andirit.LatticeDb\Andirit.LatticeDb.csproj" />
+    <ProjectReference Include="..\Andirit.Gremlin.InMemory\Andirit.Gremlin.InMemory.csproj"
+                      Condition="'$(IncludeGremlinInMemoryStore)' == 'true'" />
   </ItemGroup>
 
   <ItemGroup>

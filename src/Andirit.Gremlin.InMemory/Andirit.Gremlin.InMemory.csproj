@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Deterministic>true</Deterministic>
+    <RootNamespace>Andirit.Gremlin.InMemory</RootNamespace>
+    <AssemblyName>Andirit.Gremlin.InMemory</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <!-- Composition boundary only: this is where the GremlinSharp reference
+         InMemory provider is selected and owned. The adapter assembly
+         (Andirit.Gremlin) never references this project or the provider. -->
+    <GremlinSharpSourceRoot Condition="'$(GremlinSharpSourceRoot)' == ''">$(MSBuildThisFileDirectory)..\..\..\gremlin-sharp</GremlinSharpSourceRoot>
+    <GremlinSharpInMemoryProject>$(GremlinSharpSourceRoot)\src\GremlinSharp.Providers.InMemory\GremlinSharp.Providers.InMemory.csproj</GremlinSharpInMemoryProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Andirit.Abstractions\Andirit.Abstractions.csproj" />
+    <ProjectReference Include="..\Andirit\Andirit.csproj" />
+    <ProjectReference Include="..\Andirit.Gremlin\Andirit.Gremlin.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('$(GremlinSharpInMemoryProject)')">
+    <ProjectReference Include="$(GremlinSharpInMemoryProject)" />
+  </ItemGroup>
+
+  <Target Name="RequireGremlinSharpSource"
+          BeforeTargets="ResolveProjectReferences"
+          Condition="!Exists('$(GremlinSharpInMemoryProject)')">
+    <Error Text="Andirit.Gremlin.InMemory requires the authenticated GremlinSharp InMemory reference provider at '$(GremlinSharpInMemoryProject)'. Set -p:GremlinSharpSourceRoot to an authenticated GremlinSharp source tree (commit 640e37d98b84af51c571613b81b1779de180ff30 or compatible). See docs/gremlin-store.md." />
+  </Target>
+
+</Project>

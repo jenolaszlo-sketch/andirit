@@ -37,6 +37,9 @@ public sealed class RepositoryRouter : IAsyncDisposable
 
         var serverOptions = options?.Value ?? throw new ArgumentNullException(nameof(options));
 
+        // Validate the backend selection before any provider/store construction.
+        _ = GraphStoreBackendConfiguration.Validate(serverOptions.Storage, serverOptions.Repositories);
+
         // Validate storage configuration
         if (serverOptions.Storage.Mode == StorageMode.Persistent)
         {

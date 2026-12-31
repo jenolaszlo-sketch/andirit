@@ -5,6 +5,13 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
+    <GremlinSharpSourceRoot Condition="'$(GremlinSharpSourceRoot)' == ''">$(MSBuildThisFileDirectory)..\..\..\gremlin-sharp</GremlinSharpSourceRoot>
+    <!-- Explicit opt-in mirrors the server build switch. -->
+    <IncludeGremlinInMemoryStore Condition="'$(IncludeGremlinInMemoryStore)' == ''">false</IncludeGremlinInMemoryStore>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(IncludeGremlinInMemoryStore)' == 'true'">
+    <DefineConstants>$(DefineConstants);ANDIRIT_GREMLIN</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>
