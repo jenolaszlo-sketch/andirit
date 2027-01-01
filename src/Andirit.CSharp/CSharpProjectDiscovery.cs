@@ -106,13 +106,13 @@ internal sealed class DefaultNuGetDependencyResolver : INuGetDependencyResolver
                 basePath = AppContext.BaseDirectory;
             }
         }
-        
+
         // Ensure basePath is a valid absolute path
         if (!Path.IsPathRooted(basePath))
         {
             basePath = AppContext.BaseDirectory;
         }
-        
+
         var projectDir = Path.GetFullPath(project.Directory, basePath);
         if (string.IsNullOrEmpty(projectDir))
             return null; // Loose project - missing assets

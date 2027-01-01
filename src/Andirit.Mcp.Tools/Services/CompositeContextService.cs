@@ -1,4 +1,4 @@
-﻿namespace Andirit.Mcp.Tools.Services;
+namespace Andirit.Mcp.Tools.Services;
 
 using System.Text;
 using System.Text.Json;

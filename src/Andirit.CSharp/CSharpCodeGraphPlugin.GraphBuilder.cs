@@ -1160,38 +1160,38 @@ public sealed partial class CSharpCodeGraphPlugin
                 {
                     case IMethodSymbol method
                         when method.IsOverride && method.OverriddenMethod is { } overridden:
-                    {
-                        var sourceNode = SourceNodeFor(method);
-                        if (sourceNode is not null)
                         {
-                            TryAddRelationshipEdge(
-                                CodeEdgeKinds.Inherits,
-                                sourceNode,
-                                overridden,
-                                Location(path, memberSyntax),
-                                includeDefinitionMetadata: true,
-                                includeEffectiveSignature: true,
-                                properties: MemberRelationshipProperty(MemberRelationshipOverride));
+                            var sourceNode = SourceNodeFor(method);
+                            if (sourceNode is not null)
+                            {
+                                TryAddRelationshipEdge(
+                                    CodeEdgeKinds.Inherits,
+                                    sourceNode,
+                                    overridden,
+                                    Location(path, memberSyntax),
+                                    includeDefinitionMetadata: true,
+                                    includeEffectiveSignature: true,
+                                    properties: MemberRelationshipProperty(MemberRelationshipOverride));
+                            }
+                            break;
                         }
-                        break;
-                    }
                     case IPropertySymbol property
                         when property.IsOverride && property.OverriddenProperty is { } overriddenProperty:
-                    {
-                        var sourceNode = SourceNodeFor(property);
-                        if (sourceNode is not null)
                         {
-                            TryAddRelationshipEdge(
-                                CodeEdgeKinds.Inherits,
-                                sourceNode,
-                                overriddenProperty,
-                                Location(path, memberSyntax),
-                                includeDefinitionMetadata: true,
-                                includeEffectiveSignature: true,
-                                properties: MemberRelationshipProperty(MemberRelationshipOverride));
+                            var sourceNode = SourceNodeFor(property);
+                            if (sourceNode is not null)
+                            {
+                                TryAddRelationshipEdge(
+                                    CodeEdgeKinds.Inherits,
+                                    sourceNode,
+                                    overriddenProperty,
+                                    Location(path, memberSyntax),
+                                    includeDefinitionMetadata: true,
+                                    includeEffectiveSignature: true,
+                                    properties: MemberRelationshipProperty(MemberRelationshipOverride));
+                            }
+                            break;
                         }
-                        break;
-                    }
                 }
             }
 

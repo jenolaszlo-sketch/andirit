@@ -16,7 +16,7 @@ public sealed class CSharpPublicApiContractTests
         {
             "Andirit.CSharp.AndiritHostBuilderExtensions",
             "Andirit.CSharpCodeGraphPlugin"
-            
+
         }.Order(StringComparer.Ordinal).ToArray();
 
         Assert.Equal(expected, actual);

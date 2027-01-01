@@ -1,4 +1,4 @@
-﻿using Andirit;
+using Andirit;
 using Andirit.Mcp.Server.Configuration;
 using Andirit.Mcp.Server.Host;
 using Microsoft.Extensions.Logging;
