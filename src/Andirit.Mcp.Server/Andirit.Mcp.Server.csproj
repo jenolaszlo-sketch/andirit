@@ -29,7 +29,6 @@
       is unchanged and Storage.Backend=GremlinInMemory fails closed with an
       actionable diagnostic. No package is published or invented.
     -->
-    <GremlinSharpSourceRoot Condition="'$(GremlinSharpSourceRoot)' == ''">$(MSBuildThisFileDirectory)..\..\..\gremlin-sharp</GremlinSharpSourceRoot>
     <!-- Explicit build-time opt-in: the default build never pulls the sibling dependency. -->
     <IncludeGremlinInMemoryStore Condition="'$(IncludeGremlinInMemoryStore)' == ''">false</IncludeGremlinInMemoryStore>
   </PropertyGroup>

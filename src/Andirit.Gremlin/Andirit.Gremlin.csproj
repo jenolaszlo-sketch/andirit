@@ -8,19 +8,6 @@
     <RootNamespace>Andirit.Gremlin</RootNamespace>
     <AssemblyName>Andirit.Gremlin</AssemblyName>
     <IsPackable>false</IsPackable>
-    <!--
-      ANDIRIT-GSI-01: the authenticated GremlinSharp neutral contracts
-      (GremlinSharp.Providers.Abstractions -> Core + IR) are consumed from a source
-      tree, not from a published package. The GremlinSharp.Providers.Abstractions
-      1.0.0 package available in local caches predates the consistency contracts
-      (IGraphConsistentProvider, IGraphUnitOfWork, IGraphSnapshot,
-      IPropertyCardinalitySession) used here. No machine-specific path is embedded:
-      the default is the sibling canonical checkout name, and a caller may supply
-      an authenticated immutable export with -p:GremlinSharpSourceRoot=<path>.
-      See docs/gremlin-store.md for the exact dependency handoff.
-    -->
-    <GremlinSharpSourceRoot Condition="'$(GremlinSharpSourceRoot)' == ''">$(MSBuildThisFileDirectory)..\..\..\gremlin-sharp</GremlinSharpSourceRoot>
-    <GremlinSharpAbstractionsProject>$(GremlinSharpSourceRoot)\src\GremlinSharp.Providers.Abstractions\GremlinSharp.Providers.Abstractions.csproj</GremlinSharpAbstractionsProject>
   </PropertyGroup>
 
   <ItemGroup>
@@ -28,14 +15,8 @@
     <ProjectReference Include="..\Andirit\Andirit.csproj" />
   </ItemGroup>
 
-  <ItemGroup Condition="Exists('$(GremlinSharpAbstractionsProject)')">
-    <ProjectReference Include="$(GremlinSharpAbstractionsProject)" />
+  <ItemGroup>
+    <PackageReference Include="GremlinSharp.Providers.Abstractions" Version="1.2.0-gs-cpr-01-a1" />
   </ItemGroup>
-
-  <Target Name="RequireGremlinSharpSource"
-          BeforeTargets="ResolveProjectReferences"
-          Condition="!Exists('$(GremlinSharpAbstractionsProject)')">
-    <Error Text="Andirit.Gremlin requires the authenticated GremlinSharp neutral contracts at '$(GremlinSharpAbstractionsProject)'. Set -p:GremlinSharpSourceRoot to a GremlinSharp source tree containing the consistency contracts (authenticated commit 640e37d98b84af51c571613b81b1779de180ff30 or compatible), or supply an admitted compatible package per docs/gremlin-store.md. The cached GremlinSharp.Providers.Abstractions 1.0.0 package predates these contracts and is not a valid substitute." />
-  </Target>
 
 </Project>
