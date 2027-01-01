@@ -536,31 +536,78 @@ internal static class SourceSliceResolver
         }
         if (OperatingSystem.IsMacOS())
         {
-            try
-            {
-                // F_GETPATH returns the fully resolved absolute path of the file
-                // an open file descriptor references, resolving every symlink
-                // component — the macOS equivalent of the Windows final-path and
-                // the Linux /proc/self/fd resolution.
-                var buffer = new StringBuilder(MacOsPathMax);
-                if (fcntl(handle.DangerousGetHandle().ToInt32(), MacOFGetPath, buffer) != 0)
-                    return false;
-                var macosPath = buffer.ToString();
-                if (string.IsNullOrWhiteSpace(macosPath))
-                    return false;
-                finalPath = macosPath;
-                return true;
-            }
-            catch (Exception exception) when (
-                exception is IOException or UnauthorizedAccessException or ArgumentException
-                    or DllNotFoundException or EntryPointNotFoundException)
-            {
-                return false;
-            }
+            return TryGetMacOpenedPath(handle, out finalPath);
         }
 
         // Unsupported platform: fail closed rather than assuming lexical containment.
         return false;
+    }
+
+    private static bool TryGetMacOpenedPath(SafeFileHandle handle, out string finalPath)
+    {
+        finalPath = string.Empty;
+        try
+        {
+            // libproc proc_pidfdinfo(PROC_PIDFDVNODEPATHINFO) reports the vnode path
+            // of an open file descriptor (the same kernel path resolution as the
+            // Windows final path and the Linux /proc/self/fd target). It is a
+            // fixed-signature C function. fcntl(F_GETPATH) is deliberately not used:
+            // fcntl is variadic and the Apple arm64 ABI passes variadic arguments on
+            // the stack, so a fixed-signature P/Invoke passes the output buffer in a
+            // register the callee never reads; the callee then writes up to
+            // MAXPATHLEN bytes through an arbitrary stack slot (wrong path or memory
+            // corruption). See the A4 cause-to-fix evidence.
+            var buffer = new byte[MacVnodePathInfoSize];
+            int fd = handle.DangerousGetHandle().ToInt32();
+            int written = ProcPidFdInfo(
+                Environment.ProcessId,
+                fd,
+                MacProcPidFdVnodePathInfo,
+                buffer,
+                buffer.Length);
+            if (written != MacVnodePathInfoSize)
+                return false;
+            if (!TryExtractMacVnodePath(buffer, out var macosPath))
+                return false;
+            finalPath = macosPath;
+            return true;
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException or ArgumentException
+                or DllNotFoundException or EntryPointNotFoundException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Extracts the NUL-terminated absolute path from a libproc
+    /// <c>struct vnode_fdinfowithpath</c> (1200 bytes: 24-byte
+    /// <c>proc_fileinfo</c> + 152-byte <c>vnode_info</c> + 1024-byte
+    /// <c>vip_path</c> at offset 176). Any malformed, non-absolute, empty or
+    /// non-UTF-8 payload fails closed.
+    /// </summary>
+    internal static bool TryExtractMacVnodePath(byte[]? buffer, out string path)
+    {
+        path = string.Empty;
+        if (buffer is null || buffer.Length != MacVnodePathInfoSize)
+            return false;
+        int start = MacVnodePathOffset;
+        int end = Array.IndexOf<byte>(buffer, (byte)0, start, MacPathMax);
+        if (end <= start || buffer[start] != (byte)'/')
+            return false;
+        try
+        {
+            var candidate = new UTF8Encoding(false, true).GetString(buffer, start, end - start);
+            if (candidate.Length == 0 || candidate[0] != '/')
+                return false;
+            path = candidate;
+            return true;
+        }
+        catch (DecoderFallbackException)
+        {
+            return false;
+        }
     }
 
     private static bool TryGetWindowsFinalPath(SafeFileHandle handle, out string finalPath)
@@ -600,12 +647,21 @@ internal static class SourceSliceResolver
         uint cchFilePath,
         uint dwFlags);
 
-    // macOS fcntl F_GETPATH (macOS 10.10+); PATH_MAX = 1024. Returns 0 on success.
-    private const int MacOFGetPath = 50;
-    private const int MacOsPathMax = 1024;
+    // macOS libproc PROC_PIDFDVNODEPATHINFO. struct vnode_fdinfowithpath is
+    // 1200 bytes on supported macOS releases (proc_info.h; ABI-stable since
+    // 10.5) with vip_path (MAXPATHLEN = 1024) at offset 176.
+    private const int MacProcPidFdVnodePathInfo = 2;
+    private const int MacVnodePathInfoSize = 1200;
+    private const int MacVnodePathOffset = 176;
+    private const int MacPathMax = 1024;
 
-    [DllImport("libc", EntryPoint = "fcntl")]
-    private static extern int fcntl(int fd, int cmd, StringBuilder path);
+    [DllImport("/usr/lib/libSystem.B.dylib", EntryPoint = "proc_pidfdinfo", SetLastError = true)]
+    private static extern int ProcPidFdInfo(
+        int pid,
+        int fd,
+        int flavor,
+        [Out] byte[] buffer,
+        int bufferSize);
 
     private static bool TryDecode(
         ReadOnlySpan<byte> bytes,

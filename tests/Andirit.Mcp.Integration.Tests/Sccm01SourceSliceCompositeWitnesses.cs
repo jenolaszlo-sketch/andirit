@@ -1547,6 +1547,71 @@ public sealed class Sccm01SourceSliceCompositeWitnesses(ITestOutputHelper output
         }
     }
 
+    [Fact]
+    public void MacOpenedPathParser_ExtractsVnodePathAndRejectsMalformedPayloads()
+    {
+        const int pathOffset = 176;
+        const int pathMax = 1024;
+        const int size = 1200;
+
+        byte[] BufferWith(byte[] payload)
+        {
+            var buffer = new byte[size];
+            Buffer.BlockCopy(payload, 0, buffer, pathOffset, payload.Length);
+            return buffer;
+        }
+
+        var validText = "/private/var/folders/ab/repo/Target.cs";
+        var valid = BufferWith(Encoding.UTF8.GetBytes(validText + "\0"));
+        // The 176-byte prefix is opaque kernel statistics; the parser must not
+        // interpret or require it beyond the fixed ABI offset.
+        for (int i = 0; i < pathOffset; i++)
+            valid[i] = (byte)(i * 7);
+        Assert.True(SourceSliceResolver.TryExtractMacVnodePath(valid, out var parsed));
+        Assert.Equal(validText, parsed);
+
+        // Exact maximum length: 1023 path bytes + NUL within the 1024-byte field.
+        var maxText = "/" + new string('a', 1022);
+        Assert.Equal(pathMax - 1, maxText.Length);
+        var max = BufferWith(Encoding.UTF8.GetBytes(maxText + "\0"));
+        Assert.True(SourceSliceResolver.TryExtractMacVnodePath(max, out var parsedMax));
+        Assert.Equal(maxText, parsedMax);
+
+        var unicodeText = "/private/tmp/répo-✓/Target.cs";
+        var unicode = BufferWith(Encoding.UTF8.GetBytes(unicodeText + "\0"));
+        Assert.True(SourceSliceResolver.TryExtractMacVnodePath(unicode, out var parsedUnicode));
+        Assert.Equal(unicodeText, parsedUnicode);
+
+        // Wrong buffer size (null, truncated or oversized) fails closed.
+        Assert.False(SourceSliceResolver.TryExtractMacVnodePath(null, out _));
+        Assert.False(SourceSliceResolver.TryExtractMacVnodePath(new byte[size - 1], out _));
+        Assert.False(SourceSliceResolver.TryExtractMacVnodePath(new byte[size + 1], out _));
+
+        // Missing NUL terminator inside the path field fails closed.
+        var unterminated = new byte[size];
+        Array.Fill(unterminated, (byte)'x', pathOffset, pathMax);
+        unterminated[pathOffset] = (byte)'/';
+        Assert.False(SourceSliceResolver.TryExtractMacVnodePath(unterminated, out _));
+
+        // Empty, relative and non-UTF-8 paths fail closed.
+        Assert.False(SourceSliceResolver.TryExtractMacVnodePath(new byte[size], out _));
+        Assert.False(SourceSliceResolver.TryExtractMacVnodePath(
+            BufferWith(Encoding.UTF8.GetBytes("relative/Target.cs\0")), out _));
+        Assert.False(SourceSliceResolver.TryExtractMacVnodePath(
+            BufferWith(new byte[] { (byte)'/', 0xff, 0xfe, 0x00 }), out _));
+
+        // Bytes after the terminator are ignored.
+        var trailing = BufferWith(Encoding.UTF8.GetBytes(validText + "\0" + "trailing"));
+        Assert.True(SourceSliceResolver.TryExtractMacVnodePath(trailing, out var parsedTrailing));
+        Assert.Equal(validText, parsedTrailing);
+
+        // The public-shaped path conversion rejects NULs and non-absolute values
+        // through the same exact-size guard used for the kernel call result.
+        var exactMin = BufferWith(Encoding.UTF8.GetBytes("/\0"));
+        Assert.True(SourceSliceResolver.TryExtractMacVnodePath(exactMin, out var parsedRoot));
+        Assert.Equal("/", parsedRoot);
+    }
+
     private sealed class Sccm01TestRepository : IAsyncDisposable
     {
         private readonly ServiceProvider _provider;
