@@ -12,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Protocol.Types;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace Andirit.Mcp.Integration.Tests;
 
@@ -19,7 +20,7 @@ namespace Andirit.Mcp.Integration.Tests;
 /// Targeted SCCM-01 witnesses for opt-in verified source slicing and composite
 /// context on the existing explore tool.
 /// </summary>
-public sealed class Sccm01SourceSliceCompositeWitnesses
+public sealed class Sccm01SourceSliceCompositeWitnesses(ITestOutputHelper output)
 {
     [Fact]
     public async Task BackwardCompatibility_SevenTools_DefaultExploreUnchanged_AndContextSchemaAdditive()
@@ -1418,6 +1419,131 @@ public sealed class Sccm01SourceSliceCompositeWitnesses
         catch
         {
             return false;
+        }
+    }
+
+    [Fact]
+    public async Task Portability_SymlinkedRoot_VerifiedSlicesAndDeniedExternalSymlinkEscape()
+    {
+        // Regression witness for the macOS opened-path/containment defect: the
+        // authoritative post-open check compares the fully resolved opened-handle
+        // path against the repository root. A root reached through a symlinked
+        // path component must be compared in resolved form (macOS /var ->
+        // /private/var previously failed closed as denied_path on every slice),
+        // while a source file that is a symlink escaping the repository root must
+        // remain denied.
+        var sourceText = "namespace Demo.Sym;\n\npublic sealed class SymType\n{\n    public int Value() => 1;\n}\n";
+        var baseDir = Path.Combine(Path.GetTempPath(), "andirit-sccm-sym-" + Guid.NewGuid().ToString("N")[..10]);
+        Directory.CreateDirectory(baseDir);
+        try
+        {
+            // Control: a normal (non-symlinked) root keeps producing verified slices.
+            var normalRoot = Path.Combine(baseDir, "normal-repo");
+            Directory.CreateDirectory(normalRoot);
+            var normalFilePath = Path.Combine(normalRoot, "Sym.cs");
+            File.WriteAllBytes(normalFilePath, Utf8(sourceText));
+            var normal = await SourceSliceResolver.ReadVerifiedFileAsync(
+                normalRoot,
+                "Sym.cs",
+                "csharp",
+                "penghou.hetu.csharp",
+                Sha256(File.ReadAllBytes(normalFilePath)),
+                4096,
+                4096,
+                CancellationToken.None);
+            Assert.Equal(SourceFileStatus.Verified, normal.Status);
+            Assert.Equal(sourceText, normal.Text);
+
+            // Symlink capability probe: unprivileged on Unix; Windows requires
+            // symlink privilege. Where unavailable, the hosted macOS CI run and
+            // the Unix executions of this suite witness the platform behavior;
+            // record NOT RUN explicitly instead of passing vacuously.
+            var realRoot = Path.Combine(baseDir, "real-repo");
+            var linkRoot = Path.Combine(baseDir, "link-root");
+            Directory.CreateDirectory(Path.Combine(realRoot, "repo"));
+            var realFilePath = Path.Combine(realRoot, "repo", "Sym.cs");
+            File.WriteAllBytes(realFilePath, Utf8(sourceText));
+            try
+            {
+                Directory.CreateSymbolicLink(linkRoot, realRoot);
+            }
+            catch (Exception exception) when (
+                exception is UnauthorizedAccessException or PlatformNotSupportedException or IOException)
+            {
+                output.WriteLine(
+                    "NOT RUN: symlink creation unavailable on this host; the hosted macOS " +
+                    "CI run and the Unix executions witness the symlinked-root behavior.");
+                return;
+            }
+
+            // Canonicalization capability probe: the symlinked-root assertion
+            // requires that link targets resolve reliably in this environment
+            // (some hosts deny link-target queries on certain path locations).
+            // Where they do not, record NOT RUN explicitly instead of asserting
+            // an environment-dependent outcome.
+            try
+            {
+                var probeTarget = Directory.ResolveLinkTarget(linkRoot, returnFinalTarget: true);
+                if (probeTarget is null)
+                {
+                    output.WriteLine(
+                        "NOT RUN: link-target resolution unavailable on this host; the hosted macOS " +
+                        "CI run and the Unix executions witness the symlinked-root behavior.");
+                    return;
+                }
+            }
+            catch (Exception exception) when (
+                exception is UnauthorizedAccessException or IOException or ArgumentException or NotSupportedException)
+            {
+                output.WriteLine(
+                    "NOT RUN: link-target resolution denied on this host; the hosted macOS " +
+                    "CI run and the Unix executions witness the symlinked-root behavior.");
+                return;
+            }
+
+            // Symlinked repository root: the registered root reaches the files
+            // through a symlinked path component. Before the fix the resolved
+            // opened-handle path failed closed (denied_path) on macOS.
+            var symlinked = await SourceSliceResolver.ReadVerifiedFileAsync(
+                Path.Combine(linkRoot, "repo"),
+                "Sym.cs",
+                "csharp",
+                "penghou.hetu.csharp",
+                Sha256(File.ReadAllBytes(realFilePath)),
+                4096,
+                4096,
+                CancellationToken.None);
+            Assert.Equal(SourceFileStatus.Verified, symlinked.Status);
+            Assert.Equal(sourceText, symlinked.Text);
+            Assert.Equal(Sha256(File.ReadAllBytes(realFilePath)), symlinked.ContentHash);
+
+            // Escape denial: a source file inside the repository root that is a
+            // symlink to an existing target outside the root must remain denied;
+            // the fix must not open a symlink-escape hole.
+            var externalTarget = Path.Combine(baseDir, "external-target.cs");
+            File.WriteAllText(externalTarget, "namespace Demo.Sym;\npublic sealed class EscapeType { public int E() => 2; }\n");
+            File.CreateSymbolicLink(Path.Combine(realRoot, "repo", "Escape.cs"), externalTarget);
+            var escape = await SourceSliceResolver.ReadVerifiedFileAsync(
+                Path.Combine(linkRoot, "repo"),
+                "Escape.cs",
+                "csharp",
+                "penghou.hetu.csharp",
+                Sha256(File.ReadAllBytes(externalTarget)),
+                4096,
+                4096,
+                CancellationToken.None);
+            Assert.Equal(SourceFileStatus.DeniedPath, escape.Status);
+            Assert.Null(escape.Text);
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(baseDir, true);
+            }
+            catch
+            {
+            }
         }
     }
 

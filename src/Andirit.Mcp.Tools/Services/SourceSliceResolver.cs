@@ -183,7 +183,28 @@ internal static class SourceSliceResolver
                 return SourceFileReadResult.Failure(SourceFileStatus.DeniedPath, "opened_path_invalid");
             }
 
-            if (!IsContained(rootFull, finalFull) || !IsSamePath(finalFull, expectedFull))
+            // The opened-handle final path is authoritative and fully resolves
+            // symlink components. Canonicalize the expected root and path through
+            // the same resolution so a legitimately symlinked repository root
+            // (for example macOS /var -> /private/var) is not falsely denied,
+            // while an opened path that escapes the canonical root (a swapped
+            // symlink component or an external target) remains rejected. Fail
+            // closed when canonicalization is not possible.
+            string canonicalRoot;
+            string canonicalExpected;
+            try
+            {
+                canonicalRoot = ResolveRealPath(rootFull);
+                canonicalExpected = ResolveRealPath(expectedFull);
+            }
+            catch (Exception exception) when (
+                exception is IOException or UnauthorizedAccessException
+                    or ArgumentException or NotSupportedException)
+            {
+                return SourceFileReadResult.Failure(SourceFileStatus.DeniedPath, "root_path_unverifiable");
+            }
+
+            if (!IsContained(canonicalRoot, finalFull) || !IsSamePath(finalFull, canonicalExpected))
                 return SourceFileReadResult.Failure(SourceFileStatus.DeniedPath, "containment_final_path_mismatch");
 
             // Re-check the lexical path after acquiring the handle to narrow the
@@ -386,6 +407,48 @@ internal static class SourceSliceResolver
             Path.TrimEndingDirectorySeparator(right),
             PathComparison);
 
+    /// <summary>
+    /// Resolves every symlink component of an absolute path to its final target
+    /// (Unix symlinks such as macOS /var -> /private/var, Windows junctions and
+    /// symlinks) so a fully resolved opened-handle path can be compared against
+    /// the repository root and expected file even when they are reached through
+    /// symlinked path components. Non-link components are preserved unchanged;
+    /// resolution failures surface to the caller, which fails closed.
+    /// </summary>
+    private static string ResolveRealPath(string fullPath)
+    {
+        var root = Path.GetPathRoot(fullPath) ?? fullPath;
+        var current = root;
+        foreach (var segment in fullPath[root.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var candidate = Path.Combine(current, segment);
+            string? target = null;
+            try
+            {
+                if (Directory.Exists(candidate))
+                {
+                    target = Directory.ResolveLinkTarget(candidate, returnFinalTarget: true)?.FullName;
+                }
+                else if (File.Exists(candidate))
+                {
+                    target = File.ResolveLinkTarget(candidate, returnFinalTarget: true)?.FullName;
+                }
+            }
+            catch (Exception exception) when (
+                exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            {
+                // A component whose link target cannot be resolved here keeps
+                // its lexical form. The authoritative post-open comparison then
+                // fails closed for a genuinely symlinked root (the resolved
+                // opened-handle path no longer matches the lexical expectation)
+                // instead of assuming anything about the unresolved component.
+                target = null;
+            }
+            current = target ?? candidate;
+        }
+        return Path.TrimEndingDirectorySeparator(current);
+    }
+
     private static bool TryCheckSegments(
         string rootFull,
         IReadOnlyList<string> segments,
@@ -471,6 +534,31 @@ internal static class SourceSliceResolver
                 return false;
             }
         }
+        if (OperatingSystem.IsMacOS())
+        {
+            try
+            {
+                // F_GETPATH returns the fully resolved absolute path of the file
+                // an open file descriptor references, resolving every symlink
+                // component — the macOS equivalent of the Windows final-path and
+                // the Linux /proc/self/fd resolution.
+                var buffer = new StringBuilder(MacOsPathMax);
+                if (fcntl(handle.DangerousGetHandle().ToInt32(), MacOFGetPath, buffer) != 0)
+                    return false;
+                var macosPath = buffer.ToString();
+                if (string.IsNullOrWhiteSpace(macosPath))
+                    return false;
+                finalPath = macosPath;
+                return true;
+            }
+            catch (Exception exception) when (
+                exception is IOException or UnauthorizedAccessException or ArgumentException
+                    or DllNotFoundException or EntryPointNotFoundException)
+            {
+                return false;
+            }
+        }
+
         // Unsupported platform: fail closed rather than assuming lexical containment.
         return false;
     }
@@ -511,6 +599,13 @@ internal static class SourceSliceResolver
         [Out] char[]? lpszFilePath,
         uint cchFilePath,
         uint dwFlags);
+
+    // macOS fcntl F_GETPATH (macOS 10.10+); PATH_MAX = 1024. Returns 0 on success.
+    private const int MacOFGetPath = 50;
+    private const int MacOsPathMax = 1024;
+
+    [DllImport("libc", EntryPoint = "fcntl")]
+    private static extern int fcntl(int fd, int cmd, StringBuilder path);
 
     private static bool TryDecode(
         ReadOnlySpan<byte> bytes,

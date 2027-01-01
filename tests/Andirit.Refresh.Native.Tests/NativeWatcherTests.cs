@@ -132,10 +132,25 @@ public sealed class NativeWatcherTests(ITestOutputHelper output)
         await coordinator.RegisterRepositoryAsync(descriptor);
         await NativeWaits.WaitForCurrentAsync(coordinator, descriptor.Id);
 
+        // Native notification delivery is asynchronous and platform-dependent:
+        // macOS FSEvents coalesces and can deliver setup activity seconds after
+        // the index first reaches Current. Drain setup activity to bounded
+        // quiescence before recording the baseline so the exclusion assertion
+        // measures the excluded mutations only. The positive control at the end
+        // of this test still proves the watcher delivers: a non-delivering or
+        // disabled watcher cannot pass vacuously (its final wait times out).
+        await NativeWaits.WaitForQuiescentHintsAsync(coordinator, descriptor.Id);
+
         var baselineHints = coordinator.GetSnapshot(descriptor.Id).HintCount;
         repository.Write("bin/Generated.cs", Source("public int Value() => 1;"));
         repository.Write("obj/Temp.cs", Source("public int Value() => 2;"));
         await Task.Delay(TimeSpan.FromMilliseconds(1500));
+        Assert.Equal(baselineHints, coordinator.GetSnapshot(descriptor.Id).HintCount);
+
+        // Second bounded observation point: excluded-directory delivery on macOS
+        // FSEvents can exceed the first window; a genuine exclusion leak arriving
+        // later must still fail this witness.
+        await Task.Delay(TimeSpan.FromMilliseconds(2500));
         Assert.Equal(baselineHints, coordinator.GetSnapshot(descriptor.Id).HintCount);
 
         repository.Write("Fixture.App/Real.cs", """

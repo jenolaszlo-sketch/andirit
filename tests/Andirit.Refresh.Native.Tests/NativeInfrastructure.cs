@@ -160,6 +160,46 @@ internal static class NativeWaits
         }
     }
 
+    /// <summary>
+    /// Waits until the repository's hint count stops changing for a bounded
+    /// stability window, so a caller can record a baseline that is not
+    /// polluted by still-delivering notification activity. Native delivery is
+    /// asynchronous and platform-dependent (macOS FSEvents coalesces and can
+    /// deliver seconds after the index first reaches Current). Fails with a
+    /// TimeoutException if hints never settle within the overall bound; it
+    /// never discards events to manufacture success.
+    /// </summary>
+    internal static async Task WaitForQuiescentHintsAsync(
+        RefreshCoordinator coordinator,
+        CodeRepositoryId repositoryId,
+        TimeSpan? stabilityWindow = null,
+        TimeSpan? maxWait = null)
+    {
+        var stableFor = stabilityWindow ?? TimeSpan.FromMilliseconds(750);
+        var limit = maxWait ?? TimeSpan.FromSeconds(10);
+        var overall = Stopwatch.StartNew();
+        var stableSince = Stopwatch.StartNew();
+        var lastCount = coordinator.GetSnapshot(repositoryId).HintCount;
+        while (overall.Elapsed < limit)
+        {
+            await Task.Delay(50);
+            var current = coordinator.GetSnapshot(repositoryId).HintCount;
+            if (current != lastCount)
+            {
+                lastCount = current;
+                stableSince.Restart();
+            }
+            else if (stableSince.Elapsed >= stableFor)
+            {
+                return;
+            }
+        }
+
+        throw new TimeoutException(
+            $"Watch hints did not reach quiescence within {limit.TotalSeconds}s " +
+            $"(last hint count {lastCount}).");
+    }
+
     private static string Describe(RepositoryFreshnessSnapshot snapshot) =>
         $"state={snapshot.State} known={snapshot.KnownFreshness} watcher={snapshot.WatcherHealth} " +
         $"pending={snapshot.PendingInvalidationCount} runs={snapshot.IndexingRunCount} " +
