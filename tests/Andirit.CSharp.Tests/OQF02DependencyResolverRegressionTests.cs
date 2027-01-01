@@ -18,8 +18,26 @@ public sealed class OQF02DependencyResolverRegressionTests
         string targetFramework = "net10.0",
         IEnumerable<CSharpPackageReference>? packageReferences = null)
     {
+        // CSharpProjectModel.Path is the .csproj file path in the '/'-normalized
+        // canonical form produced by repository discovery; its Directory property
+        // derives the containing directory from that form on every platform.
+        // Passing the bare directory worked only on Windows, where Directory
+        // evaluates to an empty string and the resolver falls back to the supplied
+        // base path; on Unix the directory's PARENT was derived instead, so
+        // obj/project.assets.json was never found and resolution returned null
+        // (OQ-F-02 cross-platform regression, CI-RECOVERY-01 A2). Model the
+        // canonical contract: an existing .csproj file whose parent directory
+        // holds obj/project.assets.json.
+        Directory.CreateDirectory(projectDir);
+        var projectFilePath = Path.Combine(projectDir, "TestProject.csproj");
+        if (!File.Exists(projectFilePath))
+        {
+            File.WriteAllText(projectFilePath, "<Project Sdk=\"Microsoft.NET.Sdk\" />");
+        }
+        var normalizedProjectPath = projectFilePath.Replace('\\', '/');
+
         return new CSharpProjectModel(
-            Path: projectDir,
+            Path: normalizedProjectPath,
             Name: Path.GetFileName(projectDir)!,
             AssemblyName: Path.GetFileName(projectDir)!,
             SourcePaths: Array.Empty<string>(),
@@ -386,6 +404,31 @@ public sealed class OQF02DependencyResolverRegressionTests
             Assert.NotNull(result1);
             Assert.NotNull(result2);
             Assert.Equal(result1?.Currency, result2?.Currency);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    // ---- Witness 8: Cross-platform project-directory derivation ----
+    // Repository discovery supplies '/'-normalized .csproj file paths. The model
+    // must derive the containing directory from that canonical form on every
+    // platform; passing a bare directory was mis-derived on Unix (the parent
+    // directory), which is the OQ-F-02 cross-platform regression the fixtures
+    // above now model correctly (CI-RECOVERY-01 A2).
+    [Fact]
+    public void CreateProjectModel_DirectoryDerivesContainingDirectoryOnCanonicalPath()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            var project = CreateProjectModel(dir);
+
+            var expectedDir = dir.Replace('\\', '/').TrimEnd('/');
+            Assert.Equal(expectedDir, project.Directory);
+            Assert.EndsWith("/TestProject.csproj", project.Path, StringComparison.Ordinal);
+            Assert.True(File.Exists(Path.Combine(dir, "TestProject.csproj")));
         }
         finally
         {
