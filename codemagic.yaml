@@ -1,0 +1,212 @@
+# ANDIRIT-MACOS-DEBUG-01 A1 - manual macOS diagnostic workflow.
+#
+# Purpose: characterize the macOS failures observed in GitHub Actions run
+# 53145338022, job "test (macos-latest)" (commit
+# 85102da20120ddce18a7da1bf10c51f31b008f28): 10 SCCM composite-witness
+# denied_path/DeniedPath responses plus a test-host AccessViolationException.
+#
+# This workflow is supplemental diagnostic evidence only. GitHub Actions
+# remains the canonical CI authority; a green build here does NOT clear the
+# product, and a filtered pass here does NOT resolve the full integration
+# crash.
+#
+# Commission constraints honored by this file:
+#   - personal account, mac_mini_m2 only (free plan: 250 Mac mini M2
+#     minutes/month as of 2026-12-16; no billing enabled, no overage)
+#   - manual trigger only: the `triggering` section is intentionally omitted
+#   - no scheduled/PR/push triggers, no publishing, no signing, no
+#     distribution, no imported variable groups, no secret imports
+#   - no GitHub PATs/SSH keys in source or logs; no remote-write credentials
+#   - .NET 10 ARM64 SDK pinned to the A3 version (10.0.405), provisioned
+#     from the official Microsoft distribution when the image lacks it
+#   - image selection: closest available macOS ARM64 image to the failing
+#     GitHub runner, recorded below; the images are NOT equivalent
+#   - repo NuGet.config restore sources and native loading policy are
+#     preserved (no --source overrides, no native-library provisioning steps)
+#   - crash dumps are inventoried by name/size only and never uploaded
+#     (dumps may contain sensitive memory data); sanitized console/TRX
+#     evidence is captured instead
+workflows:
+  macos-sccm-diagnostic:
+    name: Andirit macOS SCCM diagnostic (manual)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      # Closest available macOS ARM64 image to the failing GitHub runner
+      # (macos-26-arm64, macOS 26.7.3 (25G342), Darwin ARM64): the Codemagic
+      # Xcode 26.6 image is macOS 26.5.1 (25F80), Darwin 25.5.0, arm64.
+      # Same OS family and architecture; DIFFERENT OS build/hardware. Do not
+      # treat the two as equivalent; exact differences are recorded in the
+      # commission owner report and captured again at run time (sw_vers).
+      xcode: '26.6'
+    scripts:
+      - name: Record build identity and host facts
+        script: |
+          set -euo pipefail
+          mkdir -p diagnostic-results
+          {
+            echo "cm_build_id=${CM_BUILD_ID:-unknown}"
+            echo "cm_repo_slug=${CM_REPO_SLUG:-unknown}"
+            echo "cm_branch=${CM_BRANCH:-unknown}"
+            echo "cm_commit=${CM_COMMIT:-unknown}"
+            echo "cm_trigger_source=${CM_TRIGGER_SOURCE:-unknown}"
+            echo "build_number=${BUILD_NUMBER:-unknown}"
+            echo "project_build_number=${PROJECT_BUILD_NUMBER:-unknown}"
+            echo "workflow_name=${CM_WORKFLOW_NAME:-unknown}"
+            echo "git_commit=$(git rev-parse HEAD)"
+            echo "git_tree=$(git rev-parse 'HEAD^{tree}')"
+            echo "git_dirty_entries=$(git status --porcelain | wc -l | tr -d ' ')"
+            sw_vers 2>&1 || true
+            uname -m
+            uname -a
+            date -u
+          } > diagnostic-results/build-identity.txt 2>&1
+          cat diagnostic-results/build-identity.txt
+
+      - name: Ensure .NET 10 ARM64 SDK (A3-matched 10.0.405)
+        script: |
+          set -euo pipefail
+          export PATH="$HOME/andirit-dotnet:$PATH"
+          if command -v dotnet >/dev/null 2>&1 && dotnet --list-sdks | grep -q '^10\.0\.405'; then
+            echo "Image provides .NET SDK 10.0.405; using it."
+          else
+            echo "No .NET SDK 10.0.405 on image; provisioning from the official Microsoft distribution."
+            mkdir -p "$HOME/andirit-dotnet"
+            curl -fsSL https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
+            if ! bash dotnet-install.sh --version 10.0.405 --install-dir "$HOME/andirit-dotnet"; then
+              echo "Exact 10.0.405 install failed; falling back to channel 10.0 (difference recorded here and in dotnet-info)."
+              bash dotnet-install.sh --channel 10.0 --install-dir "$HOME/andirit-dotnet"
+            fi
+            rm -f dotnet-install.sh
+          fi
+          dotnet --info > diagnostic-results/dotnet-info.txt 2>&1
+          dotnet --list-sdks >> diagnostic-results/dotnet-info.txt 2>&1
+          dotnet --list-runtimes >> diagnostic-results/dotnet-info.txt 2>&1
+          cat diagnostic-results/dotnet-info.txt
+
+      - name: Sanitized filesystem path diagnostics (synthetic fixtures)
+        script: |
+          set -euo pipefail
+          probe="$HOME/andirit-fs-probe"
+          rm -rf "$probe"
+          mkdir -p "$probe/root/inside" "$probe/outside-target" "$probe/case"
+          echo legit > "$probe/root/inside/file.txt"
+          echo outside > "$probe/outside-target/file.txt"
+          ln -s "$probe/outside-target" "$probe/root/escape-link"
+          ln -s "$probe/root" "$probe/parent-link"
+          {
+            echo "== synthetic fixture canonicalization (cd -P + pwd -P) =="
+            echo "probe_root=$probe"
+            echo "legit_inside: $(cd "$probe/root/inside" && pwd -P)"
+            echo "escape_link_target: $(cd "$probe/root/escape-link" && pwd -P)"
+            echo "parent_link: $(cd "$probe/parent-link" && pwd -P)"
+            echo "root_canonical: $(cd "$probe/root" && pwd -P)"
+            echo "== root prefix comparison =="
+            canon_root=$(cd "$probe/root" && pwd -P)
+            canon_legit=$(cd "$probe/root/inside" && pwd -P)
+            canon_escape=$(cd "$probe/root/escape-link" && pwd -P)
+            case "$canon_legit" in "$canon_root"/*) echo "legit_inside: INSIDE root";; *) echo "legit_inside: OUTSIDE root";; esac
+            case "$canon_escape" in "$canon_root"/*) echo "escape_link: INSIDE root";; *) echo "escape_link: OUTSIDE root (escape detected)";; esac
+            echo "== macOS symlinked-root probes =="
+            ls -ld /tmp /var 2>/dev/null || true
+            echo "tmp_canonical: $(cd /tmp && pwd -P)"
+            echo "var_canonical: $(cd /var && pwd -P)"
+            echo "TMPDIR=${TMPDIR:-unset}"
+            if [ -n "${TMPDIR:-}" ]; then echo "tmpdir_canonical: $(cd "$TMPDIR" && pwd -P)"; fi
+            echo "== case sensitivity probe =="
+            echo x > "$probe/case/Foo.txt"
+            if [ -e "$probe/case/foo.txt" ]; then echo "filesystem: case-insensitive"; else echo "filesystem: case-sensitive"; fi
+          } > diagnostic-results/fs-probes.txt 2>&1
+          cat diagnostic-results/fs-probes.txt
+          rm -rf "$probe"
+
+      - name: Restore integration test project (repo NuGet sources unchanged)
+        script: |
+          set -euo pipefail
+          export PATH="$HOME/andirit-dotnet:$PATH"
+          dotnet restore tests/Andirit.Mcp.Integration.Tests/Andirit.Mcp.Integration.Tests.csproj 2>&1 | tee diagnostic-results/restore.log
+
+      - name: Run targeted SCCM composite witnesses (A3 failure signature)
+        # Diagnostic run: ignore_failure keeps the workflow collecting evidence
+        # even when the witnesses fail (expected: reproduction of the A3
+        # signature). The true result is carried by the TRX, console log and
+        # exit code recorded below - nothing is masked.
+        ignore_failure: true
+        script: |
+          set -uo pipefail
+          export PATH="$HOME/andirit-dotnet:$PATH"
+          mkdir -p diagnostic-results/sccm
+          dotnet test tests/Andirit.Mcp.Integration.Tests/Andirit.Mcp.Integration.Tests.csproj \
+            -c Release --no-restore \
+            --filter 'FullyQualifiedName~Sccm01SourceSliceCompositeWitnesses' \
+            --results-directory diagnostic-results/sccm \
+            --logger 'trx;LogFileName=tests.trx' \
+            2>&1 | tee diagnostic-results/sccm/console.log
+          rc=${PIPESTATUS[0]}
+          echo "sccm_dotnet_test_exit_code=$rc" | tee -a diagnostic-results/sccm/console.log
+          trx=diagnostic-results/sccm/tests.trx
+          total=$(sed -n 's/.*<Counters[^>]*total="\([0-9]*\)".*/\1/p' "$trx" 2>/dev/null | head -1)
+          echo "sccm_filter_discovered_total=${total:-none}"
+          if [ -z "${total:-}" ] || [ "$total" = "0" ]; then
+            echo "DIAGNOSTIC INVALID: filter discovered zero tests" | tee -a diagnostic-results/sccm/console.log
+            exit 1
+          fi
+          exit "$rc"
+
+      - name: Crash-isolation run (full integration project, --blame-crash, single bounded attempt)
+        # Separates the native crash from the path failures: A3 crashed the
+        # test host after the witness failures. Single attempt, no retry
+        # loop. Crash dumps are inventoried by name/size only and are NOT
+        # uploaded (artifacts patterns exclude *.dmp); if tooling cannot
+        # collect a dump, that fact is recorded here.
+        ignore_failure: true
+        script: |
+          set -uo pipefail
+          export PATH="$HOME/andirit-dotnet:$PATH"
+          mkdir -p diagnostic-results/crash
+          dotnet test tests/Andirit.Mcp.Integration.Tests/Andirit.Mcp.Integration.Tests.csproj \
+            -c Release --no-restore --blame-crash \
+            --results-directory diagnostic-results/crash \
+            --logger 'trx;LogFileName=crash-tests.trx' \
+            2>&1 | tee diagnostic-results/crash/console.log
+          rc=${PIPESTATUS[0]}
+          echo "crash_session_exit_code=$rc" | tee -a diagnostic-results/crash/console.log
+          find diagnostic-results/crash -maxdepth 2 -name '*.dmp' -exec ls -la {} + > diagnostic-results/crash/dump-inventory.txt 2>/dev/null || true
+          if [ ! -s diagnostic-results/crash/dump-inventory.txt ]; then
+            echo "no crash dumps collected by --blame-crash (recorded per commission policy)" > diagnostic-results/crash/dump-inventory.txt
+          fi
+          cat diagnostic-results/crash/dump-inventory.txt
+          exit "$rc"
+
+      - name: Summarize diagnostic verdict
+        script: |
+          set -uo pipefail
+          {
+            echo "ANDIRIT-MACOS-DEBUG-01 A1 diagnostic summary"
+            echo "generated_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo
+            echo "== build identity =="
+            cat diagnostic-results/build-identity.txt 2>/dev/null || echo "missing"
+            echo
+            echo "== sdk (head) =="
+            head -30 diagnostic-results/dotnet-info.txt 2>/dev/null || echo "missing"
+            echo
+            echo "== sccm filtered run (A3 signature comparison) =="
+            grep -E 'Passed!|Failed!|sccm_dotnet_test_exit_code|sccm_filter_discovered_total|AccessViolation|Fatal error|denied_path|DeniedPath' diagnostic-results/sccm/console.log 2>/dev/null | head -60 || echo "missing"
+            echo
+            echo "== crash-isolation run =="
+            grep -E 'Passed!|Failed!|crash_session_exit_code|AccessViolation|Fatal error' diagnostic-results/crash/console.log 2>/dev/null | head -60 || echo "missing"
+            cat diagnostic-results/crash/dump-inventory.txt 2>/dev/null || true
+            echo
+            echo "NOTE: verdicts above are diagnostic evidence, not CI clearance. GitHub Actions remains the canonical CI authority."
+          } > diagnostic-results/summary.txt 2>&1
+          cat diagnostic-results/summary.txt
+
+    # Explicit patterns only: crash dumps (*.dmp) are deliberately excluded -
+    # they may contain sensitive memory data. TRX/console/txt/xml evidence
+    # stays inside the Codemagic account (no publishing/distribution).
+    artifacts:
+      - diagnostic-results/**/*.trx
+      - diagnostic-results/**/*.log
+      - diagnostic-results/**/*.txt
+      - diagnostic-results/**/*.xml
