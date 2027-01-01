@@ -1612,6 +1612,272 @@ public sealed class Sccm01SourceSliceCompositeWitnesses(ITestOutputHelper output
         Assert.Equal("/", parsedRoot);
     }
 
+    [Fact]
+    public async Task Portability_NestedAliasRoot_VerifiedSlicesAndDeniedOutsideTarget()
+    {
+        // Regression witness for the A4 residual: a trusted root reached through a
+        // directory link whose recorded target itself traverses a further alias
+        // component (the macOS production shape is a link target recorded under the
+        // /var -> /private/var alias). The resolver must re-walk substituted target
+        // ancestors so the canonical expected identity matches the opened vnode
+        // path; a descendant link escaping the root must still be denied, and a
+        // sibling prefix lookalike must not be selected.
+        var sourceText = "namespace Demo.NestedAlias;\n\npublic sealed class NestedAliasType\n{\n    public int Value() => 7;\n}\n";
+        var baseDir = Path.Combine(Path.GetTempPath(), "andirit-sccm-nested-" + Guid.NewGuid().ToString("N")[..10]);
+        Directory.CreateDirectory(baseDir);
+        try
+        {
+            // Capability probe: directory symlink creation must work unprivileged.
+            var realDir = Path.Combine(baseDir, "real-dir");
+            var aliasDir = Path.Combine(baseDir, "alias-dir");
+            Directory.CreateDirectory(realDir);
+            try
+            {
+                Directory.CreateSymbolicLink(aliasDir, baseDir);
+            }
+            catch (Exception exception) when (
+                exception is UnauthorizedAccessException or PlatformNotSupportedException or IOException)
+            {
+                output.WriteLine(
+                    "NOT RUN: directory symlink creation unavailable on this host; the hosted macOS " +
+                    "CI run witnesses the nested-alias behavior.");
+                return;
+            }
+
+            // Trusted root link whose recorded target traverses the alias component.
+            var linkRoot = Path.Combine(baseDir, "link-root");
+            Directory.CreateSymbolicLink(linkRoot, Path.Combine(aliasDir, "real-dir"));
+
+            // Canonicalization capability probe (same contract as the A3 witness).
+            try
+            {
+                var probeTarget = Directory.ResolveLinkTarget(linkRoot, returnFinalTarget: true);
+                if (probeTarget is null)
+                {
+                    output.WriteLine(
+                        "NOT RUN: link-target resolution unavailable on this host; the hosted macOS " +
+                        "CI run witnesses the nested-alias behavior.");
+                    return;
+                }
+            }
+            catch (Exception exception) when (
+                exception is UnauthorizedAccessException or IOException or ArgumentException or NotSupportedException)
+            {
+                output.WriteLine(
+                    "NOT RUN: link-target resolution denied on this host; the hosted macOS " +
+                    "CI run witnesses the nested-alias behavior.");
+                return;
+            }
+
+            var realRepo = Path.Combine(realDir, "repo");
+            Directory.CreateDirectory(realRepo);
+            var realFilePath = Path.Combine(realRepo, "Sym.cs");
+            File.WriteAllBytes(realFilePath, Utf8(sourceText));
+            var sourceHash = Sha256(File.ReadAllBytes(realFilePath));
+
+            // Legitimate nested-alias root: the substituted target's alias ancestor
+            // must be re-canonicalized so the canonical identity matches the opened
+            // vnode path. Before the fix this failed closed (denied_path).
+            var nested = await SourceSliceResolver.ReadVerifiedFileAsync(
+                Path.Combine(linkRoot, "repo"),
+                "Sym.cs",
+                "csharp",
+                "penghou.hetu.csharp",
+                sourceHash,
+                4096,
+                4096,
+                CancellationToken.None);
+            Assert.Equal(SourceFileStatus.Verified, nested.Status);
+            Assert.Equal(sourceText, nested.Text);
+            Assert.Equal(sourceHash, nested.ContentHash);
+
+            // Sibling prefix lookalike: a physically different directory whose name
+            // shares a prefix with the real target must not be selected; the
+            // resolved identity must still be the real in-root file.
+            var lookalikeRepo = Path.Combine(baseDir, "real-dir-lookalike", "repo");
+            Directory.CreateDirectory(lookalikeRepo);
+            File.WriteAllText(Path.Combine(lookalikeRepo, "Sym.cs"),
+                "namespace Demo.NestedAlias;\npublic sealed class NestedAliasType\n{\n    public int Value() => 999;\n}\n");
+            var again = await SourceSliceResolver.ReadVerifiedFileAsync(
+                Path.Combine(linkRoot, "repo"),
+                "Sym.cs",
+                "csharp",
+                "penghou.hetu.csharp",
+                sourceHash,
+                4096,
+                4096,
+                CancellationToken.None);
+            Assert.Equal(SourceFileStatus.Verified, again.Status);
+            Assert.Contains("=> 7;", again.Text);
+
+            // Escape denial through the same nested-alias topology: a source file
+            // inside the root that is a symlink to an existing outside-root object
+            // must remain denied.
+            var externalTarget = Path.Combine(baseDir, "external-target.cs");
+            File.WriteAllText(externalTarget,
+                "namespace Demo.NestedAlias;\npublic sealed class EscapeType { public int E() => 2; }\n");
+            try
+            {
+                File.CreateSymbolicLink(Path.Combine(realRepo, "Escape.cs"), externalTarget);
+            }
+            catch (Exception exception) when (
+                exception is UnauthorizedAccessException or PlatformNotSupportedException or IOException)
+            {
+                output.WriteLine("NOT RUN: file symlink creation unavailable on this host for the escape case.");
+                return;
+            }
+            var escape = await SourceSliceResolver.ReadVerifiedFileAsync(
+                Path.Combine(linkRoot, "repo"),
+                "Escape.cs",
+                "csharp",
+                "penghou.hetu.csharp",
+                Sha256(File.ReadAllBytes(externalTarget)),
+                4096,
+                4096,
+                CancellationToken.None);
+            Assert.Equal(SourceFileStatus.DeniedPath, escape.Status);
+            Assert.Null(escape.Text);
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(baseDir, true);
+            }
+            catch
+            {
+            }
+        }
+    }
+
+    [Fact]
+    public async Task Portability_LinkCyclesAndBoundedExpansion_FailClosed()
+    {
+        // Regression witnesses for bounded physical canonicalization: cyclic and
+        // pathologically expanding directory-link chains must fail closed without
+        // hanging, never accepting the unresolved lexical input and never reading
+        // outside the intended containment.
+        var sourceText = "namespace Demo.Bounded;\npublic sealed class BoundedType { public int Value() => 1; }\n";
+        var baseDir = Path.Combine(Path.GetTempPath(), "andirit-sccm-bounded-" + Guid.NewGuid().ToString("N")[..10]);
+        Directory.CreateDirectory(baseDir);
+        try
+        {
+            // Capability probe: directory symlink creation must work unprivileged.
+            var probeTarget = Path.Combine(baseDir, "probe-target");
+            Directory.CreateDirectory(probeTarget);
+            try
+            {
+                Directory.CreateSymbolicLink(Path.Combine(baseDir, "probe-link"), probeTarget);
+            }
+            catch (Exception exception) when (
+                exception is UnauthorizedAccessException or PlatformNotSupportedException or IOException)
+            {
+                output.WriteLine(
+                    "NOT RUN: directory symlink creation unavailable on this host; the hosted macOS " +
+                    "CI run witnesses the cycle/expansion behavior.");
+                return;
+            }
+
+            var realDir = Path.Combine(baseDir, "real-dir");
+            Directory.CreateDirectory(Path.Combine(realDir, "repo"));
+            var realFilePath = Path.Combine(realDir, "repo", "Sym.cs");
+            File.WriteAllBytes(realFilePath, Utf8(sourceText));
+            var sourceHash = Sha256(File.ReadAllBytes(realFilePath));
+
+            // Mutual cycle: two directory links pointing at each other. Resolution
+            // cannot complete; the read must fail closed (DeniedPath/Missing) and
+            // must not hang or return source text.
+            var mutualA = Path.Combine(baseDir, "mutual-a");
+            var mutualB = Path.Combine(baseDir, "mutual-b");
+            Directory.CreateSymbolicLink(mutualA, mutualB);
+            Directory.CreateSymbolicLink(mutualB, mutualA);
+            var mutual = await SourceSliceResolver.ReadVerifiedFileAsync(
+                mutualA,
+                "repo",
+                "Sym.cs",
+                "csharp",
+                "penghou.hetu.csharp",
+                sourceHash,
+                4096,
+                4096,
+                CancellationToken.None);
+            Assert.True(
+                mutual.Status is SourceFileStatus.DeniedPath or SourceFileStatus.Missing,
+                $"mutual cycle unexpectedly returned {mutual.Status}");
+            Assert.Null(mutual.Text);
+
+            // Self-link: a directory link pointing at itself fails closed likewise.
+            // Creation of a self-referential link is platform-dependent; where the
+            // host refuses it, record NOT RUN instead of failing the witness.
+            var selfLink = Path.Combine(baseDir, "self-link");
+            try
+            {
+                Directory.CreateSymbolicLink(selfLink, selfLink);
+                var self = await SourceSliceResolver.ReadVerifiedFileAsync(
+                    selfLink,
+                    "repo",
+                    "Sym.cs",
+                    "csharp",
+                    "penghou.hetu.csharp",
+                    sourceHash,
+                    4096,
+                    4096,
+                    CancellationToken.None);
+                Assert.True(
+                    self.Status is SourceFileStatus.DeniedPath or SourceFileStatus.Missing,
+                    $"self link unexpectedly returned {self.Status}");
+                Assert.Null(self.Text);
+            }
+            catch (Exception exception) when (
+                exception is UnauthorizedAccessException or PlatformNotSupportedException or IOException)
+            {
+                output.WriteLine("NOT RUN: self-link creation unavailable on this host.");
+            }
+
+            // Bounded expansion: a finite but pathological chain of directory links
+            // longer than the shared expansion guard must fail closed, never hang and
+            // never accept the unresolved input. Whether the resolver's expansion
+            // guard (DeniedPath) or the host's own symlink-indirection limit (Missing)
+            // is the deciding boundary depends on the platform; both outcomes are
+            // fail-closed and the witness only requires one of them. A shorter
+            // legitimate chain (the nested-alias witness above) is NOT rejected merely
+            // for revisiting component names, so the bound sits above legitimate use.
+            var previous = Path.Combine(baseDir, "chain-00");
+            for (int i = 0; i < 20; i++)
+            {
+                var next = i == 19
+                    ? realDir
+                    : Path.Combine(baseDir, $"chain-{i + 1:00}");
+                Directory.CreateSymbolicLink(previous, next);
+                previous = next;
+            }
+            var exhausted = await SourceSliceResolver.ReadVerifiedFileAsync(
+                Path.Combine(baseDir, "chain-00"),
+                "repo",
+                "Sym.cs",
+                "csharp",
+                "penghou.hetu.csharp",
+                sourceHash,
+                4096,
+                4096,
+                CancellationToken.None);
+            Assert.True(
+                exhausted.Status is SourceFileStatus.DeniedPath or SourceFileStatus.Missing,
+                $"bounded-expansion chain unexpectedly returned {exhausted.Status}");
+            Assert.Null(exhausted.Text);
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(baseDir, true);
+            }
+            catch
+            {
+            }
+        }
+    }
+
     private sealed class Sccm01TestRepository : IAsyncDisposable
     {
         private readonly ServiceProvider _provider;

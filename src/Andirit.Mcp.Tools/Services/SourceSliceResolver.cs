@@ -408,45 +408,108 @@ internal static class SourceSliceResolver
             PathComparison);
 
     /// <summary>
-    /// Resolves every symlink component of an absolute path to its final target
-    /// (Unix symlinks such as macOS /var -> /private/var, Windows junctions and
-    /// symlinks) so a fully resolved opened-handle path can be compared against
+    /// Bounded physical link substitutions for <see cref="ResolveRealPath"/>. A
+    /// legitimate chain is short (typically one alias plus a few nesting levels);
+    /// exceeding the bound means a pathological expansion or an unresolved cycle,
+    /// which fails closed rather than hanging or accepting lexical input.
+    /// </summary>
+    private const int MaxPhysicalLinkSubstitutions = 16;
+
+    /// <summary>
+    /// Resolves every symlink component of an absolute path to its final physical
+    /// target (Unix symlinks such as macOS /var -> /private/var, Windows junctions
+    /// and symlinks) so a fully resolved opened-handle path can be compared against
     /// the repository root and expected file even when they are reached through
-    /// symlinked path components. Non-link components are preserved unchanged;
-    /// resolution failures surface to the caller, which fails closed.
+    /// symlinked path components. When a component is a link, its target is
+    /// substituted and the ENTIRE resulting path is re-walked from the beginning,
+    /// so a link target that itself traverses further alias components (for example
+    /// a target recorded under the macOS /var alias) is canonicalized as well;
+    /// earlier components are never skipped after an absolute target substitution.
+    /// Non-link components are preserved unchanged. Repeated path states (cycles)
+    /// and exhausted bounded expansion throw, and the caller fails closed.
     /// </summary>
     private static string ResolveRealPath(string fullPath)
     {
-        var root = Path.GetPathRoot(fullPath) ?? fullPath;
-        var current = root;
-        foreach (var segment in fullPath[root.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
+        var candidate = Path.TrimEndingDirectorySeparator(fullPath);
+        var seen = new HashSet<string>(StringComparer.Ordinal) { candidate };
+        int substitutions = 0;
+
+        while (true)
         {
-            var candidate = Path.Combine(current, segment);
-            string? target = null;
-            try
+            var root = Path.GetPathRoot(candidate) ?? candidate;
+            var segments = candidate[root.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries);
+
+            var current = root;
+            bool substituted = false;
+            for (int index = 0; index < segments.Length; index++)
             {
-                if (Directory.Exists(candidate))
+                var next = Path.Combine(current, segments[index]);
+                string? target = null;
+                try
                 {
-                    target = Directory.ResolveLinkTarget(candidate, returnFinalTarget: true)?.FullName;
+                    // One hop only; the outer loop re-walks the substituted target
+                    // so multi-level chains, relative targets and nested aliases are
+                    // all resolved under a single shared, finite expansion guard.
+                    if (Directory.Exists(next))
+                    {
+                        target = Directory.ResolveLinkTarget(next, returnFinalTarget: false)?.FullName;
+                    }
+                    else if (File.Exists(next))
+                    {
+                        target = File.ResolveLinkTarget(next, returnFinalTarget: false)?.FullName;
+                    }
                 }
-                else if (File.Exists(candidate))
+                catch (Exception exception) when (
+                    exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
                 {
-                    target = File.ResolveLinkTarget(candidate, returnFinalTarget: true)?.FullName;
+                    // A component whose link target cannot be resolved here keeps
+                    // its lexical form. The authoritative post-open comparison then
+                    // fails closed for a genuinely symlinked root (the resolved
+                    // opened-handle path no longer matches the lexical expectation)
+                    // instead of assuming anything about the unresolved component.
+                    target = null;
                 }
+
+                if (target is null)
+                {
+                    current = next;
+                    continue;
+                }
+
+                // Link targets are frequently relative to the containing directory;
+                // combine them before re-walking so the remaining suffix order is
+                // preserved exactly.
+                if (!Path.IsPathRooted(target))
+                {
+                    target = Path.Combine(Path.GetDirectoryName(next) ?? root, target);
+                }
+
+                if (++substitutions > MaxPhysicalLinkSubstitutions)
+                {
+                    throw new IOException(
+                        $"physical link resolution exceeded the bounded expansion guard ({MaxPhysicalLinkSubstitutions} substitutions)");
+                }
+
+                int remainder = segments.Length - index - 1;
+                var nextCandidate = remainder == 0
+                    ? target
+                    : Path.Combine(target, string.Join(Path.DirectorySeparatorChar, segments[(index + 1)..]));
+                nextCandidate = Path.TrimEndingDirectorySeparator(nextCandidate);
+                if (!seen.Add(nextCandidate))
+                {
+                    throw new IOException("physical link resolution detected a repeated path state (cycle)");
+                }
+
+                candidate = nextCandidate;
+                substituted = true;
+                break;
             }
-            catch (Exception exception) when (
-                exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+
+            if (!substituted)
             {
-                // A component whose link target cannot be resolved here keeps
-                // its lexical form. The authoritative post-open comparison then
-                // fails closed for a genuinely symlinked root (the resolved
-                // opened-handle path no longer matches the lexical expectation)
-                // instead of assuming anything about the unresolved component.
-                target = null;
+                return current;
             }
-            current = target ?? candidate;
         }
-        return Path.TrimEndingDirectorySeparator(current);
     }
 
     private static bool TryCheckSegments(
