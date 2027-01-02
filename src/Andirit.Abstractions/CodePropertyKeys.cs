@@ -59,4 +59,30 @@ public static class CodePropertyKeys
     public const string ExportVia = "export-via";
     public const string LocalName = "local-name";
     public const string NamespaceProjection = "namespace-projection";
+
+    /// <summary>
+    /// ANDIRIT-C15PROJ-01 A1: bounded C# 15 type-union projection vocabulary.
+    /// These keys are written only by the explicit opt-in union projection
+    /// (setting <c>andirit.csharp15.unionProjection=enabled</c>) on type nodes
+    /// that the compiler-bound union declaration evidence qualifies. When the
+    /// projection is not selected they are absent and legacy graph facts are
+    /// unchanged. See <c>CSharp15UnionProjection</c> for the accepted mapping.
+    /// </summary>
+    /// <summary>True when the node is a qualified C# 15 source-level union declaration.</summary>
+    public const string UnionDeclaration = "union-declaration";
+
+    /// <summary>The projection identity that produced the union facts.</summary>
+    public const string UnionProjection = "union-projection";
+
+    /// <summary>Provenance of the union declaration recognition (observed).</summary>
+    public const string UnionProvenance = "union-provenance";
+
+    /// <summary>Ordered alternative display strings of the union declaration (source order).</summary>
+    public const string UnionAlternatives = "union-alternatives";
+
+    /// <summary>Provenance of alternative membership (derived from the declaration list corroborated by verified case constructor signatures excluding the default constructor).</summary>
+    public const string UnionAlternativeProvenance = "union-alternative-provenance";
+
+    /// <summary>The project's declared target framework for the union facts, when declared.</summary>
+    public const string UnionTargetFramework = "union-target-framework";
 }

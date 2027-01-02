@@ -45,6 +45,22 @@ public sealed partial class CSharpCodeGraphPlugin
             var contributingSources = new HashSet<string>(StringComparer.Ordinal);
             var hasParseErrors = false;
             var runSymbols = new RunSymbols();
+            // ANDIRIT-C15PROJ-01 A1: the union projection selection is an
+            // explicit, visible analysis input. Only an analysis that ran with
+            // the projection selected can carry the projection token, so a
+            // non-projection snapshot can never masquerade as
+            // projection-complete. An unrecognized explicit value fails safe
+            // to OFF with a visible code (no silent activation).
+            var unionProjectionSelection =
+                CSharp15UnionProjection.ResolveSelection(context.Settings);
+            if (unionProjectionSelection == CSharp15UnionProjection.Selection.Enabled)
+            {
+                warningCodes.Add(CSharp15UnionProjection.EnabledWarningCode);
+            }
+            else if (unionProjectionSelection == CSharp15UnionProjection.Selection.Invalid)
+            {
+                warningCodes.Add(CSharp15UnionProjection.InvalidSettingWarningCode);
+            }
             var relationshipTotals = new Dictionary<string, RelationshipCounters>(
                 StringComparer.Ordinal);
             var indexUnitCoverage = new List<CodeIndexUnitCoverage>();
@@ -88,6 +104,10 @@ public sealed partial class CSharpCodeGraphPlugin
                     builder.AddDeclarations(source.Path, root, model, cancellationToken);
                 }
                 builder.AddRelationships(cancellationToken);
+                // ANDIRIT-C15PROJ-01 A1: the union projection pass is inert
+                // unless the repository explicitly selects it; with the
+                // default configuration nothing new is produced here.
+                builder.AddUnionProjectionFacts(cancellationToken);
                 // WP-S23-3A: publish this project's real occurrence contribution
                 // before the completing graph batch, so one replacement stages the
                 // graph, facts, coverage and authority together.
@@ -141,7 +161,9 @@ public sealed partial class CSharpCodeGraphPlugin
                     new CodeIndexUnitId(CSharpProjectDiscovery.IndexUnitId(project.Path)),
                     BuildCoverage(
                         builder.Counters,
-                        hasSources: trees.Length > 0)));
+                        hasSources: trees.Length > 0,
+                        unionProjectionSelected:
+                            unionProjectionSelection == CSharp15UnionProjection.Selection.Enabled)));
             }
 
             var diagnostics = allDiagnostics
@@ -189,25 +211,37 @@ public sealed partial class CSharpCodeGraphPlugin
                     diagnostic.Severity == DiagnosticSeverity.Error &&
                     UnresolvedDiagnosticIds.Contains(diagnostic.Id)),
                 warningCodes: warningCodes.Order(StringComparer.Ordinal).Take(100).ToArray(),
-                relationshipCoverage: BuildCoverage(relationshipTotals, hasSources: projects.Length > 0),
+                relationshipCoverage: BuildCoverage(
+                    relationshipTotals,
+                    hasSources: projects.Length > 0,
+                    unionProjectionSelected:
+                        unionProjectionSelection == CSharp15UnionProjection.Selection.Enabled),
                 indexUnitCoverage: indexUnitCoverage,
                 semanticContextFingerprints: semanticContextFingerprints);
         }
 
         private static IReadOnlyCollection<CodeRelationshipCoverage> BuildCoverage(
             IReadOnlyDictionary<string, RelationshipCounters> totals,
-            bool hasSources)
+            bool hasSources,
+            bool unionProjectionSelected)
         {
             var coverage = new List<CodeRelationshipCoverage>();
-            foreach (var kind in new[]
-                     {
-                         CodeEdgeKinds.Inherits,
-                         CodeEdgeKinds.Implements,
-                         CodeEdgeKinds.Calls,
-                         CodeEdgeKinds.References,
-                         CodeEdgeKinds.Imports,
-                         CodeEdgeKinds.ExercisedBy
-                     })
+            var kinds = new List<CodeEdgeKind>
+            {
+                CodeEdgeKinds.Inherits,
+                CodeEdgeKinds.Implements,
+                CodeEdgeKinds.Calls,
+                CodeEdgeKinds.References,
+                CodeEdgeKinds.Imports,
+                CodeEdgeKinds.ExercisedBy
+            };
+            // ANDIRIT-C15PROJ-01 A1: the union relationship kind is reported
+            // only when the projection is explicitly selected, so the default
+            // coverage report stays byte-identical to the legacy contract.
+            if (unionProjectionSelected)
+                kinds.Add(CodeEdgeKinds.TypeUnionPermitsAlternative);
+
+            foreach (var kind in kinds)
             {
                 var counters = totals.TryGetValue(
                     kind.Value,

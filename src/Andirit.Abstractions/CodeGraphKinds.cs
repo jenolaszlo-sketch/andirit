@@ -64,4 +64,14 @@ public static class CodeEdgeKinds
     public static readonly CodeEdgeKind ExercisedBy = new("exercised-by");
     /// <summary>A module file exposes a written exported name.</summary>
     public static readonly CodeEdgeKind Exports = new("exports");
+
+    /// <summary>
+    /// ANDIRIT-C15PROJ-01 A1: a qualified C# 15 type-union declaration permits
+    /// this type as an alternative (the LNSC-accepted
+    /// <c>type-union-permits-alternative</c> relationship). Emitted only by the
+    /// explicit opt-in union projection; the edge does not imply inheritance,
+    /// containment, generic-argument or named-case semantics, and membership is
+    /// never represented as a project dependency.
+    /// </summary>
+    public static readonly CodeEdgeKind TypeUnionPermitsAlternative = new("type-union-permits-alternative");
 }

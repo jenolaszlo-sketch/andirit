@@ -257,6 +257,112 @@ public sealed partial class CSharpCodeGraphPlugin
             }
         }
 
+        /// <summary>
+        /// ANDIRIT-C15PROJ-01 A1: bounded C# 15 type-union projection pass.
+        /// Runs only when the repository explicitly selects
+        /// <c>andirit.csharp15.unionProjection=enabled</c>; with the default
+        /// (unselected) configuration this method is inert and every legacy
+        /// fact is byte-identical. A qualified union declaration gains additive
+        /// classification properties on its existing type node (no duplicate
+        /// declaration identity) plus <c>type-union-permits-alternative</c>
+        /// edges to resolved alternatives. Unwitnessed, uncorroborated or
+        /// unresolved forms produce no facts and keep the existing truthful
+        /// diagnostic/coverage behavior.
+        /// </summary>
+        public void AddUnionProjectionFacts(CancellationToken cancellationToken)
+        {
+            if (CSharp15UnionProjection.ResolveSelection(context.Settings) !=
+                CSharp15UnionProjection.Selection.Enabled)
+            {
+                return;
+            }
+
+            foreach (var (path, root, model) in _syntax)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                foreach (var union in root.DescendantNodes(descendIntoTrivia: false)
+                             .OfType<UnionDeclarationSyntax>())
+                {
+                    EmitUnionFacts(path, union, model);
+                }
+            }
+        }
+
+        private void EmitUnionFacts(string path, UnionDeclarationSyntax union, SemanticModel model)
+        {
+            var classification = CSharp15UnionProjection.Classify(union, model);
+            if (!classification.Qualified || classification.UnionType is null)
+            {
+                // Unwitnessed or uncorroborated union form: emit nothing, keep
+                // the existing diagnostics, and record the membership site
+                // honestly as unsupported (never a fabricated union fact).
+                CountUnsupported(CodeEdgeKinds.TypeUnionPermitsAlternative.Value);
+                return;
+            }
+
+            if (SourceNodeFor(classification.UnionType) is not { } sourceNodeId ||
+                !_nodes.TryGetValue(sourceNodeId.Value, out var unionNode))
+            {
+                // The declaration's semantic identity is not an indexed node in
+                // this publication: refuse rather than attach facts to a node
+                // selected by name alone.
+                CountUnsupported(CodeEdgeKinds.TypeUnionPermitsAlternative.Value);
+                return;
+            }
+
+            // The ordered alternatives list is the lossless order carrier; the
+            // edge is emitted only for a target proven to be an indexed
+            // declaration. External/ambiguous/unresolved alternatives are
+            // counted per the existing relationship convention and remain
+            // visible in the ordered list (membership is never silently lost).
+            var alternativeDisplayStrings = new List<string>(classification.Alternatives.Count);
+            foreach (var alternative in classification.Alternatives)
+            {
+                alternativeDisplayStrings.Add(alternative.DisplayString);
+                if (!TryResolveEmissionTarget(
+                        alternative.Type,
+                        CodeEdgeKinds.TypeUnionPermitsAlternative.Value,
+                        out var targetId))
+                {
+                    continue;
+                }
+
+                AddEdge(
+                    CodeEdgeKinds.TypeUnionPermitsAlternative,
+                    sourceNodeId,
+                    targetId,
+                    Location(path, alternative.Syntax),
+                    evidenceQuality: EvidenceQuality.Derived);
+                CountEmitted(CodeEdgeKinds.TypeUnionPermitsAlternative.Value, targetId);
+            }
+
+            var properties = new Dictionary<string, CodePropertyValue>(
+                unionNode.Properties,
+                StringComparer.Ordinal)
+            {
+                [CodePropertyKeys.UnionDeclaration] = new CodeBooleanProperty(true),
+                [CodePropertyKeys.UnionProjection] = new CodeTextProperty(
+                    CSharp15UnionProjection.ProjectionIdentity),
+                [CodePropertyKeys.UnionProvenance] = new CodeTextProperty("observed"),
+                [CodePropertyKeys.UnionAlternatives] = new CodeTextListProperty(
+                    alternativeDisplayStrings),
+                [CodePropertyKeys.UnionAlternativeProvenance] = new CodeTextProperty("derived")
+            };
+            if (!string.IsNullOrWhiteSpace(project.TargetFramework))
+            {
+                properties[CodePropertyKeys.UnionTargetFramework] =
+                    new CodeTextProperty(project.TargetFramework);
+            }
+
+            _nodes[unionNode.Id.Value] = new CodeGraphNode(
+                unionNode.Id,
+                unionNode.Kind,
+                unionNode.Name,
+                unionNode.QualifiedName,
+                unionNode.SymbolId,
+                properties);
+        }
+
         private bool IsTestMethodNode(CodeNodeId id) =>
             _nodes.TryGetValue(id.Value, out var node) &&
             node.Properties.TryGetValue(CodePropertyKeys.TestMethod, out var value) &&
