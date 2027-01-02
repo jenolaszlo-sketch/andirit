@@ -1792,8 +1792,7 @@ public sealed class Sccm01SourceSliceCompositeWitnesses(ITestOutputHelper output
             Directory.CreateSymbolicLink(mutualA, mutualB);
             Directory.CreateSymbolicLink(mutualB, mutualA);
             var mutual = await SourceSliceResolver.ReadVerifiedFileAsync(
-                mutualA,
-                "repo",
+                Path.Combine(mutualA, "repo"),
                 "Sym.cs",
                 "csharp",
                 "penghou.hetu.csharp",
@@ -1814,8 +1813,7 @@ public sealed class Sccm01SourceSliceCompositeWitnesses(ITestOutputHelper output
             {
                 Directory.CreateSymbolicLink(selfLink, selfLink);
                 var self = await SourceSliceResolver.ReadVerifiedFileAsync(
-                    selfLink,
-                    "repo",
+                    Path.Combine(selfLink, "repo"),
                     "Sym.cs",
                     "csharp",
                     "penghou.hetu.csharp",
@@ -1852,8 +1850,7 @@ public sealed class Sccm01SourceSliceCompositeWitnesses(ITestOutputHelper output
                 previous = next;
             }
             var exhausted = await SourceSliceResolver.ReadVerifiedFileAsync(
-                Path.Combine(baseDir, "chain-00"),
-                "repo",
+                Path.Combine(baseDir, "chain-00", "repo"),
                 "Sym.cs",
                 "csharp",
                 "penghou.hetu.csharp",
