@@ -263,9 +263,13 @@ public sealed class C15Proj01UnionSurfaceWitnesses : IAsyncDisposable
             .Where(e => e.Kind == CodeEdgeKinds.TypeUnionPermitsAlternative.Value)
             .ToArray();
         Assert.Single(afterEdges);
-        Assert.Contains(after.Nodes, node => node.Name == "Success");
-        Assert.DoesNotContain(afterEdges, e => e.TargetId ==
-            after.Nodes.Single(node => node.Name == "Failure").Id);
+        var successAfter = after.Nodes.Single(node => node.Name == "Success");
+        // Truthful post-reconciliation composition: the single remaining union
+        // edge targets Success, and the dropped alternative leaves the
+        // neighborhood entirely (no edge and no node) — no ghost edge and no
+        // vacuous membership assertion.
+        Assert.All(afterEdges, edge => Assert.Equal(successAfter.Id, edge.TargetId));
+        Assert.DoesNotContain(after.Nodes, node => node.Name == "Failure");
     }
 
     // ---------------- Harness ----------------
